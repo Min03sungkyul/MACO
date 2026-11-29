@@ -973,7 +973,7 @@ var SEC_GAP = 24; // 섹션 헤더 위·아래 여백(px): 상단 바→첫 헤�
 var ROW_TILE_TOP = 20, ROW_TILE_BOTTOM = 20; // 키캡 줄(104px) 안에서 키캡 위·아래 남는 공간
 function hexMix(a, b, t) { var x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16); var c = [16, 8, 0].map(function (s) { return Math.round((x >> s & 255) * (1 - t) + (y >> s & 255) * t); }); return 'rgb(' + c.join(',') + ')'; }
 function hexA(hex, a) { var n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; }
-var APPLY_UNITS = ['1-2']; // '내 가게에 적용하기'가 있는 유닛 (프로토타입은 영업시간과 휴무일 정리하기만)
+var APPLY_UNITS = []; // '내 가게에 적용하기'를 보여 줄 유닛 (지금은 뺌. 다시 넣으려면 '1-2' 등을 추가)
 function hourText(t) {
   var p = t.split(':'), h = +p[0], m = +p[1];
   var base = h === 0 || h === 24 ? '밤 12시' : h < 12 ? '오전 ' + h + '시' : h === 12 ? '낮 12시' : '오후 ' + (h - 12) + '시';
