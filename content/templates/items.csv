@@ -1,0 +1,16 @@
+﻿"code","legacy_id","skill_code","type","kind","mode_scope","store_type","init_difficulty","prompt","context","media","choice_a","choice_b","choice_c","choice_d","answer","error_a","error_b","error_c","error_d","rubric_code","sample_answer","explanation","concept_card_id","active","reviewed_by"
+"PHOTO-CHOICE2-001","p01","PHOTO","CHOICE2","RULE","BOTH","","1","피드에 올릴 라떼 사진이에요.
+손님이 더 멈춰 볼 사진은?","","","photo:s=latte;light=dark","photo:s=latte;light=ok","","","B","PHOTO_LIGHT","","","","","","어두운 사진은 작은 화면에서 음식 색이 탁해 보여요. 창가 자연광에서 다시 찍어요.","1","false",""
+"PHOTO-CHOICE2-002","p02","PHOTO","CHOICE2","RULE","BOTH","","1","같은 크루아상을 찍었어요.
+어느 사진을 올릴까요?","","","photo:s=bread","photo:s=bread;blur=true","","","A","","PHOTO_BLUR","","","","","흔들린 사진은 맛을 상상하기 어려워요. 팔꿈치를 테이블에 대고 찍어요.","1","false",""
+"PHOTO-CHOICE2-003","p05","PHOTO","CHOICE2","RULE","BOTH","","1","창가에서 찍었더니 너무 밝게 나왔어요.
+어느 쪽이 나을까요?","","","photo:s=cake;light=over","photo:s=cake","","","B","PHOTO_LIGHT","","","","","","하얗게 날아간 부분은 보정으로 되살릴 수 없어요. 햇빛이 직접 닿지 않는 창가 자리에서 찍어요.","1","false",""
+"REVIEW-CHOICE2-004","r15","REVIEW","CHOICE2","RULE","BOTH","","5","★1 ""주문이 20분이나 걸렸어요""
+어느 답글이 나을까요?","","","그날은 손님이 정말 많았어요.
+주말엔 원래 오래 걸려요.","오래 기다리게 해서 죄송해요.
+주말엔 주문 순서를 안내하는 판을 두기로 했어요.","","","B","REPLY_DEFENSIVE","","","","","","사정 설명보다 사과와 바뀌는 점이 먼저예요.","6","false",""
+"REVIEW-CHOICE2-005","r19","REVIEW","CHOICE2","RULE","BOTH","","5","길어질 것 같은 불만 리뷰예요.
+어느 답글이 나을까요?","","","불편을 드려 죄송합니다. 자세한 이야기는
+매장으로 연락 주시면 꼭 듣고 싶어요.","어떤 점이 문제였는지 하나하나
+답글로 설명해 드릴게요. 첫째, …","","","A","","REPLY_DEFENSIVE","","","","","공개 답글은 짧게, 긴 이야기는 전화나 메시지로 옮겨요.","6","false",""
+"REVIEW-CHOICE2-006","","REVIEW","CHOICE2","RULE","BOTH","","2","주문한 라떼가 미지근했다는 손님에게 어느 답글이 더 적절할까요?","","","죄송합니다. 다음부터 온도를 확인하겠습니다.","미지근한 라떼를 받으셔서 실망하셨겠어요. 죄송합니다. 다음부터 내드리기 전에 온도를 확인하겠습니다.","","","B","REPLY_NO_EMPATHY","","","","","","B는 사과와 개선 약속에 더해 손님이 겪은 불편을 먼저 인정해요.","6","false",""
