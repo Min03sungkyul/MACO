@@ -9,6 +9,7 @@
 import type { AttemptRequest, AttemptResult, Item, XpResult } from '../../types/common';
 import type { Readings } from '../../types/store';
 import content from './content.json';
+import quizPro from './quiz-pro.json';
 import { gateCheck, placeRows, rankRegion, leagueRows } from './rules';
 
 type MockHotspot = Item['hotspots'][number] & { bad: boolean; reason: string };
@@ -20,7 +21,9 @@ type MockItem = Omit<Item, 'hotspots'> & {
   hotspots: MockHotspot[];
 };
 
-const ITEMS = content.items as unknown as MockItem[];
+/** 쪽지시험 실무 문항 5개 (사용자 평가 과업 T2용, 사전·사후 시험과 겹치지 않음). TODO(이동성): 검수 뒤 content/items.csv로 */
+const QUIZ_PRO = quizPro as unknown as MockItem[];
+const ITEMS = [...(content.items as unknown as MockItem[]), ...QUIZ_PRO];
 const XP = { correct: 10, wrong: 2, lesson: 10, quizCorrect: 4, quizPerfect: 10, spot: 5, mission: 50 }; // 가정값 (서버 XpPolicy와 같게)
 
 const state = {
@@ -181,7 +184,7 @@ const routes: [string, RegExp, Handler][] = [
 
   // ───────── 📝 시험 (이동성) ─────────
   ['GET', /^\/exam\/home$/, () => ({ quizDoneToday: false, quizScore: null, wrongNoteCount: 2, todayScenario: content.scenario })],
-  ['POST', /^\/quizzes\/daily$/, () => ({ quizId: 1, quizDate: today(), items: pick(['PHOTO', 'REVIEW'], 5, 40).filter((i) => i.type !== 'REWRITE').slice(0, 5) })],
+  ['POST', /^\/quizzes\/daily$/, () => ({ quizId: 1, quizDate: today(), items: QUIZ_PRO.map(publicItem) })],
   ['POST', /^\/quizzes\/(\d+)\/submit$/, (_m, b) => {
     const answers = (b as { answers: { itemId: number; answer?: string }[] }).answers;
     const results = answers.map((a) => grade(ITEMS.find((i) => i.id === a.itemId)!, { ...a, context: 'QUIZ' }));
