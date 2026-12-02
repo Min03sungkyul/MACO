@@ -42,6 +42,11 @@ export default function DiagnosePage() {
           <h1 className="text-xl font-bold">네이버 플레이스 화면을 캡처해서 올려 주세요</h1>
           <p className="text-sm text-sub">마코가 영업시간·사진·리뷰 수를 읽고, 사장님이 확인해요.</p>
           <ImageUploader disabled={upload.isPending} onSelect={(f) => upload.mutate(f)} label="캡처 고르기" />
+          <Button variant="secondary" disabled={upload.isPending} onClick={async () => {
+            // 캡처가 없을 때(연습 가게·사용자 평가): 예시 플레이스 화면으로 진단해 보기
+            const blob = await (await fetch('/sample-capture.png')).blob();
+            upload.mutate(new File([blob], 'sample-capture.png', { type: 'image/png' }));
+          }}>캡처가 없어요 · 예시 화면으로 해 보기</Button>
           {upload.isPending && <p className="text-sm text-sub">읽는 중이에요…</p>}
           {upload.isError && <p role="alert" className="text-sm text-bad">{upload.error.message}</p>}
         </>
