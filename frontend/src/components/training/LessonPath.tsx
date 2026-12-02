@@ -1,173 +1,231 @@
 import Link from 'next/link';
-import { Fragment, type ReactNode } from 'react';
-import type { PathNode } from '@/lib/types/training';
-import { GATE_STYLE, type GateStyle, type TrainingSection, type TrainingUnit } from './sections';
+import type { CSSProperties, ReactNode } from 'react';
+import { MakoPeek } from './Mako';
+import { sectionVars, type RoadmapSection, type RoadmapUnit } from './sections';
 
-/** 돌다리 가로 위치(px). 가운데 → 오른쪽 → 가운데 → 왼쪽으로 물결처럼 반복한다. 375px에서도 화면 안에 들어오는 폭 */
-const OFFSET = [0, 44, 60, 44, 0, -44, -60, -44];
+/** 키캡 가로 위치(px, 박스 가운데 기준). 유닛 5개가 왼쪽·오른쪽으로 번갈아 놓인다 */
+const OFFSET = [-46, 46, -46, 46, -46];
+/** 키캡 한 줄 높이와 키캡 위·아래 여백 (시안 수치) */
+const ROW_H = 104;
 
-const LOCKED_STONE = 'bg-off shadow-[0_6px_0_var(--color-off-deep)]';
-const TROPHY_DONE = 'bg-achieve shadow-[0_6px_0_var(--color-achieve-text)]';
+/** 섹션 색 위에 섞는 색: 진한 쪽은 ink, 옅은 쪽은 bg */
+const deep = (pct: number) => `color-mix(in srgb, var(--sec) ${pct}%, var(--color-ink))`;
+const light = (pct: number) => `color-mix(in srgb, var(--sec) ${pct}%, var(--color-bg))`;
 
 type Props = {
-  section: TrainingSection;
-  /** 말풍선 카드가 열린 돌 (`유닛key:레슨id`) */
+  section: RoadmapSection;
+  /** 지금 할 유닛 (마코가 그 키캡 위에 앉는다) */
+  currentKey: string | null;
+  /** 상세 카드가 열린 유닛 */
   selected: string | null;
   onSelect: (key: string | null) => void;
 };
 
-/** S6 섹션 하나: 섹션 머리 + 유닛 1~6 + 지그재그 돌다리 + 섹션 끝 트로피 */
-export function SectionPath({ section, selected, onSelect }: Props) {
-  const gate = GATE_STYLE[section.gate];
-  const allDone = section.lessonCount > 0 && section.doneCount === section.lessonCount;
-  let step = 0; // 섹션 안에서 이어지는 돌 순서 (지그재그 위치)
+/**
+ * S6 섹션 하나 (시안 docs/design/training-prototype/Main.dc.html):
+ * 섹션 색 헤더 + 옅은 섹션 색 묶음 안에 유닛 키캡 5개(지그재그) + 같은 섹션 안에서만 잇는 점선 + 양옆 상점가 창문.
+ * 유닛을 마칠 때마다 그 키캡 높이의 양쪽 창문에 섹션 색 불이 켜진다.
+ */
+export function SectionPath({ section, currentKey, selected, onSelect }: Props) {
+  const pct = Math.round((section.doneCount / section.units.length) * 100);
+  const locked = section.units.every((u) => u.status === 'LOCKED' || u.status === 'SOON');
+  const allSoon = section.units.every((u) => u.status === 'SOON');
+  const statusText = section.doneCount === section.units.length ? '완료' : allSoon ? '준비 중' : locked && section.doneCount === 0 ? '잠김' : `${section.doneCount}/5 완료`;
 
   return (
-    <section id={`section-${section.no}`} data-unit-key={section.units[0]?.key} aria-label={`섹션 ${section.no} ${section.name}`} className="scroll-mt-40">
-      <div className="rounded-card border border-line bg-bg p-4">
-        <p className={`text-xs font-bold ${gate.text}`}>섹션 {section.no} · {section.name} 관문</p>
-        <p className="mt-1 text-sm text-body">{section.goal}</p>
-        <p className="mt-2 text-xs text-sub">레슨 {section.doneCount}/{section.lessonCount} 완료 · 유닛 {section.units.length}개</p>
-      </div>
-
-      {section.units.map((unit) => {
-        const stones = unit.ready ? unit.nodes : [null];
-        return (
-          <div key={unit.key} data-unit-key={unit.key} className="pt-6">
-            <UnitDivider unit={unit} />
-            <ol className="flex flex-col items-center gap-7 pt-6">
-              {stones.map((node, i) => {
-                const x = OFFSET[step++ % OFFSET.length];
-                const key = `${unit.key}:${node?.lessonId ?? 'soon'}`;
-                const open = selected === key;
-                return (
-                  <Fragment key={key}>
-                    <li style={{ transform: `translateX(${x}px)` }}>
-                      <Stone node={node} gate={gate} unit={unit} expanded={open} onClick={() => onSelect(open ? null : key)} />
-                    </li>
-                    {open && (
-                      <li className="w-full">
-                        <StoneCard node={node} gate={gate} unit={unit} index={i} offset={x} />
-                      </li>
-                    )}
-                  </Fragment>
-                );
-              })}
-            </ol>
+    <section id={`section-${section.no}`} data-section-no={section.no} aria-label={`섹션 ${section.no} ${section.title}`} style={sectionVars(section.no)} className="scroll-mt-24">
+      <div
+        className="rounded-[18px]"
+        style={{ background: 'color-mix(in srgb, var(--sec-tint) 50%, var(--color-page))', boxShadow: 'inset 0 0 0 1px color-mix(in srgb, var(--sec) 35%, transparent)' }}
+      >
+        <header
+          className="relative min-h-[134px] overflow-hidden rounded-[18px] border py-3 pl-[18px] pr-3.5"
+          style={{ background: 'var(--sec-tint)', borderColor: 'color-mix(in srgb, var(--sec) 55%, transparent)', boxShadow: 'inset 5px 0 0 var(--sec)' }}
+        >
+          <div className="flex h-[22px] items-center justify-between gap-2.5">
+            <span className="inline-flex h-[22px] items-center rounded-[7px] px-2.5 text-xs font-extrabold text-bg" style={{ background: 'var(--sec)' }}>
+              섹션 {section.no}
+            </span>
+            <span className="inline-flex h-[22px] shrink-0 items-center rounded-full bg-bg/75 px-2.5 text-xs font-extrabold text-ink">{statusText}</span>
           </div>
-        );
-      })}
+          <h2 className="mt-2 text-[17px] font-extrabold leading-snug text-ink [word-break:keep-all]">{section.title}</h2>
+          <p className="mb-4 mt-1 text-[13px] leading-[19px] text-body [word-break:keep-all]">{section.goal}</p>
+          <div
+            role="progressbar"
+            aria-label={`섹션 ${section.no} 진행 ${section.doneCount}/5`}
+            aria-valuenow={pct}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            className="absolute bottom-3 left-[18px] right-3.5 h-1 overflow-hidden rounded-full bg-bg/80"
+          >
+            <div className="h-full rounded-full transition-[width] duration-300" style={{ width: `${pct}%`, background: 'var(--sec)' }} />
+          </div>
+        </header>
 
-      <div className="flex flex-col items-center pt-8" style={{ transform: `translateX(${OFFSET[step % OFFSET.length]}px)` }}>
-        <span className={`flex h-16 w-16 items-center justify-center rounded-full text-bg ${allDone ? TROPHY_DONE : LOCKED_STONE}`}>
-          <TrophyIcon />
-        </span>
-        <span className={`mt-2 text-xs font-semibold ${allDone ? 'text-achieve-text' : 'text-sub'}`}>{section.name} 관문 통과</span>
+        <ol className="pb-1 pt-1">
+          {section.units.map((unit, i) => (
+            <UnitRow
+              key={unit.key}
+              unit={unit}
+              x={OFFSET[i]}
+              prev={i > 0 ? { x: OFFSET[i - 1], unit: section.units[i - 1] } : null}
+              isCurrent={unit.key === currentKey}
+              expanded={selected === unit.key}
+              onToggle={() => onSelect(selected === unit.key ? null : unit.key)}
+            />
+          ))}
+        </ol>
       </div>
     </section>
   );
 }
 
-function UnitDivider({ unit }: { unit: TrainingUnit }) {
+function UnitRow({ unit, x, prev, isCurrent, expanded, onToggle }: {
+  unit: RoadmapUnit;
+  x: number;
+  prev: { x: number; unit: RoadmapUnit } | null;
+  isCurrent: boolean;
+  expanded: boolean;
+  onToggle: () => void;
+}) {
+  const done = unit.status === 'DONE';
+  const open = unit.status === 'OPEN';
+  const reachable = done || open;
+  const pathOn = prev?.unit.status === 'DONE' && reachable;
+
   return (
-    <div className="flex items-center gap-3 text-xs font-semibold text-sub">
-      <span className="h-px flex-1 bg-line" />
-      <span className="max-w-[70%] text-center">유닛 {unit.no} · {unit.title}</span>
-      <span className="h-px flex-1 bg-line" />
-    </div>
+    <li id={`unit-${unit.key}`} data-unit-key={unit.key} className="relative">
+      {/* 양옆 상점가: 이 유닛 높이의 창문. 완료하면 섹션 색으로 불이 켜진다 */}
+      <Street side="left" lit={done} />
+      <Street side="right" lit={done} />
+
+      <div className="relative" style={{ height: ROW_H }}>
+        {prev && (
+          <svg width="2" height={ROW_H} aria-hidden="true" className="absolute left-1/2 overflow-visible" style={{ top: -ROW_H / 2 }}>
+            <line
+              x1={prev.x}
+              y1="0"
+              x2={x}
+              y2={ROW_H}
+              strokeWidth="3"
+              strokeLinecap="round"
+              strokeDasharray={reachable ? undefined : '2 8'}
+              style={{ stroke: pathOn ? 'var(--sec)' : 'var(--color-off)' }}
+            />
+          </svg>
+        )}
+        <Keycap unit={unit} x={x} expanded={expanded} onClick={onToggle} />
+        {isCurrent && !expanded && (
+          <span className="pointer-events-none absolute z-[2] motion-safe:animate-maco-peek" style={{ left: `calc(50% + ${x - 20}px)`, top: -12 }}>
+            <MakoPeek size={40} />
+          </span>
+        )}
+      </div>
+
+      {expanded && <UnitCard unit={unit} x={x} />}
+    </li>
   );
 }
 
-function Stone({ node, gate, unit, expanded, onClick }: {
-  node: PathNode | null; gate: GateStyle; unit: TrainingUnit; expanded: boolean; onClick: () => void;
-}) {
-  const status = node?.status ?? 'LOCKED';
-  const isOpen = status === 'OPEN';
-  const label = node ? `Lv${node.level} ${node.title}` : `${unit.skillName} 준비 중`;
-  const stoneClass = status === 'LOCKED' ? LOCKED_STONE : gate.stone;
+function Street({ side, lit }: { side: 'left' | 'right'; lit: boolean }) {
+  const win = lit ? light(85) : 'var(--color-street-window)';
+  const style: CSSProperties = {
+    [side]: 'calc(-1 * var(--spacing-page))',
+    width: 'var(--spacing-page)',
+    backgroundColor: 'var(--color-street)',
+    backgroundImage: `linear-gradient(90deg, var(--color-street) 0 6px, transparent 6px 18px, var(--color-street) 18px 24px), repeating-linear-gradient(180deg, transparent 0 11px, ${win} 11px 41px, transparent 41px 52px)`,
+  };
+  return <span aria-hidden="true" className="absolute inset-y-0 transition-colors" style={style} />;
+}
+
+/** 둥근 사각 키캡: 윗면 + 아래 두께. 완료 = 섹션 색 + 발바닥 도장, 지금 할 수 있음 = 옅은 섹션 색 + 테두리 + 재생, 잠김·준비 중 = 회색 */
+function Keycap({ unit, x, expanded, onClick }: { unit: RoadmapUnit; x: number; expanded: boolean; onClick: () => void }) {
+  const done = unit.status === 'DONE';
+  const open = unit.status === 'OPEN';
+  const stateText = done ? '완료, 다시 연습 가능' : open ? '시작 가능' : unit.status === 'SOON' ? '준비 중' : '잠김';
+  const top: CSSProperties = done
+    ? { background: 'var(--sec)', border: `2px solid ${deep(80)}` }
+    : open
+      ? { background: light(10), border: '2.5px solid var(--sec)' }
+      : { background: 'var(--color-soft)', border: '1.5px solid var(--color-line)' };
+  const base = done ? deep(62) : open ? `color-mix(in srgb, var(--sec-tint) 78%, var(--color-ink))` : 'var(--color-off)';
 
   return (
     <button
       type="button"
       onClick={onClick}
       aria-expanded={expanded}
-      aria-label={`${label} · ${status === 'DONE' ? '완료' : isOpen ? '지금 할 레슨' : '잠김'}`}
-      className="group relative flex flex-col items-center"
+      aria-label={`유닛 ${unit.no} ${unit.name}, ${stateText}`}
+      className="group absolute top-5 z-[1] h-16 w-[62px]"
+      style={{ left: `calc(50% + ${x - 31}px)` }}
     >
-      {isOpen && !expanded && (
-        <span className={`absolute -top-11 z-[1] whitespace-nowrap rounded-option border-2 border-line bg-bg px-3 py-1 text-sm font-bold motion-safe:animate-bounce ${gate.text}`}>
-          시작
-        </span>
-      )}
-      <span className="relative flex h-[92px] w-[92px] items-center justify-center">
-        {isOpen && <ProgressRing unit={unit} gate={gate} />}
-        <span
-          className={`flex h-16 w-16 items-center justify-center rounded-full text-bg transition group-active:translate-y-1 group-active:shadow-none ${stoneClass}`}
-        >
-          {status === 'DONE' ? <CheckIcon /> : isOpen ? <StarIcon /> : <LockIcon />}
-        </span>
+      <span aria-hidden="true" className="absolute inset-x-0 top-1.5 h-[58px] rounded-[18px]" style={{ background: base }} />
+      <span
+        className="absolute inset-x-0 top-0 flex h-[58px] items-center justify-center rounded-[18px] transition-transform duration-100 group-active:translate-y-1.5"
+        style={top}
+      >
+        {done ? <PawStamp /> : open ? <PlayIcon /> : <LockIcon />}
       </span>
-      <span className={`mt-1 max-w-32 text-center text-xs font-semibold ${status === 'LOCKED' ? 'text-sub' : 'text-body'}`}>{label}</span>
     </button>
   );
 }
 
-/** 지금 할 돌 둘레: 이 유닛에서 끝낸 레슨 비율 */
-function ProgressRing({ unit, gate }: { unit: TrainingUnit; gate: GateStyle }) {
-  const done = unit.nodes.filter((n) => n.status === 'DONE').length;
-  const ratio = unit.nodes.length ? done / unit.nodes.length : 0;
-  const r = 42;
-  const c = 2 * Math.PI * r;
+/** 유닛을 누르면 아래에 열리는 카드 */
+function UnitCard({ unit, x }: { unit: RoadmapUnit; x: number }) {
+  const meta = { DONE: '완료', OPEN: '시작 가능', LOCKED: '잠김', SOON: '준비 중' }[unit.status];
   return (
-    <svg viewBox="0 0 92 92" className="absolute inset-0 -rotate-90" aria-hidden="true">
-      <circle cx="46" cy="46" r={r} fill="none" strokeWidth="7" className="stroke-line" />
-      <circle cx="46" cy="46" r={r} fill="none" strokeWidth="7" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - Math.max(ratio, 0.04))} className={gate.ring} />
-    </svg>
-  );
-}
-
-/** 돌을 누르면 열리는 카드: 레슨 이름, 유닛 안 순서, 시작 버튼 */
-function StoneCard({ node, gate, unit, index, offset }: { node: PathNode | null; gate: GateStyle; unit: TrainingUnit; index: number; offset: number }) {
-  const status = node?.status ?? 'LOCKED';
-  const locked = status === 'LOCKED';
-  return (
-    <div className={`relative rounded-card p-4 ${locked ? 'border border-line bg-soft text-body' : `${gate.bg} text-bg`}`}>
-      {/* 돌을 가리키는 작은 꼬리 */}
-      <span
-        aria-hidden="true"
-        className={`absolute -top-1.5 left-1/2 h-3 w-3 rotate-45 ${locked ? 'border-l border-t border-line bg-soft' : gate.bg}`}
-        style={{ marginLeft: offset - 6 }}
-      />
-      <p className="text-xs font-semibold opacity-90">섹션 {unit.sectionNo}, 유닛 {unit.no} · {unit.skillName}</p>
-      <h3 className="mt-1 text-lg font-bold">{node ? node.title : unit.title}</h3>
-      <p className="text-sm opacity-90">
-        {!node
-          ? '준비 중이에요. 곧 레슨이 열려요.'
-          : locked
-            ? '앞 레슨을 끝내면 열려요.'
-            : `레슨 ${index + 1}/${unit.nodes.length}${node.bestAccuracy != null ? ` · 최고 정답률 ${node.bestAccuracy}%` : ''}`}
-      </p>
-      {node && !locked && (
-        <Link
-          href={`/training/lesson/${node.lessonId}`}
-          className={`mt-3 flex min-h-12 w-full items-center justify-center rounded-button bg-bg text-base font-bold shadow-[0_4px_0_var(--color-line)] active:translate-y-1 active:shadow-none ${gate.text}`}
-        >
-          {status === 'DONE' ? '다시 하기' : '시작하기'}
-        </Link>
-      )}
+    <div className="relative z-[2] pb-4 pt-2.5">
+      <div className="relative rounded-card border border-line bg-bg p-4 shadow-[0_6px_16px_rgb(0_0_0/0.08)]">
+        <span aria-hidden="true" className="absolute -top-2 h-4 w-4 rotate-45 border-l border-t border-line bg-bg" style={{ left: `calc(50% + ${x - 8}px)` }} />
+        <p className="text-xs font-extrabold text-sub">섹션 {unit.sectionNo} · 유닛 {unit.no} · {meta}</p>
+        <h3 className="mt-1 text-lg font-extrabold leading-snug">{unit.name}</h3>
+        <p className="mt-1 text-sm leading-relaxed text-sub">{unit.point}</p>
+        {unit.status === 'DONE' && unit.bestAccuracy != null && <p className="mt-2 text-[13px] font-bold text-sub">최고 정답률 {unit.bestAccuracy}% · 다시 연습해도 기록이 남아요</p>}
+        {unit.lessonId != null && (unit.status === 'OPEN' || unit.status === 'DONE') && (
+          <Link
+            href={`/training/lesson/${unit.lessonId}`}
+            className="mt-3 flex h-[50px] w-full items-center justify-center rounded-button text-base font-extrabold"
+            style={unit.status === 'OPEN' ? { background: 'var(--sec)', color: 'var(--color-bg)' } : { border: '1px solid var(--color-line)', color: 'var(--color-ink)' }}
+          >
+            {unit.status === 'OPEN' ? '레슨 시작' : '다시 연습'}
+          </Link>
+        )}
+        {unit.status === 'LOCKED' && <Notice>앞 유닛을 마치면 열려요.</Notice>}
+        {unit.status === 'SOON' && <Notice>이 유닛의 레슨은 준비 중이에요. 다음 유닛으로 넘어가도 괜찮아요.</Notice>}
+      </div>
     </div>
   );
 }
 
-function Svg({ children }: { children: ReactNode }) {
+function Notice({ children }: { children: ReactNode }) {
+  return <p role="status" className="mt-3 rounded-option bg-soft px-3.5 py-3 text-sm text-body">{children}</p>;
+}
+
+/** 완료 도장: 점선 원 + 발바닥 + 체크 */
+function PawStamp() {
   return (
-    <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {children}
+    <svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true" className="overflow-visible">
+      <circle cx="16" cy="16" r="14.5" fill="none" strokeWidth="1.4" strokeDasharray="2.4 2.2" style={{ stroke: 'var(--color-bg)', opacity: 0.6 }} />
+      <g style={{ fill: 'var(--color-bg)' }}>
+        <circle cx="8.6" cy="11.6" r="2.7" />
+        <circle cx="13.2" cy="7.6" r="2.7" />
+        <circle cx="18.8" cy="7.6" r="2.7" />
+        <circle cx="23.4" cy="11.6" r="2.7" />
+        <path d="M16 14.2c-5.2 0-9 4.2-9 8 0 2.8 2.1 4.2 4.4 4.2 1.7 0 2.9-.9 4.6-.9s2.9.9 4.6.9c2.3 0 4.4-1.4 4.4-4.2 0-3.8-3.8-8-9-8Z" />
+      </g>
+      <path d="m12.4 21 2.6 2.6 4.8-5" fill="none" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" style={{ stroke: 'var(--sec)' }} />
     </svg>
   );
 }
 
-const CheckIcon = () => <Svg><path d="m5 12.5 4.5 4.5L19 7.5" /></Svg>;
-const StarIcon = () => <Svg><path fill="currentColor" d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z" /></Svg>;
-const LockIcon = () => <Svg><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></Svg>;
-const TrophyIcon = () => <Svg><path d="M8 4h8v5a4 4 0 0 1-8 0Z" /><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8" /></Svg>;
+const PlayIcon = () => (
+  <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" style={{ fill: 'var(--sec)' }}>
+    <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" />
+  </svg>
+);
+
+const LockIcon = () => (
+  <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style={{ fill: 'var(--color-sub)' }}>
+    <path d="M7 10V8a5 5 0 0 1 10 0v2h.5A1.5 1.5 0 0 1 19 11.5v8A1.5 1.5 0 0 1 17.5 21h-11A1.5 1.5 0 0 1 5 19.5v-8A1.5 1.5 0 0 1 6.5 10H7Zm2 0h6V8a3 3 0 0 0-6 0v2Z" />
+  </svg>
+);
