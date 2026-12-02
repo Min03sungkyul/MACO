@@ -31,18 +31,3 @@ export const PHOTO_COLORS = {
   clutterBall: '#c95b4a',
   clutterCable: '#333333',
 } as const;
-
-/**
- * 고양이 코치 마코 그림 색 (치즈태비). 출처: docs/design/training-prototype/Coach.dc.html
- */
-export const MAKO_COLORS = {
-  outline: '#3a2a20',
-  fur: '#eea04f',
-  stripe: '#c26c28',
-  cream: '#fbe9cc',
-  pink: '#f3a395',
-  nose: '#e8796a',
-  apron: '#2b2d33',
-  apronStitch: '#ff6b1a',
-  eyeLight: '#ffffff',
-} as const;

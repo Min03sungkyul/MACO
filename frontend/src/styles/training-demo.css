@@ -1,0 +1,96 @@
+/*
+ * 트레이닝 탭 시안 그대로 옮긴 화면의 스타일 (담당: 주승준). 출처: docs/design/training-prototype/*.dc.html <helmet>
+ * 앱 다른 화면에 영향을 주지 않게 .maco-t 안에서만 쓴다.
+ */
+
+/* Main */.maco-t *{box-sizing:border-box}
+.maco-t button,.maco-t textarea{font:inherit;color:inherit}
+.maco-t button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.maco-t button:disabled{cursor:not-allowed}
+.maco-t a{color:#a594ff}.maco-t a:hover{color:#c4b8ff}
+.maco-t :focus-visible{outline:3px solid #a594ff;outline-offset:2px}
+.maco-scroll{scrollbar-width:none}
+.maco-scroll::-webkit-scrollbar{display:none}
+.maco-press{transition:transform .12s ease-out,background-color .12s,border-color .12s}
+.maco-press:active{transform:translateY(2px) scale(.97);transition-duration:.05s}
+.maco-keytop{transition:transform .12s ease-out}
+.maco-tile:active .maco-keytop{transform:translateY(5px);transition-duration:.05s}
+@keyframes macoKeyTurn{from{background-color:var(--kc-open);border-color:var(--kc-open-line)}to{background-color:var(--done);border-color:var(--done-deep)}}
+@keyframes macoKeyBase{from{background-color:var(--kc-open-base)}to{background-color:var(--kc-done-base)}}
+@keyframes macoPawStamp{0%{transform:scale(1.9) rotate(-14deg);opacity:0}55%{transform:scale(.86) rotate(4deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}
+@keyframes macoKeyFlash{0%{box-shadow:0 0 0 0 rgba(124,98,230,.7)}100%{box-shadow:0 0 0 12px rgba(124,98,230,0)}}
+.maco-key-turn{animation:macoKeyTurn .25s ease-out .15s both}
+.maco-key-base-turn{animation:macoKeyBase .25s ease-out .15s both}
+.maco-paw-stamp{animation:macoPawStamp .3s cubic-bezier(.3,1.4,.5,1) .4s both}
+@keyframes macoWinOn{0%{opacity:0}45%{opacity:.6}100%{opacity:1}}
+.maco-win-on{animation:macoWinOn .55s ease-out .75s both}
+.maco-win-all{animation:macoWinOn .6s ease-out 1s both}
+.maco-key-flash{animation:macoKeyFlash .6s ease-out .65s both}
+.maco-opt{transition:border-color .1s,background-color .1s,transform .12s ease-out}
+.maco-opt:active{transform:scale(.98);transition-duration:.05s}
+.maco-card-wrap{display:grid;transition:grid-template-rows .2s ease-out,opacity .16s ease-out,visibility .2s}
+.maco-card-inner{min-height:0;overflow:hidden}
+@keyframes macoScreenIn{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+@keyframes macoQA{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+@keyframes macoQB{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+@keyframes macoNudge{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@keyframes macoMarkIn{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.2);opacity:1}100%{transform:scale(1)}}
+@keyframes macoCatRise{from{transform:translateY(28px);opacity:0}to{transform:none;opacity:1}}
+@keyframes macoBubbleIn{from{transform:scale(.92) translateY(6px);opacity:0}to{transform:none;opacity:1}}
+@keyframes macoFlame{0%{transform:scale(1)}45%{transform:scale(1.45)}100%{transform:scale(1)}}
+@keyframes macoLockOut{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(.4)}}
+@keyframes macoXpBump{0%{transform:scale(1)}50%{transform:scale(1.2)}100%{transform:scale(1)}}
+@keyframes macoBorderFlash{0%{stroke-width:2.2;opacity:.3}50%{stroke-width:5.5;opacity:1}100%{stroke-width:2.2;opacity:1}}
+.maco-screen{animation:macoScreenIn .18s ease-out}
+.maco-mark{animation:macoMarkIn .2s ease-out both;transform-box:fill-box;transform-origin:50% 50%}
+.maco-cat-rise{animation:macoCatRise .22s ease-out both}
+.maco-bubble-in{animation:macoBubbleIn .18s ease-out .08s both;transform-origin:0 100%}
+.maco-flame-pop{animation:macoFlame .38s ease-out;transform-origin:50% 80%}
+.maco-lock-out{animation:macoLockOut .18s ease-in .45s both}
+.maco-play-in{animation:macoPop .22s ease-out .62s both;transform-box:fill-box;transform-origin:50% 50%}
+.maco-xp-bump{animation:macoXpBump .3s ease-out;display:inline-block}
+.maco-ring-flash{animation:macoBorderFlash .45s ease-out .62s both}
+@keyframes macoRise{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+@keyframes macoUnfold{from{transform:translateY(-6px) scaleY(.94);opacity:0}to{transform:none;opacity:1}}
+@keyframes macoPop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.12);opacity:1}100%{transform:scale(1)}}
+@keyframes macoRingIn{0%{transform:scale(.8);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes macoDraw{from{stroke-dashoffset:var(--len)}to{stroke-dashoffset:0}}
+@keyframes macoTurnDone{from{fill:#ffffff}to{fill:#ff6b1a}}
+@keyframes macoFly{0%{transform:translate(0,0) scale(1);opacity:0}15%{opacity:1}100%{transform:translate(118px,-372px) scale(.55);opacity:.2}}
+@keyframes macoFade{from{opacity:0}to{opacity:1}}
+.maco-rise{animation:macoRise .2s ease-out}
+.maco-unfold{animation:macoUnfold .18s ease-out;transform-origin:50% 0}
+.maco-pop{animation:macoPop .25s ease-out .45s both;transform-box:fill-box;transform-origin:50% 50%}
+.maco-ring-in{animation:macoRingIn .22s ease-out .6s both;transform-box:fill-box;transform-origin:50% 50%}
+.maco-draw{animation:macoDraw .3s ease-out .4s both}
+.maco-turn{animation:macoTurnDone .25s ease-out .2s both}
+.maco-fly{animation:macoFly .65s cubic-bezier(.3,.7,.4,1) forwards}
+.maco-fade{animation:macoFade .2s ease-out}
+.maco-ring{transition:stroke-dasharray .4s ease-out}
+.maco-bar{transition:width .4s ease-out}
+@media (prefers-reduced-motion:reduce){.maco-win-on,.maco-win-all,.maco-rise,.maco-unfold,.maco-pop,.maco-ring-in,.maco-draw,.maco-turn,.maco-fly,.maco-fade,.maco-screen,.maco-mark,.maco-cat-rise,.maco-bubble-in,.maco-flame-pop,.maco-lock-out,.maco-play-in,.maco-xp-bump,.maco-ring-flash,.maco-key-turn,.maco-key-base-turn,.maco-paw-stamp,.maco-key-flash{animation:none}.maco-keytop{transition:none}.maco-lock-out{opacity:0}.maco-ring,.maco-bar,.maco-press,.maco-opt,.maco-tile .maco-face,.maco-card-wrap{transition:none}.maco-fly{display:none}}
+
+/* Coach */@keyframes macoIdle{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@keyframes macoEars{0%{transform:translateY(0) scaleY(1)}45%{transform:translateY(-5px) scaleY(1.12)}100%{transform:translateY(-2px) scaleY(1.05)}}
+@keyframes macoHint{0%{transform:translate(-10px,8px) rotate(-12deg);opacity:0}100%{transform:none;opacity:1}}
+@keyframes macoStampPaw{0%{transform:translateY(-14px)}55%{transform:translateY(2px)}100%{transform:translateY(0)}}
+@keyframes macoStampMark{0%,50%{transform:scale(0);opacity:0}75%{transform:scale(1.15);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes macoCheer{0%{transform:translateY(6px) scale(.94)}60%{transform:translateY(-4px) scale(1.03)}100%{transform:none}}
+.mc-idle{animation:macoIdle 2.6s ease-in-out infinite;transform-origin:50% 100%}
+.mc-ears{transform-box:fill-box;transform-origin:50% 100%}
+.mc-ears-perk{animation:macoEars .24s ease-out both}
+.mc-hint{animation:macoHint .22s ease-out both;transform-box:fill-box;transform-origin:0 100%}
+.mc-stamp-paw{animation:macoStampPaw .3s ease-in both}
+.mc-stamp-mark{animation:macoStampMark .42s ease-out both;transform-box:fill-box;transform-origin:50% 50%}
+.mc-cheer{animation:macoCheer .25s ease-out both;transform-origin:50% 100%}
+@keyframes macoPeek{0%{transform:translateY(18px);opacity:0}70%{transform:translateY(-2px);opacity:1}100%{transform:none;opacity:1}}
+.mc-peek{animation:macoPeek .32s ease-out both}
+@media (prefers-reduced-motion:reduce){.mc-peek,.mc-idle,.mc-ears-perk,.mc-hint,.mc-stamp-paw,.mc-stamp-mark,.mc-cheer{animation:none}}
+
+/* Alley */@keyframes alleyFlash{0%{opacity:0}25%{opacity:1}55%{opacity:.35}80%{opacity:1}100%{opacity:.7}}
+.alley-flash{animation:alleyFlash .9s ease-out .5s both}
+@media (prefers-reduced-motion:reduce){.alley-flash{animation:none;opacity:.7}}
+
+/* Photo */
+
+/* Backdrop */
