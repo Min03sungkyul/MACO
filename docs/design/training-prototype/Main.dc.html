@@ -151,7 +151,7 @@ a{color:#a594ff}a:hover{color:#c4b8ff}
             <li id="{{ row.anchor }}">
               <div style="position: relative; height: 104px">
                 <sc-if value="{{ row.hasConn }}" hint-placeholder-val="{{ true }}">
-                  <svg width="350" height="104" aria-hidden="true" style="position: absolute; left: 0; top: -52px; z-index: 0; overflow: visible"><line x1="{{ row.x1 }}" y1="0" x2="{{ row.x2 }}" y2="104" stroke-width="3" stroke-linecap="round" stroke-dasharray="{{ row.baseDash }}" style="stroke: var(--path)"></line><sc-if value="{{ row.connOn }}" hint-placeholder-val="{{ false }}"><line class="{{ row.connClass }}" x1="{{ row.x1 }}" y1="0" x2="{{ row.x2 }}" y2="104" stroke-width="3" stroke-linecap="round" stroke-dasharray="{{ row.connLen }}" style="{{ row.connStyle }}"></line></sc-if></svg>
+                  <svg width="2" height="104" aria-hidden="true" style="position: absolute; left: 50%; top: -52px; z-index: 0; overflow: visible"><line x1="{{ row.x1 }}" y1="0" x2="{{ row.x2 }}" y2="104" stroke-width="3" stroke-linecap="round" stroke-dasharray="{{ row.baseDash }}" style="stroke: var(--path)"></line><sc-if value="{{ row.connOn }}" hint-placeholder-val="{{ false }}"><line class="{{ row.connClass }}" x1="{{ row.x1 }}" y1="0" x2="{{ row.x2 }}" y2="104" stroke-width="3" stroke-linecap="round" stroke-dasharray="{{ row.connLen }}" style="{{ row.connStyle }}"></line></sc-if></svg>
                 </sc-if>
                 <sc-if value="{{ row.hasScene }}" hint-placeholder-val="{{ false }}">
                   <span aria-hidden="true" style="{{ row.sceneStyle }}"><dc-import name="Alley" scene="{{ row.scene }}" theme="{{ row.sceneTheme }}" lit="{{ row.sceneLit }}" flash="{{ row.sceneFlash }}" hint-size="160px,96px"></dc-import></span>
@@ -160,7 +160,7 @@ a{color:#a594ff}a:hover{color:#c4b8ff}
                   <button type="button" id="{{ row.tileId }}" class="maco-tile" onClick="{{ row.tap }}" aria-expanded="{{ row.expanded }}" aria-label="{{ row.aria }}" style="position: relative; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; display: block">
                     <span class="{{ row.baseClass }}" aria-hidden="true" style="{{ row.baseStyle }}"></span>
                     <span class="{{ row.topClass }}" style="{{ row.topStyle }}">
-                      <sc-if value="{{ row.isDone }}" hint-placeholder-val="{{ false }}"><svg class="{{ row.pawClass }}" viewBox="0 0 32 32" width="34" height="34" aria-hidden="true" style="overflow: visible"><circle cx="16" cy="16" r="14.5" fill="none" stroke-width="1.4" stroke-dasharray="2.4 2.2" style="stroke: var(--on-done); opacity: 0.55"></circle><circle cx="8.6" cy="11.6" r="2.7" style="fill: var(--on-done)"></circle><circle cx="13.2" cy="7.6" r="2.7" style="fill: var(--on-done)"></circle><circle cx="18.8" cy="7.6" r="2.7" style="fill: var(--on-done)"></circle><circle cx="23.4" cy="11.6" r="2.7" style="fill: var(--on-done)"></circle><path d="M16 14.2c-5.2 0-9 4.2-9 8 0 2.8 2.1 4.2 4.4 4.2 1.7 0 2.9-.9 4.6-.9s2.9.9 4.6.9c2.3 0 4.4-1.4 4.4-4.2 0-3.8-3.8-8-9-8Z" style="fill: var(--on-done)"></path><path d="m12.4 21 2.6 2.6 4.8-5" fill="none" stroke="#ff8a4c" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"></path></svg></sc-if>
+                      <sc-if value="{{ row.isDone }}" hint-placeholder-val="{{ false }}"><svg class="{{ row.pawClass }}" viewBox="0 0 32 32" width="34" height="34" aria-hidden="true" style="overflow: visible"><circle cx="16" cy="16" r="14.5" fill="none" stroke-width="1.4" stroke-dasharray="2.4 2.2" style="stroke: var(--on-done); opacity: 0.55"></circle><circle cx="8.6" cy="11.6" r="2.7" style="fill: var(--on-done)"></circle><circle cx="13.2" cy="7.6" r="2.7" style="fill: var(--on-done)"></circle><circle cx="18.8" cy="7.6" r="2.7" style="fill: var(--on-done)"></circle><circle cx="23.4" cy="11.6" r="2.7" style="fill: var(--on-done)"></circle><path d="M16 14.2c-5.2 0-9 4.2-9 8 0 2.8 2.1 4.2 4.4 4.2 1.7 0 2.9-.9 4.6-.9s2.9.9 4.6.9c2.3 0 4.4-1.4 4.4-4.2 0-3.8-3.8-8-9-8Z" style="fill: var(--on-done)"></path><path d="m12.4 21 2.6 2.6 4.8-5" fill="none" stroke-width="2.3" style="stroke: var(--done)" stroke-linecap="round" stroke-linejoin="round"></path></svg></sc-if>
                       <sc-if value="{{ row.showLockOut }}" hint-placeholder-val="{{ false }}"><svg class="maco-lock-out" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="position: absolute; fill: var(--kc-lock-icon)"><path d="M7 10V8a5 5 0 0 1 10 0v2h.5A1.5 1.5 0 0 1 19 11.5v8A1.5 1.5 0 0 1 17.5 21h-11A1.5 1.5 0 0 1 5 19.5v-8A1.5 1.5 0 0 1 6.5 10H7Zm2 0h6V8a3 3 0 0 0-6 0v2Z"></path></svg></sc-if>
                       <sc-if value="{{ row.isOpenNow }}" hint-placeholder-val="{{ true }}"><svg class="{{ row.playClass }}" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" style="fill: var(--kc-play)"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"></path></svg></sc-if>
                       <sc-if value="{{ row.isLocked }}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="fill: var(--kc-lock-icon)"><path d="M7 10V8a5 5 0 0 1 10 0v2h.5A1.5 1.5 0 0 1 19 11.5v8A1.5 1.5 0 0 1 17.5 21h-11A1.5 1.5 0 0 1 5 19.5v-8A1.5 1.5 0 0 1 6.5 10H7Zm2 0h6V8a3 3 0 0 0-6 0v2Z"></path></svg></sc-if>
@@ -168,7 +168,7 @@ a{color:#a594ff}a:hover{color:#c4b8ff}
                   </button>
                 </div>
                 <sc-if value="{{ row.showCat }}" hint-placeholder-val="{{ false }}">
-                  <span class="maco-fade" aria-hidden="true" style="{{ row.catStyle }}"><dc-import name="Coach" mood="happy" tool="memo" hint-size="52px,52px"></dc-import></span>
+                  <span aria-hidden="true" style="{{ row.catStyle }}"><dc-import name="Coach" mood="peek" hint-size="40px,40px"></dc-import></span>
                 </sc-if>
               </div>
 
@@ -226,33 +226,33 @@ a{color:#a594ff}a:hover{color:#c4b8ff}
     <p style="margin: 0 0 4px; font-size: 14px; line-height: 1.55; color: var(--sub)">유닛 {{ v.course.doneCount }}/35 완료 · 섹션을 누르면 유닛이 펼쳐져요.</p>
     <sc-for list="{{ v.course.sections }}" as="cs" hint-placeholder-count="7">
       <section aria-label="{{ cs.aria }}" style="{{ cs.cardStyle }}">
-        <button type="button" onClick="{{ cs.toggle }}" aria-expanded="{{ cs.open }}" style="width: 100%; border: 0; background: transparent; color: var(--text); padding: 14px 14px 14px 16px; display: flex; align-items: flex-start; gap: 12px; text-align: left">
-          <span style="{{ cs.badgeStyle }}">{{ cs.no }}</span>
-          <span style="flex: 1; min-width: 0">
-            <span style="display: block; height: 21px; font-size: 15px; line-height: 21px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ cs.title }}</span>
-            <span style="display: -webkit-box; height: 38px; margin-top: 3px; font-size: 13px; line-height: 19px; color: var(--sub); word-break: keep-all; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical">{{ cs.goal }}</span>
-            <span style="display: flex; align-items: center; gap: 8px; height: 18px; margin-top: 8px">
-              <span style="flex: 1; height: 6px; border-radius: 99px; background: var(--track); overflow: hidden"><span class="maco-bar" style="{{ cs.fillStyle }}"></span></span>
-              <span style="font-size: 12px; font-weight: 800">{{ cs.progressText }}</span>
-            </span>
-          </span>
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{ cs.chevron }}"><path d="m6 9 6 6 6-6"></path></svg>
+        <button type="button" onClick="{{ cs.toggle }}" aria-expanded="{{ cs.open }}" style="width: 100%; min-height: 56px; border: 0; background: transparent; color: var(--text); padding: 12px 12px 12px 16px; display: flex; align-items: center; gap: 10px; text-align: left">
+          <span style="{{ cs.badgeStyle }}">섹션 {{ cs.no }}</span>
+          <span style="flex: 1; min-width: 0; font-size: 15px; line-height: 1.4; font-weight: 800; word-break: keep-all; overflow-wrap: anywhere">{{ cs.title }}</span>
+          <span style="{{ cs.countStyle }}">{{ cs.progressText }}</span>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{ cs.chevron }}"><path d="m6 9 6 6 6-6"></path></svg>
         </button>
         <sc-if value="{{ cs.open }}" hint-placeholder-val="{{ false }}">
-          <ol class="maco-unfold" style="list-style: none; margin: 0; padding: 0 14px 14px; display: flex; flex-direction: column; gap: 8px">
+          <ol class="maco-unfold" style="list-style: none; margin: 0; padding: 0 10px 10px; display: flex; flex-direction: column; gap: 4px">
             <sc-for list="{{ cs.units }}" as="cu" hint-placeholder-count="5">
               <li style="{{ cu.rowStyle }}">
-                <span style="{{ cu.dotStyle }}" role="img" aria-label="{{ cu.stateLabel }}">
-                  <sc-if value="{{ cu.isDone }}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="stroke: var(--on-done)"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></sc-if>
-                  <sc-if value="{{ cu.isCurrent }}" hint-placeholder-val="{{ true }}"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" style="fill: var(--accent-strong)"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"></path></svg></sc-if>
-                  <sc-if value="{{ cu.isLocked }}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" style="fill: var(--lock)"><path d="M7 10V8a5 5 0 0 1 10 0v2h.5A1.5 1.5 0 0 1 19 11.5v8A1.5 1.5 0 0 1 17.5 21h-11A1.5 1.5 0 0 1 5 19.5v-8A1.5 1.5 0 0 1 6.5 10H7Zm2 0h6V8a3 3 0 0 0-6 0v2Z"></path></svg></sc-if>
-                </span>
-                <span style="flex: 1; min-width: 0">
-                  <span style="display: block; font-size: 14px; line-height: 1.4; font-weight: 800; color: var(--text)">{{ cu.unit }}</span>
-                  <span style="display: block; font-size: 12px; line-height: 1.4; color: var(--sub)">{{ cu.sub }}</span>
-                </span>
-                <sc-if value="{{ cu.isCurrent }}" hint-placeholder-val="{{ false }}"><button type="button" class="maco-press" onClick="{{ cu.go }}" style="flex: none; height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-size: 13px; font-weight: 800">이어서 하기</button></sc-if>
-                <sc-if value="{{ cu.isDone }}" hint-placeholder-val="{{ false }}"><button type="button" class="maco-press" onClick="{{ cu.go }}" style="flex: none; height: 40px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--text); font-size: 13px; font-weight: 700">다시 연습</button></sc-if>
+                <div style="display: flex; align-items: center; gap: 8px; min-height: 48px">
+                  <button type="button" onClick="{{ cu.pick }}" aria-expanded="{{ cu.selected }}" aria-label="{{ cu.aria }}" style="flex: 1; min-width: 0; min-height: 48px; border: 0; background: transparent; color: var(--text); padding: 8px 4px 8px 6px; display: flex; align-items: center; gap: 10px; text-align: left">
+                    <span style="{{ cu.dotStyle }}" aria-hidden="true">
+                      <sc-if value="{{ cu.isDone }}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" style="{{ cu.checkStyle }}"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></sc-if>
+                      <sc-if value="{{ cu.isCurrent }}" hint-placeholder-val="{{ true }}"><svg viewBox="0 0 24 24" width="13" height="13" style="{{ cu.playStyle }}"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"></path></svg></sc-if>
+                      <sc-if value="{{ cu.isLocked }}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" width="12" height="12" style="fill: var(--lock)"><path d="M7 10V8a5 5 0 0 1 10 0v2h.5A1.5 1.5 0 0 1 19 11.5v8A1.5 1.5 0 0 1 17.5 21h-11A1.5 1.5 0 0 1 5 19.5v-8A1.5 1.5 0 0 1 6.5 10H7Zm2 0h6V8a3 3 0 0 0-6 0v2Z"></path></svg></sc-if>
+                    </span>
+                    <span style="{{ cu.titleStyle }}">{{ cu.unit }}</span>
+                  </button>
+                  <sc-if value="{{ cu.isCurrent }}" hint-placeholder-val="{{ false }}"><button type="button" class="maco-press" onClick="{{ cu.go }}" style="{{ cu.goStyle }}">이어서 하기</button></sc-if>
+                </div>
+                <sc-if value="{{ cu.selected }}" hint-placeholder-val="{{ false }}">
+                  <div class="maco-unfold" style="padding: 2px 6px 10px 42px">
+                    <p style="margin: 0; font-size: 13px; line-height: 1.5; color: var(--sub)">{{ cu.sub }}</p>
+                    <sc-if value="{{ cu.isDone }}" hint-placeholder-val="{{ false }}"><button type="button" class="maco-press" onClick="{{ cu.go }}" style="margin-top: 8px; height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--text); font-size: 13px; font-weight: 700">다시 연습</button></sc-if>
+                  </div>
+                </sc-if>
               </li>
             </sc-for>
           </ol>
@@ -758,10 +758,11 @@ var THEMES = {
 };
 // 섹션 포인트 컬러: 헤더의 번호 표시와 아이콘에만 쓴다 (주황은 완료 표시 전용)
 var SEC_COLOR = {
-  dark: ['#6ea0ff', '#3cc7b4', '#f27ab0', '#b3a4ff', '#f2c94c', '#6cc570', '#5ec4ec'],
-  light: ['#2f6fdc', '#13806f', '#c23c7a', '#6e4fe0', '#8a6d00', '#2f8a35', '#1f7fae']
+  // 섹션 고유 색: 채도 60%·같은 상대휘도로 맞춰 7개가 한 앱처럼 보이게 (다크 라벨 글자·라이트 흰 글자 대비 6:1 이상). 6번은 1번과 구분되게 연두로, 4번은 보라 쪽으로 조금 옮김
+  dark: ['#86a2e1', '#2db5a2', '#e185af', '#c08ee3', '#c29e30', '#66b52d', '#4aaed2'],
+  light: ['#305cc1', '#1b6d62', '#b02c67', '#8b32ca', '#755f1d', '#3d6d1b', '#216883']
 };
-var SEC_TINT = { light: ['#e8effc', '#e1f4f1', '#fbe7f0', '#eeeafd', '#f8f1d6', '#e5f3e6', '#e0f1f8'] };
+var SEC_TINT = { light: ['#dae3f6', '#b5ece5', '#f6dbe7', '#ecddf6', '#eee2bc', '#cbecb4', '#cae7f2'] }; // 라이트 헤더 바탕 (섹션 색 계열, 제목 대비 14:1)
 var WEEK = [
   { dow: '월', date: 23, done: false }, { dow: '화', date: 24, done: false }, { dow: '수', date: 25, done: true },
   { dow: '목', date: 26, done: true }, { dow: '금', date: 27, done: true }, { dow: '토', date: 28, today: true }, { dow: '일', date: 29, future: true }
@@ -1004,7 +1005,7 @@ class Component extends DCLogic {
   live() { return !this.props.start || this.props.start === 'roadmap'; }
   blank() {
     return { init: true, screen: 'roadmap', tab: 'training', theme: 'dark', done: {}, xpLog: [], todayXp: 0, displayXp: null, fly: null,
-      selected: null, openSecs: null, lesson: null, result: null, justDone: null, justOpened: null, scrollTo: null, restore: null };
+      selected: null, courseSel: null, openSecs: null, lesson: null, result: null, justDone: null, justOpened: null, scrollTo: null, restore: null };
   }
   load() {
     var s = this.blank();
@@ -1223,7 +1224,7 @@ class Component extends DCLogic {
           isRecommended: st === 'open' && id === curId,
           doneText: st === 'done' ? '완료 · 정답 ' + s.done[id].correct + '/3 · 다시 연습해도 기록이 남아요' : '',
           prevUnit: prev ? unitOf(prev.id).n : '',
-          hasConn: prevX !== null, x1: prevX, x2: x,
+          hasConn: prevX !== null, x1: prevX - 175, x2: x - 175,
           cardWrap: expanded ? 'grid-template-rows: 1fr; opacity: 1; visibility: visible' : 'grid-template-rows: 0fr; opacity: 0; visibility: hidden',
           cardHidden: expanded ? 'false' : 'true',
           showLockOut: opened, playClass: opened ? 'maco-play-in' : '',
@@ -1234,7 +1235,7 @@ class Component extends DCLogic {
           fillClass: s.justDone === id ? 'maco-turn' : '',
           checkClass: s.justDone === id ? 'maco-pop' : '',
           ringClass: opened ? 'maco-ring-flash' : '',
-          tileWrap: 'position: absolute; left: ' + (x - 31) + 'px; top: 20px; width: 62px; height: 64px; z-index: 1',
+          tileWrap: 'position: absolute; left: calc(50% + ' + (x - 175 - 31) + 'px); top: 20px; width: 62px; height: 64px; z-index: 1',
           topClass: 'maco-keytop' + (s.justDone === id ? ' maco-key-turn' : '') + (opened ? ' maco-key-flash' : ''),
           baseClass: s.justDone === id ? 'maco-key-base-turn' : '',
           topStyle: 'position: absolute; left: 0; right: 0; top: 0; height: 58px; border-radius: 18px; display: flex; align-items: center; justify-content: center; z-index: 1; ' +
@@ -1245,9 +1246,10 @@ class Component extends DCLogic {
           sceneLit: si === 0 && doneN === 5, sceneFlash: si === 0 && s.justDone === '1-5',
           sceneStyle: 'position: absolute; left: -6px; top: 4px; width: 160px; height: 96px; z-index: 0; pointer-events: none; filter: var(--scene-filter); opacity: var(--scene-opacity)',
           showCat: st === 'open' && id === curId && !expanded,
-          catStyle: 'position: absolute; top: 28px; width: 52px; height: 52px; z-index: 1; left: ' + (scene ? x + 40 : (x < 175 ? x + 44 : x - 44 - 52)) + 'px',
+          // 마코: 지금 시작할 키캡의 위쪽 가운데에 앞발을 올리고 빼꼼. 재생 아이콘(가운데)과 겹치지 않고, 터치는 그대로 키캡으로 간다
+          catStyle: 'position: absolute; left: calc(50% + ' + (x - 175 - 20) + 'px); top: -12px; width: 40px; height: 40px; z-index: 2; pointer-events: none',
           aria: '유닛 ' + (ui + 1) + ' ' + U.n + ', ' + (st === 'done' ? '완료, 다시 연습 가능' : st === 'open' ? '시작 가능' : '잠김') + (expanded ? ', 상세 열림' : ''),
-          caretStyle: 'position: absolute; top: -8px; left: ' + (x - 8) + 'px; width: 16px; height: 16px; background: var(--card); border-left: 1px solid var(--line); border-top: 1px solid var(--line); transform: rotate(45deg)',
+          caretStyle: 'position: absolute; top: -8px; left: calc(50% + ' + (x - 175 - 8) + 'px); width: 16px; height: 16px; background: var(--card); border-left: 1px solid var(--line); border-top: 1px solid var(--line); transform: rotate(45deg)',
           tap: function () {
             var el = document.getElementById(tileId);
             self._anchor = { id: tileId, top: el ? el.getBoundingClientRect().top : null, open: !expanded };
@@ -1266,9 +1268,13 @@ class Component extends DCLogic {
       var headTop = padTop + HEAD_H; // 섹션 헤더 아래 끝 위치
       var dk = themeName === 'dark';
       var fresh = s.justDone && ids.indexOf(s.justDone) >= 0 ? doneN : 0; // 이번에 처음 완료했으면 새로 켤 조명 번호(= 켜진 수의 마지막)
-      var hdrBg = dk ? hexMix('#1d1f23', color, 0.24) : SEC_TINT.light[si];
-      var panelBg = dk ? hexMix('#1d1f23', color, 0.08) : hexMix('#f3f1ee', color, 0.07); // 키캡 영역: 섹션 색을 옅게
-      var facade = function (side, win, top, h) { win = win || winB; return 'position: absolute; ' + side + ': -20px; top: ' + (padTop + (top || 0)) + 'px; ' + (h ? 'height: ' + h + 'px;' : 'bottom: 0;') + ' width: 66px; z-index: -1; background-color: var(--b-bld); background-image: repeating-linear-gradient(90deg, transparent 0 14px, var(--b-bld) 14px 22px), repeating-linear-gradient(180deg, transparent 0 22px, ' + win + ' 22px 42px)'; };
+      var hdrBg = dk ? hexMix('#1d1f23', color, 0.30) : SEC_TINT.light[si];
+      var kcFace = dk ? hexMix('#ffffff', color, 0.22) : hexMix('#ffffff', color, 0.1);
+      var kcVars = '--done: ' + color + '; --done-deep: ' + hexMix(color, '#000000', dk ? 0.25 : 0.2) + '; --kc-done-base: ' + hexMix(color, '#000000', dk ? 0.45 : 0.38) + '; --on-done: ' + (dk ? '#1d1f23' : '#ffffff') +
+        '; --kc-open: ' + kcFace + '; --kc-open-line: ' + color + '; --kc-open-base: ' + hexMix(kcFace.replace(/rgb\((\d+),(\d+),(\d+)\)/, function (m, r, g, b) { return '#' + [r, g, b].map(function (n) { return (+n).toString(16).padStart(2, '0'); }).join(''); }), '#000000', dk ? 0.32 : 0.22) +
+        '; --kc-play: ' + (dk ? hexMix(color, '#000000', 0.45) : color) + '; ';
+      var panelBg = dk ? hexMix('#1d1f23', color, 0.12) : hexMix('#f3f1ee', SEC_TINT.light[si], 0.5); // 키캡 영역: 섹션 색을 옅게
+      var facade = function (side, win, top, h) { win = win || winB; return 'position: absolute; ' + side + ': -20px; top: ' + (padTop + (top || 0)) + 'px; ' + (h ? 'height: ' + h + 'px;' : 'bottom: 0;') + ' width: 20px; z-index: -1; background-color: var(--b-bld); background-image: linear-gradient(90deg, var(--b-bld) 0 4px, transparent 4px 16px, var(--b-bld) 16px 20px), repeating-linear-gradient(180deg, transparent 0 22px, ' + win + ' 22px 42px)'; }; // 거리 건물: 화면 양쪽 20px 띠, 창문 12px을 가운데에
       var awning = function (side) { return 'position: absolute; ' + side + ': -20px; top: ' + (headTop + SEC_GAP) + 'px; width: 74px; height: 16px; z-index: -1; border-radius: 4px; background-image: repeating-linear-gradient(90deg, ' + hexA(color, 0.55) + ' 0 9px, var(--b-bld) 9px 18px)'; };
       return { anchor: 'sec-' + (si + 1), firstKey: ids[0], no: si + 1, title: S.title, goal: S.goal, aria: '섹션 ' + (si + 1) + ' ' + S.title,
         secStyle: 'position: relative; z-index: 0; padding-top: ' + padTop + 'px; ' + (bgMode === 'D' ? 'margin: 0 -20px; padding-left: 20px; padding-right: 20px; background: ' + hexA(color, themeName === 'dark' ? 0.09 : 0.12) : ''),
@@ -1281,7 +1287,8 @@ class Component extends DCLogic {
         shopFresh: fresh, shopFull: fresh === 5 && doneN === 5,
         shopStyle: 'position: absolute; right: 8px; top: ' + (HEAD_H + SEC_GAP - ROW_TILE_TOP + 110) + 'px; width: 80px; height: 286px; z-index: 0; pointer-events: none',
         // 섹션 묶음: 색 헤더 + 그 섹션 키캡·삽화. 묶음 안 마지막 키캡 아래도 SEC_GAP만큼 비움
-        panelStyle: 'position: relative; z-index: 1; border-radius: 18px; background: ' + panelBg + '; box-shadow: inset 0 0 0 1px ' + hexA(color, dk ? 0.3 : 0.35) + '; padding-bottom: ' + (SEC_GAP - ROW_TILE_BOTTOM) + 'px',
+        // 키캡 색 = 섹션 색: 시작 가능(옅은 섹션 색 면 + 섹션 색 테두리·재생), 완료(섹션 색 면 + 발바닥 도장), 잠김은 회색 그대로
+        panelStyle: 'position: relative; z-index: 1; ' + kcVars + 'border-radius: 18px; background: ' + panelBg + '; box-shadow: inset 0 0 0 1px ' + hexA(color, dk ? 0.3 : 0.35) + '; padding-bottom: ' + (SEC_GAP - ROW_TILE_BOTTOM) + 'px',
         showA: bgMode === 'A', showB: bgMode === 'B', no2: ((si + 3) % 7) + 1,
         aStyle: 'position: absolute; top: ' + (headTop + 12) + 'px; width: 250px; height: 230px; z-index: -1; pointer-events: none; ' + (onRight ? 'right: -78px' : 'left: -78px'),
         a2Style: 'position: absolute; top: ' + (headTop + 272) + 'px; width: 170px; height: 156px; z-index: -1; pointer-events: none; opacity: 0.85; ' + (onRight ? 'left: -70px' : 'right: -70px'),
@@ -1325,22 +1332,31 @@ class Component extends DCLogic {
         var isCur = si === curSec && doneN < 5;
         var pct = Math.round(doneN / 5 * 100);
         var color = secColor[si];
-        return { no: si + 1, title: S.title, goal: S.goal, aria: '섹션 ' + (si + 1) + ' ' + S.title, open: isOpenSec, progressText: '유닛 ' + doneN + '/5 완료',
+        var onColor = themeName === 'dark' ? '#1d1f23' : '#ffffff'; // 섹션 색 위 글자·아이콘
+        return { no: si + 1, title: S.title, goal: S.goal, aria: '섹션 ' + (si + 1) + ' ' + S.title + ', ' + doneN + '/5 완료' + (isCur ? ', 지금 진행 중' : ''), open: isOpenSec, progressText: doneN + '/5 완료',
+          countStyle: 'flex: none; font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; color: ' + (doneN === 5 ? 'var(--done-text, var(--text))' : 'var(--sub)'),
           fillStyle: 'display: block; height: 100%; border-radius: 99px; background: var(--done); width: ' + pct + '%',
           // 7개 카드 같은 규격: 테두리 두께는 항상 1px, 지금 섹션 강조는 바깥 링(box-shadow)이라 크기가 변하지 않음
           cardStyle: 'flex: none; box-sizing: border-box; width: 100%; border-radius: 18px; background: ' + (themeName === 'light' ? SEC_TINT.light[si] : 'var(--panel)') + '; border: 1px solid ' + (isCur ? 'var(--accent)' : 'var(--line)') + '; box-shadow: inset 5px 0 0 ' + color + (isCur ? ', 0 0 0 1px var(--accent)' : ''),
-          badgeStyle: 'flex: none; width: 32px; height: 32px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; background: ' + color + '; color: ' + (themeName === 'dark' ? '#1d1f23' : '#ffffff'),
-          chevron: isOpenSec ? 'flex: none; margin-top: 4px; transform: rotate(180deg); transition: transform .2s' : 'flex: none; margin-top: 4px; transition: transform .2s',
+          badgeStyle: 'flex: none; height: 24px; padding: 0 9px; border-radius: 7px; display: inline-flex; align-items: center; font-size: 12px; font-weight: 800; white-space: nowrap; background: ' + color + '; color: ' + (themeName === 'dark' ? '#1d1f23' : '#ffffff'),
+          chevron: isOpenSec ? 'flex: none; color: var(--sub); transform: rotate(180deg); transition: transform .2s' : 'flex: none; color: var(--sub); transition: transform .2s',
           toggle: function () { var o = Object.assign({}, openSecs); o[si] = !o[si]; self.set({ openSecs: o }); },
           units: S.units.map(function (U, ui) {
             var id = ids[ui];
             var st = s.done[id] ? 'done' : self.isOpen(s, id) ? 'open' : 'locked';
             var prev = ORDER[idxOf(id) - 1];
-            return { unit: (ui + 1) + '. ' + U.n,
-              sub: st === 'done' ? '완료 · ' + U.l : st === 'open' ? '시작 가능 · ' + U.l : (prev ? '‘' + unitOf(prev.id).n + '’를 완료하면 열려요' : ''),
+            var picked = s.courseSel === id;
+            return { unit: U.n, selected: picked,
+              aria: U.n + ', ' + (st === 'done' ? '완료' : st === 'open' ? '지금 할 유닛' : '잠김') + ', 설명 ' + (picked ? '접기' : '보기'),
+              pick: function () { self.set({ courseSel: picked ? null : id }); },
+              titleStyle: 'flex: 1; min-width: 0; font-size: 14px; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; font-weight: ' + (st === 'open' ? '800' : '600') + '; color: ' + (st === 'locked' ? 'var(--muted)' : 'var(--text)'),
+              sub: st === 'done' ? U.k : st === 'open' ? U.k : (prev ? '‘' + unitOf(prev.id).n + '’를 완료하면 열려요.' : ''),
               isCurrent: st === 'open', isDone: st === 'done', isLocked: st === 'locked', stateLabel: st === 'done' ? '완료' : st === 'open' ? '시작 가능' : '잠김',
-              rowStyle: 'display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 12px; border-radius: 12px; background: ' + (st === 'open' ? 'var(--accent-soft)' : 'var(--bg)'),
-              dotStyle: 'flex: none; width: 26px; height: 26px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; ' + (st === 'done' ? 'background: var(--done)' : 'background: var(--tile); border: 1px solid var(--tile-line)'),
+              rowStyle: 'border-radius: 12px; padding-right: 6px; background: ' + (st === 'open' ? hexA(color, themeName === 'dark' ? 0.16 : 0.12) : 'transparent') + (st === 'open' ? '; box-shadow: inset 0 0 0 1.5px ' + color : ''),
+              // 섹션 색: 완료 = 섹션 색 칸 + 체크, 지금 할 유닛 = 섹션 색 테두리·재생·버튼, 잠김 = 회색
+              checkStyle: 'stroke: ' + onColor, playStyle: 'fill: ' + color,
+              goStyle: 'flex: none; height: 36px; padding: 0 12px; border: 0; border-radius: 10px; background: ' + color + '; color: ' + onColor + '; font-size: 13px; font-weight: 800; white-space: nowrap',
+              dotStyle: 'flex: none; box-sizing: border-box; width: 26px; height: 26px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; ' + (st === 'done' ? 'background: ' + color : st === 'open' ? 'background: var(--bg); border: 2px solid ' + color : 'background: var(--kc-lock); border: 1px solid var(--kc-lock-line)'),
               go: function () { self.startLesson(id); } };
           }) };
       }) };

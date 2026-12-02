@@ -38,7 +38,7 @@ body{margin:0}
     <rect x="78" y="16" width="70" height="50" rx="4" fill="{{ c.board }}" stroke="{{ c.wood }}" stroke-width="3"></rect>
     <text x="113" y="30" text-anchor="middle" font-size="7.5" font-weight="800" fill="#f3e4d1">영업시간</text>
     <text x="113" y="43" text-anchor="middle" font-size="8.5" font-weight="800" fill="#f3e4d1">10:00–21:00</text>
-    <text x="113" y="56" text-anchor="middle" font-size="7.5" font-weight="800" fill="#ff8a4c">월요일 휴무</text>
+    <text x="113" y="56" text-anchor="middle" font-size="7.5" font-weight="800" fill="#d98d62">월요일 휴무</text>
   </sc-if>
   <sc-if value="{{ s.photo }}" hint-placeholder-val="{{ false }}">
     <rect x="78" y="12" width="72" height="56" rx="3" fill="{{ c.glass }}" stroke="{{ c.wood }}" stroke-width="4"></rect>
@@ -53,7 +53,7 @@ body{margin:0}
   </sc-if>
   <sc-if value="{{ s.poster }}" hint-placeholder-val="{{ false }}">
     <rect x="66" y="12" width="88" height="62" rx="3" fill="{{ c.glass }}" stroke="{{ c.wood }}" stroke-width="4"></rect>
-    <rect x="106" y="20" width="34" height="44" rx="2" fill="#ff8a4c"></rect>
+    <rect x="106" y="20" width="34" height="44" rx="2" fill="#d98d62"></rect>
     <text x="123" y="32" text-anchor="middle" font-size="8" font-weight="800" fill="#ffffff">NEW</text>
     <path d="M113 52h20l-3-10h-14z" fill="#fff3e2"></path>
     <circle cx="117" cy="42" r="2.4" fill="#7e3354"></circle><circle cx="123" cy="41" r="2.4" fill="#7e3354"></circle><circle cx="129" cy="42" r="2.4" fill="#7e3354"></circle>
@@ -61,7 +61,7 @@ body{margin:0}
   </sc-if>
   <sc-if value="{{ s.ads }}" hint-placeholder-val="{{ false }}">
     <rect x="118" y="30" width="4" height="58" fill="{{ c.wood }}"></rect>
-    <path d="M96 22h40l10 9-10 9H96z" fill="#ff8a4c" stroke="{{ c.ink }}" stroke-width="1.2"></path>
+    <path d="M96 22h40l10 9-10 9H96z" fill="#d98d62" stroke="{{ c.ink }}" stroke-width="1.2"></path>
     <text x="118" y="34.5" text-anchor="middle" font-size="7.5" font-weight="800" fill="#ffffff">여기예요</text>
     <circle cx="140" cy="62" r="7" fill="none" stroke="{{ c.ink }}" stroke-width="1.4" opacity="0.6"></circle>
     <circle cx="140" cy="62" r="2.5" fill="{{ c.ink }}" opacity="0.6"></circle>
@@ -71,38 +71,40 @@ body{margin:0}
     <path d="M92 60h50" stroke="{{ c.ink }}" stroke-width="1.4"></path>
     <rect x="96" y="44" width="9" height="16" fill="#b9b9be"></rect>
     <rect x="110" y="36" width="9" height="24" fill="#b9b9be"></rect>
-    <rect x="124" y="24" width="9" height="36" fill="#ff8a4c"></rect>
-    <path d="M98 40 114 32 128 20" fill="none" stroke="#6e4fe0" stroke-width="1.8" stroke-linecap="round"></path>
+    <rect x="124" y="24" width="9" height="36" fill="#d98d62"></rect>
+    <path d="M98 40 114 32 128 20" fill="none" stroke="#7f70c2" stroke-width="1.8" stroke-linecap="round"></path>
   </sc-if>
 
-  <!-- 마코 (작은 고양이 코치) -->
+  <!-- 마코 (작은 치즈태비 고양이 코치: 주황 털·이마 줄무늬·크림 주둥이·작은 삼각 귀·몸에 붙은 꼬리·앞치마) -->
   <g transform="{{ makoT }}">
     <ellipse cx="0" cy="0" rx="13" ry="2.5" fill="#000000" opacity="0.15"></ellipse>
-    <path d="M-12-1Q-13-24 0-24Q13-24 12-1Z" fill="#f3e4d1" stroke="#2b2d33" stroke-width="1.8"></path>
+    <path d="M10-2Q18-2 18-10Q18-15 14-14" fill="none" stroke="#3a2a20" stroke-width="3.6" stroke-linecap="round"></path>
+    <path d="M10-2Q18-2 18-10Q18-15 14-14" fill="none" stroke="#eea04f" stroke-width="1.8" stroke-linecap="round"></path>
+    <path d="M-12-1Q-13-24 0-24Q13-24 12-1Z" fill="#eea04f" stroke="#3a2a20" stroke-width="1.8"></path>
     <path d="M-8-15H8V-3Q8-1 6-1H-6Q-8-1-8-3Z" fill="#2b2d33"></path>
-    <path d="M-4-9h8" stroke="#ff6b1a" stroke-width="1.2" stroke-dasharray="1.6 1.6"></path>
-    <path d="M-11-37Q-14-50-8-50Q-4-49-2-42Z" fill="#f3e4d1" stroke="#2b2d33" stroke-width="1.8" stroke-linejoin="round"></path>
-    <path d="M11-37Q14-50 8-50Q4-49 2-42Z" fill="#f3e4d1" stroke="#2b2d33" stroke-width="1.8" stroke-linejoin="round"></path>
-    <ellipse cx="0" cy="-32" rx="13.5" ry="11.5" fill="#f3e4d1" stroke="#2b2d33" stroke-width="1.8"></ellipse>
-    <path d="M-3-42v3M0-43v3.5M3-42v3" stroke="#8a7a68" stroke-width="1.4" stroke-linecap="round"></path>
-    <circle cx="-4.5" cy="-32" r="1.5" fill="#2b2d33"></circle>
-    <circle cx="4.5" cy="-32" r="1.5" fill="#2b2d33"></circle>
-    <circle cx="-8" cy="-28" r="2" fill="#ffb9a3"></circle>
-    <circle cx="8" cy="-28" r="2" fill="#ffb9a3"></circle>
-    <path d="M-1.5-29h3l-1.5 1.6z" fill="#ff8f7a"></path>
+    <path d="M-4-9h8" stroke="#e0905c" stroke-width="1.2" stroke-dasharray="1.6 1.6"></path>
+    <path d="M-12-38L-10-48L-3-42Z" fill="#eea04f" stroke="#3a2a20" stroke-width="1.8" stroke-linejoin="round"></path>
+    <path d="M12-38L10-48L3-42Z" fill="#eea04f" stroke="#3a2a20" stroke-width="1.8" stroke-linejoin="round"></path>
+    <ellipse cx="0" cy="-32" rx="13.5" ry="11.5" fill="#eea04f" stroke="#3a2a20" stroke-width="1.8"></ellipse>
+    <path d="M-3-42v3M0-43.5v4M3-42v3" stroke="#c26c28" stroke-width="1.5" stroke-linecap="round"></path>
+    <ellipse cx="0" cy="-27.5" rx="5.5" ry="3.8" fill="#fbe9cc"></ellipse>
+    <circle cx="-4.5" cy="-33" r="1.5" fill="#3a2a20"></circle>
+    <circle cx="4.5" cy="-33" r="1.5" fill="#3a2a20"></circle>
+    <path d="M-1.5-29.5h3l-1.5 1.6z" fill="#e8796a"></path>
+    <path d="M-6-27h-4M6-27h4" stroke="#3a2a20" stroke-width="0.8" stroke-linecap="round" opacity="0.7"></path>
   </g>
   <!-- 팔과 손에 든 것 -->
-  <path d="{{ arm }}" fill="none" stroke="#2b2d33" stroke-width="5" stroke-linecap="round"></path>
-  <path d="{{ arm }}" fill="none" stroke="#f3e4d1" stroke-width="2.6" stroke-linecap="round"></path>
+  <path d="{{ arm }}" fill="none" stroke="#3a2a20" stroke-width="5" stroke-linecap="round"></path>
+  <path d="{{ arm }}" fill="none" stroke="#eea04f" stroke-width="2.6" stroke-linecap="round"></path>
   <sc-if value="{{ s.hours }}" hint-placeholder-val="{{ false }}"><rect x="76" y="44" width="7" height="3" rx="1" fill="#ffffff" transform="rotate(-30 79 45)"></rect></sc-if>
   <sc-if value="{{ s.photo }}" hint-placeholder-val="{{ false }}">
     <ellipse cx="86" cy="48" rx="12" ry="3.5" fill="#fbf8f3" stroke="#2b2d33" stroke-width="1.2"></ellipse>
     <path d="M79 46h14l-2-6h-10z" fill="#e9c99e"></path>
     <circle cx="83" cy="39" r="2" fill="#7e3354"></circle><circle cx="89" cy="39" r="2" fill="#7e3354"></circle>
-    <path d="M70 32v-5h5M102 32v-5h-5M70 54v5h5M102 54v5h-5" fill="none" stroke="#ff8a4c" stroke-width="1.8" stroke-linecap="round"></path>
+    <path d="M70 32v-5h5M102 32v-5h-5M70 54v5h5M102 54v5h-5" fill="none" stroke="#d98d62" stroke-width="1.8" stroke-linecap="round"></path>
   </sc-if>
   <sc-if value="{{ s.intro }}" hint-placeholder-val="{{ false }}"><rect x="101" y="50" width="7" height="3" rx="1" fill="#ffffff" transform="rotate(-30 104 51)"></rect></sc-if>
-  <sc-if value="{{ s.ads }}" hint-placeholder-val="{{ false }}"><rect x="66" y="40" width="14" height="18" rx="1.5" fill="{{ c.paper }}" stroke="#2b2d33" stroke-width="1.2" transform="rotate(-10 73 49)"></rect><path d="M69 46h8M69 50h6" stroke="#ff8a4c" stroke-width="1.4" transform="rotate(-10 73 49)"></path></sc-if>
+  <sc-if value="{{ s.ads }}" hint-placeholder-val="{{ false }}"><rect x="66" y="40" width="14" height="18" rx="1.5" fill="{{ c.paper }}" stroke="#2b2d33" stroke-width="1.2" transform="rotate(-10 73 49)"></rect><path d="M69 46h8M69 50h6" stroke="#d98d62" stroke-width="1.4" transform="rotate(-10 73 49)"></path></sc-if>
   <sc-if value="{{ s.numbers }}" hint-placeholder-val="{{ false }}"><path d="M74 54 126 26" stroke="{{ c.wood }}" stroke-width="1.8" stroke-linecap="round"></path></sc-if>
 
   <!-- 리뷰 장면: 카운터는 마코 앞 -->
@@ -110,10 +112,10 @@ body{margin:0}
     <rect x="0" y="62" width="160" height="26" rx="3" fill="{{ c.wood }}"></rect>
     <rect x="0" y="60" width="160" height="5" rx="2" fill="{{ c.woodTop }}"></rect>
     <rect x="80" y="46" width="34" height="18" rx="2" fill="{{ c.paper }}" stroke="#2b2d33" stroke-width="1.2" transform="rotate(-6 97 55)"></rect>
-    <text x="96" y="54" text-anchor="middle" font-size="6.5" fill="#ff8a4c" transform="rotate(-6 97 55)">★★★★</text>
+    <text x="96" y="54" text-anchor="middle" font-size="6.5" fill="#d98d62" transform="rotate(-6 97 55)">★★★★</text>
     <path d="M86 58h18" stroke="#2b2d33" stroke-width="1" opacity="0.6" transform="rotate(-6 97 55)"></path>
     <path d="M118 30h30v16h-18l-6 5v-5h-6z" fill="{{ c.paper }}" stroke="#2b2d33" stroke-width="1.2"></path>
-    <path d="M123 36h20M123 41h14" stroke="#6e4fe0" stroke-width="1.6" stroke-linecap="round"></path>
+    <path d="M123 36h20M123 41h14" stroke="#7f70c2" stroke-width="1.6" stroke-linecap="round"></path>
     <path d="M66 58l10-8" stroke="#2b2d33" stroke-width="2" stroke-linecap="round"></path>
   </sc-if>
 </svg>
@@ -127,7 +129,7 @@ class Component extends DCLogic {
     var lit = this.props.lit === true || this.props.lit === 'true';
     var flash = this.props.flash === true || this.props.flash === 'true';
     var C = dark
-      ? { wall: '#363940', line: '#454952', ground: '#2c2f35', glass: '#4a5462', wood: '#7a6248', woodTop: '#8c7356', board: '#25272c', paper: '#e9e4da', ink: '#2b2d33', pot: '#8a5a44', leaf: '#5d8f58' }
+      ? { wall: '#33363c', line: '#40434b', ground: '#2a2c31', glass: '#444c57', wood: '#7a6248', woodTop: '#8c7356', board: '#25272c', paper: '#e9e4da', ink: '#2b2d33', pot: '#8a5a44', leaf: '#5d8f58' }
       : { wall: '#ebe5dc', line: '#d9d1c5', ground: '#ddd5ca', glass: '#d2dde7', wood: '#b08d66', woodTop: '#c29f76', board: '#3a3c42', paper: '#ffffff', ink: '#2b2d33', pot: '#b9775a', leaf: '#6f9e66' };
     var POSE = {
       open: { m: 'translate(64 88)', arm: 'M71 70Q86 60 100 44' },

@@ -23,11 +23,38 @@ body{margin:0}
 .mc-stamp-paw{animation:macoStampPaw .3s ease-in both}
 .mc-stamp-mark{animation:macoStampMark .42s ease-out both;transform-box:fill-box;transform-origin:50% 50%}
 .mc-cheer{animation:macoCheer .25s ease-out both;transform-origin:50% 100%}
-@media (prefers-reduced-motion:reduce){.mc-idle,.mc-ears-perk,.mc-hint,.mc-stamp-paw,.mc-stamp-mark,.mc-cheer{animation:none}}
+@keyframes macoPeek{0%{transform:translateY(18px);opacity:0}70%{transform:translateY(-2px);opacity:1}100%{transform:none;opacity:1}}
+.mc-peek{animation:macoPeek .32s ease-out both}
+@media (prefers-reduced-motion:reduce){.mc-peek,.mc-idle,.mc-ears-perk,.mc-hint,.mc-stamp-paw,.mc-stamp-mark,.mc-cheer{animation:none}}
 </style>
 </helmet>
 <div style="width: 100%; height: 100%; min-width: 36px; min-height: 36px; display: flex; align-items: flex-end; justify-content: center">
 <svg viewBox="0 0 140 140" width="100%" height="100%" role="img" aria-label="{{ alt }}" style="display: block; overflow: visible">
+  <!-- 고양이 코치 마코: 치즈태비(주황 털 + 이마 M자 줄무늬), 크림색 주둥이·앞발, 작은 삼각 귀, 짧은 수염, 몸에 붙여 말린 가는 꼬리, 앞치마 -->
+  <sc-if value="{{ peek }}" hint-placeholder-val="{{ false }}">
+    <g class="mc-peek">
+      <path d="M42 70L48 44L64 58Z" fill="#eea04f" stroke="#3a2a20" stroke-width="4" stroke-linejoin="round"></path>
+      <path d="M98 70L92 44L76 58Z" fill="#eea04f" stroke="#3a2a20" stroke-width="4" stroke-linejoin="round"></path>
+      <path d="M48 62L50 52L57 58Z" fill="#f3a395"></path>
+      <path d="M92 62L90 52L83 58Z" fill="#f3a395"></path>
+      <path d="M30 118Q30 62 70 62Q110 62 110 118Z" fill="#eea04f" stroke="#3a2a20" stroke-width="4"></path>
+      <path d="M60 68q2 7 0 12M70 66v13M80 68q-2 7 0 12" stroke="#c26c28" stroke-width="4" stroke-linecap="round" fill="none"></path>
+      <path d="M32 96h9M33 104h7M108 96h-9M107 104h-7" stroke="#c26c28" stroke-width="3.5" stroke-linecap="round"></path>
+      <ellipse cx="70" cy="104" rx="17" ry="11" fill="#fbe9cc"></ellipse>
+      <ellipse cx="57" cy="90" rx="4.6" ry="5.8" fill="#3a2a20"></ellipse>
+      <ellipse cx="83" cy="90" rx="4.6" ry="5.8" fill="#3a2a20"></ellipse>
+      <circle cx="58.6" cy="88" r="1.6" fill="#ffffff"></circle>
+      <circle cx="84.6" cy="88" r="1.6" fill="#ffffff"></circle>
+      <path d="M66.5 99h7l-3.5 4z" fill="#e8796a" stroke="#e8796a" stroke-width="1.5" stroke-linejoin="round"></path>
+      <path d="M64 106q3 3.5 6 0q3 3.5 6 0" fill="none" stroke="#3a2a20" stroke-width="2.4" stroke-linecap="round"></path>
+      <path d="M52 101h-9M52 106l-8 2M88 101h9M88 106l8 2" stroke="#3a2a20" stroke-width="1.8" stroke-linecap="round" opacity="0.75"></path>
+      <!-- 키캡 모서리에 걸친 앞발 -->
+      <rect x="34" y="114" width="26" height="20" rx="10" fill="#fbe9cc" stroke="#3a2a20" stroke-width="4"></rect>
+      <rect x="80" y="114" width="26" height="20" rx="10" fill="#fbe9cc" stroke="#3a2a20" stroke-width="4"></rect>
+      <path d="M43 126v6M51 126v6M89 126v6M97 126v6" stroke="#3a2a20" stroke-width="2" stroke-linecap="round" opacity="0.6"></path>
+    </g>
+  </sc-if>
+  <sc-if value="{{ full }}" hint-placeholder-val="{{ true }}">
   <g class="{{ bodyClass }}">
     <ellipse cx="66" cy="134" rx="36" ry="4" fill="#000000" opacity="0.12"></ellipse>
     <sc-if value="{{ cheer }}" hint-placeholder-val="{{ false }}">
@@ -36,57 +63,63 @@ body{margin:0}
       <circle cx="22" cy="62" r="2.5" fill="#a594ff"></circle>
       <circle cx="128" cy="52" r="2.5" fill="#a594ff"></circle>
     </sc-if>
-    <!-- 꼬리 -->
-    <path d="M100 118Q130 116 124 88Q121 76 111 80" fill="none" stroke="#2b2d33" stroke-width="10" stroke-linecap="round"></path>
-    <path d="M100 118Q130 116 124 88Q121 76 111 80" fill="none" stroke="#f3e4d1" stroke-width="5.5" stroke-linecap="round"></path>
+    <!-- 꼬리: 몸 옆에 붙여 말린 가는 꼬리 -->
+    <path d="M94 126Q114 128 114 110Q114 98 105 99" fill="none" stroke="#3a2a20" stroke-width="8" stroke-linecap="round"></path>
+    <path d="M94 126Q114 128 114 110Q114 98 105 99" fill="none" stroke="#eea04f" stroke-width="4" stroke-linecap="round"></path>
+    <path d="M111 116l4-1M112 108l4 1" stroke="#c26c28" stroke-width="2" stroke-linecap="round"></path>
     <!-- 몸 -->
-    <path d="M66 62C92 62 102 80 102 100V112Q102 128 86 128H46Q30 128 30 112V100C30 80 40 62 66 62Z" fill="#f3e4d1" stroke="#2b2d33" stroke-width="3.5"></path>
+    <path d="M66 62C92 62 100 80 100 100V112Q100 128 86 128H46Q32 128 32 112V100C32 80 40 62 66 62Z" fill="#eea04f" stroke="#3a2a20" stroke-width="3.5"></path>
+    <ellipse cx="66" cy="96" rx="18" ry="14" fill="#fbe9cc"></ellipse>
     <!-- 앞치마 -->
     <path d="M44 98H88V116Q88 122 82 122H50Q44 122 44 116Z" fill="#2b2d33"></path>
     <path d="M48 98Q66 90 84 98" fill="none" stroke="#2b2d33" stroke-width="2.5"></path>
     <path d="M56 108h20" stroke="#ff6b1a" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="3 3"></path>
-    <!-- 귀 -->
+    <!-- 작은 삼각 귀 -->
     <g class="{{ earsClass }}">
-      <path d="M36 42Q30 16 40 12Q50 10 60 28Z" fill="#f3e4d1" stroke="#2b2d33" stroke-width="3.5" stroke-linejoin="round"></path>
-      <path d="M96 42Q102 16 92 12Q82 10 72 28Z" fill="#f3e4d1" stroke="#2b2d33" stroke-width="3.5" stroke-linejoin="round"></path>
-      <path d="M41 32Q38 20 43 18Q48 18 53 27Z" fill="#ffb9a3"></path>
-      <path d="M91 32Q94 20 89 18Q84 18 79 27Z" fill="#ffb9a3"></path>
+      <path d="M36 38L42 14L58 28Z" fill="#eea04f" stroke="#3a2a20" stroke-width="3.5" stroke-linejoin="round"></path>
+      <path d="M96 38L90 14L74 28Z" fill="#eea04f" stroke="#3a2a20" stroke-width="3.5" stroke-linejoin="round"></path>
+      <path d="M42 30L44 21L51 27Z" fill="#f3a395"></path>
+      <path d="M90 30L88 21L81 27Z" fill="#f3a395"></path>
     </g>
     <!-- 머리 -->
-    <ellipse cx="66" cy="50" rx="36" ry="30" fill="#f3e4d1" stroke="#2b2d33" stroke-width="3.5"></ellipse>
-    <path d="M58 24v7M66 22v8M74 24v7" stroke="#8a7a68" stroke-width="3" stroke-linecap="round"></path>
-    <!-- 볼 -->
-    <circle cx="42" cy="60" r="5.5" fill="#ffb9a3"></circle>
-    <circle cx="90" cy="60" r="5.5" fill="#ffb9a3"></circle>
+    <ellipse cx="66" cy="50" rx="35" ry="29" fill="#eea04f" stroke="#3a2a20" stroke-width="3.5"></ellipse>
+    <!-- 이마 M자 줄무늬 · 볼 줄무늬 -->
+    <path d="M57 24q2 6 0 10M66 22v12M75 24q-2 6 0 10" stroke="#c26c28" stroke-width="3.2" stroke-linecap="round" fill="none"></path>
+    <path d="M32 46h7M33 52h6M100 46h-7M99 52h-6" stroke="#c26c28" stroke-width="3" stroke-linecap="round"></path>
+    <!-- 크림색 주둥이 -->
+    <ellipse cx="66" cy="61" rx="14" ry="9.5" fill="#fbe9cc"></ellipse>
+    <circle cx="44" cy="58" r="4.5" fill="#f3a395" opacity="0.7"></circle>
+    <circle cx="88" cy="58" r="4.5" fill="#f3a395" opacity="0.7"></circle>
     <!-- 눈 -->
     <sc-if value="{{ eyesRound }}" hint-placeholder-val="{{ true }}">
-      <ellipse cx="53" cy="49" rx="4.2" ry="5.4" fill="#2b2d33"></ellipse>
-      <ellipse cx="79" cy="49" rx="4.2" ry="5.4" fill="#2b2d33"></ellipse>
-      <circle cx="54.6" cy="47" r="1.4" fill="#ffffff"></circle>
-      <circle cx="80.6" cy="47" r="1.4" fill="#ffffff"></circle>
+      <ellipse cx="53" cy="47" rx="4.2" ry="5.4" fill="#3a2a20"></ellipse>
+      <ellipse cx="79" cy="47" rx="4.2" ry="5.4" fill="#3a2a20"></ellipse>
+      <circle cx="54.6" cy="45" r="1.4" fill="#ffffff"></circle>
+      <circle cx="80.6" cy="45" r="1.4" fill="#ffffff"></circle>
     </sc-if>
     <sc-if value="{{ eyesHappy }}" hint-placeholder-val="{{ false }}">
-      <path d="M48 50q5-6 10 0M74 50q5-6 10 0" fill="none" stroke="#2b2d33" stroke-width="3" stroke-linecap="round"></path>
+      <path d="M48 48q5-6 10 0M74 48q5-6 10 0" fill="none" stroke="#3a2a20" stroke-width="3" stroke-linecap="round"></path>
     </sc-if>
-    <!-- 코·입·수염 -->
-    <path d="M63 56h6l-3 3.5z" fill="#ff8f7a" stroke="#ff8f7a" stroke-width="1.5" stroke-linejoin="round"></path>
+    <!-- 코·입·짧은 수염 -->
+    <path d="M63 56h6l-3 3.5z" fill="#e8796a" stroke="#e8796a" stroke-width="1.5" stroke-linejoin="round"></path>
     <sc-if value="{{ mouthSmile }}" hint-placeholder-val="{{ true }}">
-      <path d="M60 61q3 4 6 0q3 4 6 0" fill="none" stroke="#2b2d33" stroke-width="2.4" stroke-linecap="round"></path>
+      <path d="M60 62q3 4 6 0q3 4 6 0" fill="none" stroke="#3a2a20" stroke-width="2.4" stroke-linecap="round"></path>
     </sc-if>
     <sc-if value="{{ mouthOpen }}" hint-placeholder-val="{{ false }}">
-      <path d="M59 61q7 11 14 0z" fill="#2b2d33"></path>
+      <path d="M59 62q7 11 14 0z" fill="#3a2a20"></path>
     </sc-if>
     <sc-if value="{{ mouthO }}" hint-placeholder-val="{{ false }}">
-      <ellipse cx="66" cy="63.5" rx="2.6" ry="3" fill="#2b2d33"></ellipse>
+      <ellipse cx="66" cy="64.5" rx="2.6" ry="3" fill="#3a2a20"></ellipse>
     </sc-if>
-    <path d="M30 54h12M30 61l12-1M102 54H90M102 61l-12-1" stroke="#2b2d33" stroke-width="1.8" stroke-linecap="round" opacity="0.7"></path>
-    <!-- 앞발 -->
+    <path d="M52 59h-9M52 63l-8 2M80 59h9M80 63l8 2" stroke="#3a2a20" stroke-width="1.8" stroke-linecap="round" opacity="0.75"></path>
+    <!-- 앞발 (크림색) -->
     <sc-if value="{{ pawsDown }}" hint-placeholder-val="{{ true }}">
-      <ellipse cx="52" cy="98" rx="8" ry="6" fill="#f3e4d1" stroke="#2b2d33" stroke-width="3"></ellipse>
+      <ellipse cx="52" cy="98" rx="8" ry="6" fill="#fbe9cc" stroke="#3a2a20" stroke-width="3"></ellipse>
     </sc-if>
     <sc-if value="{{ cheer }}" hint-placeholder-val="{{ false }}">
-      <path d="M34 84Q18 70 22 52" fill="none" stroke="#2b2d33" stroke-width="10" stroke-linecap="round"></path>
-      <path d="M34 84Q18 70 22 52" fill="none" stroke="#f3e4d1" stroke-width="5" stroke-linecap="round"></path>
+      <path d="M34 84Q18 70 22 52" fill="none" stroke="#3a2a20" stroke-width="10" stroke-linecap="round"></path>
+      <path d="M34 84Q18 70 22 52" fill="none" stroke="#eea04f" stroke-width="5" stroke-linecap="round"></path>
+      <circle cx="22" cy="51" r="5" fill="#fbe9cc" stroke="#3a2a20" stroke-width="2.5"></circle>
     </sc-if>
     <!-- 오른발 + 메모지 / 도장 / 도구 -->
     <sc-if value="{{ memoHold }}" hint-placeholder-val="{{ true }}">
@@ -95,12 +128,12 @@ body{margin:0}
         <rect x="-5" y="-18" width="10" height="5" rx="1.5" fill="#ff6b1a"></rect>
         <path d="M-5-5h10M-5 0h10M-5 5h6" stroke="#2b2d33" stroke-width="2" stroke-linecap="round"></path>
       </g>
-      <ellipse cx="92" cy="102" rx="8" ry="6" fill="#f3e4d1" stroke="#2b2d33" stroke-width="3"></ellipse>
+      <ellipse cx="92" cy="102" rx="8" ry="6" fill="#fbe9cc" stroke="#3a2a20" stroke-width="3"></ellipse>
     </sc-if>
     <sc-if value="{{ hint }}" hint-placeholder-val="{{ false }}">
       <g class="mc-hint">
-        <path d="M94 92Q110 82 116 70" fill="none" stroke="#2b2d33" stroke-width="10" stroke-linecap="round"></path>
-        <path d="M94 92Q110 82 116 70" fill="none" stroke="#f3e4d1" stroke-width="5" stroke-linecap="round"></path>
+        <path d="M94 92Q110 82 116 70" fill="none" stroke="#3a2a20" stroke-width="10" stroke-linecap="round"></path>
+        <path d="M94 92Q110 82 116 70" fill="none" stroke="#eea04f" stroke-width="5" stroke-linecap="round"></path>
         <g transform="translate(122 56) rotate(-8)">
           <rect x="-15" y="-19" width="30" height="36" rx="3" fill="#ffffff" stroke="#2b2d33" stroke-width="2.5"></rect>
           <rect x="-6" y="-22" width="12" height="6" rx="1.5" fill="#ff6b1a"></rect>
@@ -116,14 +149,14 @@ body{margin:0}
         <path d="m106 122 4 4 8-8" fill="none" stroke="#ff6b1a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"></path>
       </g>
       <g class="mc-stamp-paw">
-        <path d="M94 94Q108 92 112 104" fill="none" stroke="#2b2d33" stroke-width="10" stroke-linecap="round"></path>
-        <path d="M94 94Q108 92 112 104" fill="none" stroke="#f3e4d1" stroke-width="5" stroke-linecap="round"></path>
-        <ellipse cx="112" cy="106" rx="8" ry="6" fill="#f3e4d1" stroke="#2b2d33" stroke-width="3"></ellipse>
+        <path d="M94 94Q108 92 112 104" fill="none" stroke="#3a2a20" stroke-width="10" stroke-linecap="round"></path>
+        <path d="M94 94Q108 92 112 104" fill="none" stroke="#eea04f" stroke-width="5" stroke-linecap="round"></path>
+        <ellipse cx="112" cy="106" rx="8" ry="6" fill="#fbe9cc" stroke="#3a2a20" stroke-width="3"></ellipse>
       </g>
     </sc-if>
     <sc-if value="{{ cheer }}" hint-placeholder-val="{{ false }}">
-      <path d="M98 84Q114 70 112 52" fill="none" stroke="#2b2d33" stroke-width="10" stroke-linecap="round"></path>
-      <path d="M98 84Q114 70 112 52" fill="none" stroke="#f3e4d1" stroke-width="5" stroke-linecap="round"></path>
+      <path d="M98 84Q114 70 112 52" fill="none" stroke="#3a2a20" stroke-width="10" stroke-linecap="round"></path>
+      <path d="M98 84Q114 70 112 52" fill="none" stroke="#eea04f" stroke-width="5" stroke-linecap="round"></path>
       <g transform="translate(114 34) rotate(-10)">
         <sc-if value="{{ tool.memo }}" hint-placeholder-val="{{ true }}"><rect x="-12" y="-16" width="24" height="30" rx="3" fill="#ffffff" stroke="#2b2d33" stroke-width="2.5"></rect><path d="M-6-4h12M-6 2h12M-6 8h7" stroke="#2b2d33" stroke-width="2" stroke-linecap="round"></path></sc-if>
         <sc-if value="{{ tool.pin }}" hint-placeholder-val="{{ false }}"><path d="M0 16C0 16-14 3-14-6A14 14 0 0 1 14-6C14 3 0 16 0 16Z" fill="#ff6b1a" stroke="#2b2d33" stroke-width="2.5"></path><circle cx="0" cy="-6" r="5" fill="#ffffff" stroke="#2b2d33" stroke-width="2"></circle></sc-if>
@@ -136,10 +169,11 @@ body{margin:0}
       </g>
     </sc-if>
   </g>
+  </sc-if>
 </svg>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"mood":{"editor":"enum","options":["happy","perk","hint","stamp","cheer"],"default":"happy"},"tool":{"editor":"enum","options":["memo","pin","camera","bubble","sign","megaphone","target","chart"],"default":"memo"},"$preview":{"width":160,"height":160}}'>
+<script type="text/x-dc" data-dc-script data-props='{"mood":{"editor":"enum","options":["happy","perk","hint","stamp","cheer","peek"],"default":"happy"},"tool":{"editor":"enum","options":["memo","pin","camera","bubble","sign","megaphone","target","chart"],"default":"memo"},"$preview":{"width":160,"height":160}}'>
 class Component extends DCLogic {
   renderVals() {
     var mood = this.props.mood || 'happy';
@@ -150,14 +184,17 @@ class Component extends DCLogic {
     if (TOOLS.indexOf(t) < 0) tool.memo = true;
     var NAMES = { memo: '주문 메모지', pin: '지도 핀', camera: '카메라', bubble: '말풍선 메모지', sign: '작은 간판', megaphone: '확성기', target: '과녁', chart: '막대그래프' };
     var ALT = {
-      happy: '앞치마를 입고 주문 메모지를 든 고양이 코치 마코',
+      happy: '앞치마를 입고 주문 메모지를 든 치즈태비 고양이 코치 마코',
       perk: '정답에 귀를 쫑긋 세운 고양이 코치 마코',
       hint: '메모지를 내밀며 힌트를 주는 고양이 코치 마코',
       stamp: '앞발로 체크 도장을 찍는 고양이 코치 마코',
+      peek: '키캡 모서리에 앞발을 걸치고 고개를 내민 치즈태비 고양이 마코',
       cheer: (NAMES[t] || NAMES.memo) + '를 들고 축하하는 고양이 코치 마코'
     };
     var cheer = mood === 'cheer';
+    var peek = mood === 'peek';
     return {
+      peek: peek, full: !peek,
       cheer: cheer, hint: mood === 'hint', stamp: mood === 'stamp', tool: tool,
       memoHold: mood === 'happy' || mood === 'perk',
       pawsDown: !cheer,
