@@ -6,7 +6,8 @@ import { Button, Card, EmptyState, Spinner } from '@/components/ui';
 import { FORM_A, FORM_B } from '@/lib/uxtest/items';
 import { RESULT_LABEL, TASKS } from '@/lib/uxtest/protocol';
 import {
-  avg, deleteSession, download, importSessions, interviewCsv, itemCsv, observationCsv, summaryCsv, susScore, useUxDb,
+  avg, conceptChanges, deleteSession, download, importSessions, itemCsv, nps, observationCsv, qualitativeCsv, summaryCsv, susScore,
+  umuxLite, useUxDb,
 } from '@/lib/uxtest/store';
 
 const noop = () => () => {};
@@ -25,6 +26,13 @@ export default function UxResultsPage() {
   const ss = all.filter((s) => includePilot || !s.pilot);
   const stamp = new Date().toISOString().slice(0, 10);
   const both = ss.filter((s) => s.pre?.endedAt && s.post?.endedAt);
+  const n = nps(ss);
+  const countBy = (pick: (s: (typeof ss)[number]) => string | undefined) =>
+    TASKS.map((d) => ({ title: d.title, n: ss.filter((s) => pick(s) === d.title).length })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n);
+  const bestCount = countBy((s) => s.survey?.best?.task);
+  const worstCount = countBy((s) => s.survey?.worst?.task);
+  const gainedCount = new Map<string, number>();
+  both.forEach((s) => conceptChanges(s).gained.forEach((c) => gainedCount.set(c, (gainedCount.get(c) ?? 0) + 1)));
 
   return (
     <main className="flex flex-col gap-4 pb-10 pt-3">
@@ -39,16 +47,17 @@ export default function UxResultsPage() {
           <Card className="flex flex-col gap-1 text-sm">
             <h2 className="mb-1 font-bold">요약 (n = {ss.length})</h2>
             <p>사전 → 사후 평균: <b>{avg(both.map((s) => s.pre!.score)) ?? '-'}</b> → <b>{avg(both.map((s) => s.post!.score)) ?? '-'}</b> / 10 (둘 다 마친 {both.length}명)</p>
-            <p>SUS 평균: <b>{avg(ss.map((s) => susScore(s.sus) ?? NaN)) ?? '-'}</b> (68 이상이면 평균 이상)</p>
-            <p>AI 신뢰 평균: {avg(ss.map((s) => s.ai?.trust ?? NaN)) ?? '-'} · 이해 {avg(ss.map((s) => s.ai?.understand ?? NaN)) ?? '-'} · 통제 {avg(ss.map((s) => s.ai?.control ?? NaN)) ?? '-'} (/5)</p>
-            <p>재사용 의향: {avg(ss.map((s) => s.value?.reuse ?? NaN)) ?? '-'} / 5</p>
+            <p>사용성: UMUX-Lite <b>{avg(ss.map((s) => umuxLite(s) ?? NaN)) ?? '-'}</b> → SUS 환산 <b>{avg(ss.map((s) => susScore(s) ?? NaN)) ?? '-'}</b> (68 이상이면 평균 이상)</p>
+            <p>학습 자각: <b>{avg(ss.map((s) => s.survey?.learn ?? NaN)) ?? '-'}</b> / 5</p>
+            <p>AI 이해 {avg(ss.map((s) => s.survey?.ai.understand ?? NaN)) ?? '-'} · 신뢰 {avg(ss.map((s) => s.survey?.ai.trust ?? NaN)) ?? '-'} · 통제 {avg(ss.map((s) => s.survey?.ai.control ?? NaN)) ?? '-'} (/5)</p>
+            <p>추천(NPS): <b>{n.score ?? '-'}</b> (추천 {n.promoters} · 중립 {n.passives} · 비추천 {n.detractors})</p>
             <p className="text-xs text-sub">표본이 작아 기술통계로만 보고해요.</p>
           </Card>
 
           <Card className="overflow-x-auto">
             <h2 className="mb-2 font-bold">과업별</h2>
             <table className="w-full text-left text-xs">
-              <thead><tr className="text-sub"><th>과업</th><th>성공</th><th>부분</th><th>실패</th><th>평균 시간</th><th>SEQ</th></tr></thead>
+              <thead><tr className="text-sub"><th>과업</th><th>성공</th><th>부분</th><th>실패</th><th>평균 시간</th><th>도움</th><th>SEQ</th></tr></thead>
               <tbody>
                 {TASKS.map((d) => {
                   const ts = ss.map((s) => s.tasks.find((t) => t.taskId === d.id)).filter((t) => t?.result);
@@ -59,6 +68,7 @@ export default function UxResultsPage() {
                       <td>{ts.filter((t) => t!.result === 'PARTIAL').length}</td>
                       <td>{ts.filter((t) => t!.result === 'FAIL').length}</td>
                       <td>{avg(ts.map((t) => t!.timeSec ?? NaN)) ?? '-'}초</td>
+                      <td>{ts.reduce((a, t) => a + (t!.help ?? 0), 0)}</td>
                       <td>{avg(ts.map((t) => t!.seq ?? NaN)) ?? '-'}</td>
                     </tr>
                   );
@@ -67,10 +77,19 @@ export default function UxResultsPage() {
             </table>
           </Card>
 
+          {(bestCount.length > 0 || worstCount.length > 0) && (
+            <Card className="flex flex-col gap-1 text-sm">
+              <h2 className="mb-1 font-bold">결정적 순간 (설문)</h2>
+              <p>가장 도움: {bestCount.map((x) => `${x.title} ${x.n}`).join(' · ') || '-'}</p>
+              <p>가장 막힘: {worstCount.map((x) => `${x.title} ${x.n}`).join(' · ') || '-'}</p>
+              <p className="text-xs text-sub">이유 원문은 &quot;설문 서술·인터뷰 CSV&quot;에 있어요.</p>
+            </Card>
+          )}
+
           <Card className="overflow-x-auto">
             <h2 className="mb-2 font-bold">문항별 정답률 (사전 / 사후)</h2>
             <table className="w-full text-left text-xs">
-              <thead><tr className="text-sub"><th>#</th><th>개념</th><th>사전</th><th>사후</th></tr></thead>
+              <thead><tr className="text-sub"><th>#</th><th>개념</th><th>사전</th><th>사후</th><th>새로 맞힘</th></tr></thead>
               <tbody>
                 {FORM_A.map((a, i) => {
                   const b = FORM_B[i];
@@ -78,7 +97,7 @@ export default function UxResultsPage() {
                     const xs = ss.flatMap((s) => s[phase]?.answers ?? []).filter((x) => x.code === a.code || x.code === b.code);
                     return pct(xs.filter((x) => x.correct).length, xs.length);
                   };
-                  return <tr key={a.code} className="border-t border-line"><td className="py-1">{i + 1}</td><td>{a.concept}</td><td>{rate('pre')}</td><td>{rate('post')}</td></tr>;
+                  return <tr key={a.code} className="border-t border-line"><td className="py-1">{i + 1}</td><td>{a.concept}</td><td>{rate('pre')}</td><td>{rate('post')}</td><td>{gainedCount.get(a.concept) ?? 0}명</td></tr>;
                 })}
               </tbody>
             </table>
@@ -110,9 +129,9 @@ export default function UxResultsPage() {
       <Card className="flex flex-col gap-2">
         <h2 className="font-bold">내보내기 (엑셀에서 열림)</h2>
         <Button variant="secondary" onClick={() => download(`MACO_기록표_${stamp}.csv`, observationCsv(ss))}>관찰·측정 기록표 CSV</Button>
-        <Button variant="secondary" onClick={() => download(`MACO_참가자요약_${stamp}.csv`, summaryCsv(ss))}>참가자 요약 CSV (점수·SUS·AI)</Button>
+        <Button variant="secondary" onClick={() => download(`MACO_참가자요약_${stamp}.csv`, summaryCsv(ss))}>참가자 요약 CSV (점수·사용성·AI·추천)</Button>
         <Button variant="secondary" onClick={() => download(`MACO_문항응답_${stamp}.csv`, itemCsv(ss))}>사전·사후 문항 응답 CSV</Button>
-        <Button variant="secondary" onClick={() => download(`MACO_인터뷰설문_${stamp}.csv`, interviewCsv(ss))}>인터뷰·설문 원자료 CSV</Button>
+        <Button variant="secondary" onClick={() => download(`MACO_서술인터뷰_${stamp}.csv`, qualitativeCsv(ss))}>설문 서술·인터뷰 CSV</Button>
         <Button variant="ghost" onClick={() => download(`MACO_평가백업_${stamp}.json`, JSON.stringify({ sessions: all }, null, 1), 'application/json')}>전체 백업 (JSON)</Button>
         <input ref={fileRef} type="file" accept="application/json" className="sr-only" onChange={async (e) => {
           const f = e.target.files?.[0];
