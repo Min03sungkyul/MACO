@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { Button, Card, PageHeader, QueryView, useXpToast } from '@/components/ui';
+import { Button, Card, LinkButton, PageHeader, QueryView, useXpToast } from '@/components/ui';
 import { updateSettings, useMe } from '@/lib/api/common';
 import { resetDemo, skipDays } from '@/lib/api/me';
 import { clearToken } from '@/lib/auth';
@@ -51,6 +51,12 @@ export default function SettingsPage() {
                 <Button variant="ghost" disabled={reset.isPending} onClick={() => reset.mutate()}>처음 상태로</Button>
               </Card>
             )}
+            <Card className="flex flex-col gap-2">
+              <h2 className="font-bold">사용자 평가 (진행자용)</h2>
+              <p className="text-xs text-sub">사전 시험 → 과업 → 사후 시험 → 설문 → 인터뷰. 진행 방법은 docs/08_사용자평가_계획.md</p>
+              <LinkButton href="/uxtest" variant="secondary">사용자 평가 모드 열기</LinkButton>
+              <LinkButton href="/uxtest/results" variant="ghost">평가 결과·내보내기</LinkButton>
+            </Card>
             <Button variant="ghost" onClick={() => { clearToken(); qc.clear(); router.replace('/login'); }}>로그아웃</Button>
           </>
         )}
