@@ -32,7 +32,6 @@
   --color-gate-notify-deep: #0c7d69;
   --color-overlay: rgb(0 0 0 / 0.4);
 
-
   --font-sans: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
 
   --radius-button: 14px;
@@ -42,36 +41,30 @@
   --spacing-page: 24px;
   --spacing-tabbar: 56px;
   --container-app: 480px;
-
-  /* 마코가 키캡 위로 빼꼼 올라오는 움직임 */
-  --animate-maco-peek: maco-peek 0.32s ease-out both;
 }
 
-@keyframes maco-peek {
-  0% { transform: translateY(18px); opacity: 0; }
-  70% { transform: translateY(-2px); opacity: 1; }
-  100% { transform: none; opacity: 1; }
+/*
+ * 다크 테마 (기본). <html data-theme="dark">일 때 같은 토큰 이름에 어두운 색을 넣는다.
+ * 트레이닝 탭 상단 스위치로 바꾸고 localStorage('maco-theme-v2')에 저장한다. 값은 시안의 다크 팔레트.
+ */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-ink: #f3f2ef;
+  --color-sub: #c2c3c7;
+  --color-body: #d3d4d8;
+  --color-line: #444852;
+  --color-soft: #33363d;
+  --color-off: #4a4e57;
+  --color-bg: #1d1f23;
+  --color-page: #26282d;
+  --color-accent: #a594ff;
+  --color-accent-soft: #2f2a4a;
+  --color-achieve-text: #ff8a4c;
+  --color-good: #4cc38a;
+  --color-good-soft: #1f3a2e;
+  --color-bad: #ff7a7a;
+  --color-bad-soft: #3d2426;
+  --color-off-deep: #3a3d44;
+  --color-overlay: rgb(0 0 0 / 0.6);
 }
 
-/* 트레이닝 로드맵 색: 화면에서 var(--color-sec-N)로 섹션 번호에 맞춰 고르기 때문에 클래스가 없어도 항상 내보낸다(static) */
-@theme static {
-  /* 트레이닝 로드맵 섹션 7개 고유 색 (시안 docs/design/training-prototype). 채도·밝기를 맞춰 흰 글자 대비 6:1 이상 */
-  --color-sec-1: #305cc1;
-  --color-sec-2: #1b6d62;
-  --color-sec-3: #b02c67;
-  --color-sec-4: #8b32ca;
-  --color-sec-5: #755f1d;
-  --color-sec-6: #3d6d1b;
-  --color-sec-7: #216883;
-  /* 섹션 헤더 바탕 (같은 색 계열의 옅은 색, 제목 대비 14:1) */
-  --color-sec-1-tint: #dae3f6;
-  --color-sec-2-tint: #b5ece5;
-  --color-sec-3-tint: #f6dbe7;
-  --color-sec-4-tint: #ecddf6;
-  --color-sec-5-tint: #eee2bc;
-  --color-sec-6-tint: #cbecb4;
-  --color-sec-7-tint: #cae7f2;
-  /* 로드맵 양옆 상점가 건물과 꺼진 창문 */
-  --color-street: #e2dcd2;
-  --color-street-window: #d2cbbf;
-}
