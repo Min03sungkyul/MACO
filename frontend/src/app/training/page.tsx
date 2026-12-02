@@ -5,29 +5,29 @@ import { useEffect, useMemo, useState } from 'react';
 import { Card, GoalRing, LinkButton, QueryView } from '@/components/ui';
 import { SectionPath } from '@/components/training/LessonPath';
 import { TrainingHeader } from '@/components/training/TrainingHeader';
-import { UnitBanner } from '@/components/training/UnitBanner';
-import { buildSections, currentUnit } from '@/components/training/sections';
+import { SectionBanner } from '@/components/training/UnitBanner';
+import { buildRoadmap, currentUnit } from '@/components/training/sections';
 import { useStatus } from '@/lib/api/common';
 import { usePath, useToday } from '@/lib/api/training';
 
-/** 상단 바(64px) + 유닛 띠 아래를 지나간 유닛을 "지금 보는 유닛"으로 본다 */
+/** 상단 바(64px) + 섹션 띠 아래를 지나간 섹션을 "지금 보는 섹션"으로 본다 */
 const BANNER_LINE_PX = 200;
 
 /**
  * S6 트레이닝 홈 (담당: 주승준)
- * 왼쪽 위 프로필 → 지금 보는 유닛 띠(고정) → 오늘 목표 → 추천 레슨 → 섹션(관문 3개) → 유닛(섹션마다 1~6) → 돌다리 레슨.
- * 돌을 누르면 카드가 열리고 그 안의 버튼으로 레슨을 시작한다.
+ * 왼쪽 위 프로필 → 지금 보는 섹션 띠(고정) → 오늘 목표 → 추천 레슨 → 섹션 7개(섹션 색 묶음) → 유닛 키캡 5개(지그재그).
+ * 키캡을 누르면 아래에 카드가 열리고 그 안의 버튼으로 레슨을 시작한다. 시안: docs/design/training-prototype
  * TODO(주승준): 약점 리포트 배너 (prototype/app/(tabs)/train/page.tsx)
  */
 export default function TrainingPage() {
   const status = useStatus();
   const today = useToday();
   const path = usePath();
-  const sections = useMemo(() => (path.data ? buildSections(path.data.units) : []), [path.data]);
-  const units = useMemo(() => sections.flatMap((s) => s.units), [sections]);
+  const sections = useMemo(() => (path.data ? buildRoadmap(path.data.units) : []), [path.data]);
+  const current = useMemo(() => currentUnit(sections), [sections]);
 
   const [selected, setSelected] = useState<string | null>(null);
-  const [activeKey, setActiveKey] = useState<string | null>(null);
+  const [activeNo, setActiveNo] = useState<number | null>(null);
   const [showTop, setShowTop] = useState(false);
 
   // 스크롤 위치로 상단 띠의 유닛과 "맨 위로" 버튼을 바꾼다
@@ -37,11 +37,11 @@ export default function TrainingPage() {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
         setShowTop(window.scrollY > 600);
-        let key: string | null = null;
-        for (const el of document.querySelectorAll<HTMLElement>('[data-unit-key]')) {
-          if (el.getBoundingClientRect().top <= BANNER_LINE_PX) key = el.dataset.unitKey ?? null;
+        let no: number | null = null;
+        for (const el of document.querySelectorAll<HTMLElement>('[data-section-no]')) {
+          if (el.getBoundingClientRect().top <= BANNER_LINE_PX) no = Number(el.dataset.sectionNo);
         }
-        setActiveKey(key);
+        setActiveNo(no);
       });
     };
     onScroll();
@@ -50,15 +50,15 @@ export default function TrainingPage() {
       cancelAnimationFrame(raf);
       window.removeEventListener('scroll', onScroll);
     };
-  }, [units.length]);
+  }, [sections.length]);
 
-  // 섹션 목록에서 "이 섹션으로 가기"로 들어오면 그 섹션까지 내려간다 (#section-2)
+  // 전체 과정에서 "이 섹션으로 가기"로 들어오면 그 섹션까지 내려간다 (#section-2)
   useEffect(() => {
-    if (!units.length || !window.location.hash) return;
+    if (!sections.length || !window.location.hash) return;
     document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ block: 'start' });
-  }, [units.length]);
+  }, [sections.length]);
 
-  const bannerUnit = units.find((u) => u.key === activeKey) ?? currentUnit(sections);
+  const bannerSection = sections.find((sec) => sec.no === activeNo) ?? sections.find((sec) => sec.no === current?.sectionNo) ?? sections[0];
   const s = status.data;
   const goal = s?.goalXp ?? 60;
   const xp = s?.todayXp ?? 0;
@@ -66,7 +66,7 @@ export default function TrainingPage() {
   return (
     <main className="flex flex-col gap-5">
       <TrainingHeader />
-      {bannerUnit && <UnitBanner unit={bannerUnit} />}
+      {bannerSection && <SectionBanner section={bannerSection} />}
 
       <Card className="flex items-center gap-4">
         <GoalRing xp={xp} goal={goal} size={56} />
@@ -98,8 +98,22 @@ export default function TrainingPage() {
 
       <QueryView query={path} isEmpty={(d) => d.units.length === 0} empty={{ title: '아직 레슨이 없어요' }}>
         {() => (
-          <div className="flex flex-col gap-10">
-            {sections.map((sec) => <SectionPath key={sec.gate} section={sec} selected={selected} onSelect={setSelected} />)}
+          <div className="flex flex-col">
+            {sections.map((sec) => (
+              <div key={sec.no}>
+                {/* 섹션 사이: '섹션 N 시작' 구분선 (64px) */}
+                {sec.no > 1 && (
+                  <div aria-hidden="true" className="flex h-16 items-center gap-2.5">
+                    <span className="h-px flex-1 bg-line" />
+                    <span className="inline-flex h-[26px] items-center rounded-full border-[1.5px] bg-bg px-3 text-[13px] font-extrabold text-ink" style={{ borderColor: `var(--color-sec-${sec.no})` }}>
+                      섹션 {sec.no} 시작
+                    </span>
+                    <span className="h-px flex-1 bg-line" />
+                  </div>
+                )}
+                <SectionPath section={sec} currentKey={current?.key ?? null} selected={selected} onSelect={setSelected} />
+              </div>
+            ))}
           </div>
         )}
       </QueryView>
