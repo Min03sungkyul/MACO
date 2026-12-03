@@ -2,10 +2,11 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { DiagnosisCards } from '@/components/store/DiagnosisCards';
 import { GateBars } from '@/components/store/GateBars';
 import { Button, Card, ImageUploader, LinkButton, PageHeader } from '@/components/ui';
+import { IS_MOCK } from '@/lib/api/client';
 import { confirmCapture, uploadCapture } from '@/lib/api/store';
 import type { CaptureReadResponse, GateCheck, Readings } from '@/lib/types/store';
 
@@ -28,7 +29,15 @@ export default function DiagnosePage() {
   const [read, setRead] = useState<CaptureReadResponse | null>(null);
   const [values, setValues] = useState<Readings | null>(null);
   const [result, setResult] = useState<GateCheck | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [sample, setSample] = useState(false);
   const upload = useMutation({ mutationFn: (f: File) => uploadCapture(f), onSuccess: (r) => { setRead(r); setValues(r.readings); } });
+  const pick = (f: File, isSample = false) => {
+    setPreview(URL.createObjectURL(f));
+    setSample(isSample);
+    upload.mutate(f);
+  };
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
   const confirm = useMutation({
     mutationFn: () => confirmCapture(read!.captureId, values!),
     onSuccess: (g) => { setResult(g); qc.invalidateQueries({ queryKey: ['store'] }); },
@@ -41,11 +50,11 @@ export default function DiagnosePage() {
         <>
           <h1 className="text-xl font-bold">네이버 플레이스 화면을 캡처해서 올려 주세요</h1>
           <p className="text-sm text-sub">마코가 영업시간·사진·리뷰 수를 읽고, 사장님이 확인해요.</p>
-          <ImageUploader disabled={upload.isPending} onSelect={(f) => upload.mutate(f)} label="캡처 고르기" />
+          <ImageUploader disabled={upload.isPending} onSelect={(f) => pick(f)} label="캡처 고르기" />
           <Button variant="secondary" disabled={upload.isPending} onClick={async () => {
             // 캡처가 없을 때(연습 가게·사용자 평가): 예시 플레이스 화면으로 진단해 보기
             const blob = await (await fetch('/sample-capture.png')).blob();
-            upload.mutate(new File([blob], 'sample-capture.png', { type: 'image/png' }));
+            pick(new File([blob], 'sample-capture.png', { type: 'image/png' }), true);
           }}>캡처가 없어요 · 예시 화면으로 해 보기</Button>
           {upload.isPending && <p className="text-sm text-sub">읽는 중이에요…</p>}
           {upload.isError && <p role="alert" className="text-sm text-bad">{upload.error.message}</p>}
@@ -54,6 +63,15 @@ export default function DiagnosePage() {
       {read && values && !result && (
         <Card className="flex flex-col gap-3">
           <h2 className="font-bold">읽은 항목이 맞나요?</h2>
+          {preview && (
+            // eslint-disable-next-line @next/next/no-img-element -- 사용자가 고른 캡처 미리보기 (blob URL)
+            <img src={preview} alt="올린 캡처" className="max-h-56 w-full rounded-option border border-line object-contain object-top" />
+          )}
+          {IS_MOCK && !sample && (
+            <p className="rounded-option bg-accent-soft p-2 text-xs leading-relaxed text-accent">
+              프로토타입에서는 캡처를 자동으로 읽지 않고 <b>예시 가게 값</b>을 넣어 둬요. 위 캡처를 보면서 내 가게와 다른 값을 고쳐 주세요.
+            </p>
+          )}
           {read.source === 'FALLBACK' && <p className="text-xs text-accent">자동으로 읽지 못했어요. 직접 채워 주세요.</p>}
           {BOOL_FIELDS.map(([k, label]) => (
             <label key={k} className="flex items-center justify-between text-[15px]">

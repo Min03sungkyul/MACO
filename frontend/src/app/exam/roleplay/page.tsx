@@ -59,7 +59,10 @@ export default function RoleplayPage() {
                 {report.report.lines.map((l, i) => (
                   <div key={i} className="rounded-option bg-soft p-3 text-sm"><p className="text-sub">{l.turn}번째 답: {l.text}</p><p className="mt-1"><b>고칠 점</b> {l.fix}</p></div>
                 ))}
-                <LinkButton href="/exam" variant="secondary">시험 홈으로</LinkButton>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button variant="secondary" onClick={() => { setReport(null); setEnded(false); setTurns([]); setSession(null); }}>다시 해 보기</Button>
+                  <LinkButton href="/exam" variant="accent">시험 홈으로</LinkButton>
+                </div>
               </Card>
             );
           }

@@ -7,7 +7,7 @@ import { FORM_A, FORM_B } from '@/lib/uxtest/items';
 import { RESULT_LABEL, TASKS } from '@/lib/uxtest/protocol';
 import {
   avg, conceptChanges, deleteSession, download, importSessions, itemCsv, nps, observationCsv, qualitativeCsv, summaryCsv, susScore,
-  pullFromServer, SYNC, umuxLite, useUxDb,
+  pullFromServer, setAdminKey, syncInfo, umuxLite, useUxDb,
 } from '@/lib/uxtest/store';
 
 const noop = () => () => {};
@@ -20,11 +20,22 @@ export default function UxResultsPage() {
   const [includePilot, setIncludePilot] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const pull = () => pullFromServer().then((n) => setMsg(n === null ? '노트북 서버에 연결하지 못했어요' : `노트북 기록을 불러왔어요 (새로 바뀐 ${n}명)`));
+  const [sync, setSync] = useState(false);
+  const [needKey, setNeedKey] = useState<string | null>(null);
+  const [keyInput, setKeyInput] = useState('');
+  const pull = () => pullFromServer().then((r) => {
+    if (r.ok) { setNeedKey(null); setMsg(`모인 기록을 불러왔어요 (새로 바뀐 ${r.changed}명)`); return; }
+    if (r.code === 'BAD_KEY' || r.code === 'NO_ADMIN_KEY') setNeedKey(r.message);
+    else setMsg(r.message);
+  });
 
-  // 노트북 모드: 열 때 노트북에 모인 모든 기기의 기록을 합친다
+  // 기록 모으기가 켜져 있으면(노트북·Vercel): 열 때 모든 기기의 기록을 합친다
   useEffect(() => {
-    if (SYNC) void pull();
+    syncInfo().then((i) => {
+      if (!i.enabled) return;
+      setSync(true);
+      void pull();
+    });
   }, []);
 
   if (!mounted) return <Spinner />;
@@ -47,7 +58,16 @@ export default function UxResultsPage() {
         <h1 className="text-2xl font-bold">평가 결과</h1>
         <Link href="/uxtest" className="text-sm font-semibold text-accent underline">평가 화면</Link>
       </div>
-      {SYNC && <Button variant="secondary" onClick={() => void pull()}>노트북에 모인 기록 다시 불러오기</Button>}
+      {sync && needKey && (
+        <Card className="flex flex-col gap-2">
+          <h2 className="font-bold">진행자 키</h2>
+          <p className="text-sm text-sub">{needKey}</p>
+          <input type="password" value={keyInput} onChange={(e) => setKeyInput(e.target.value)} placeholder="Vercel에 넣은 UXTEST_ADMIN_KEY"
+            aria-label="진행자 키" className="rounded-option border border-line bg-bg px-3 py-2" autoComplete="off" />
+          <Button variant="accent" disabled={!keyInput.trim()} onClick={() => { setAdminKey(keyInput); setKeyInput(''); void pull(); }}>키 저장하고 불러오기</Button>
+        </Card>
+      )}
+      {sync && !needKey && <Button variant="secondary" onClick={() => void pull()}>모인 기록 다시 불러오기</Button>}
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-5" checked={includePilot} onChange={(e) => setIncludePilot(e.target.checked)} />파일럿 포함</label>
 
       {ss.length === 0 ? <EmptyState title="아직 기록이 없어요" description="평가를 진행하면 여기에 참가자별 결과가 모여요." /> : (

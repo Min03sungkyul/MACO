@@ -26,6 +26,7 @@ export function XpToastProvider({ children }: { children: ReactNode }) {
   const showXp = useCallback((xp: XpResult | null | undefined) => {
     if (!xp) return;
     qc.invalidateQueries({ queryKey: ['me', 'status'] });
+    qc.invalidateQueries({ queryKey: ['ranking'] }); // XP가 바뀌면 순위도 바뀐다
     if (xp.gained > 0) push(`+${xp.gained} XP`);
     if (xp.goalAchievedNow) push('오늘 목표 달성! 🔥', true);
     xp.levelUps.forEach((l) => push(`${l.skill} 레벨 ${l.from} → ${l.to}`, true));
