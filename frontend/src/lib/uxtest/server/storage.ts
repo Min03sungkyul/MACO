@@ -1,6 +1,7 @@
 /**
  * 사용자 평가 기록 저장소 (서버 전용, 평가 도구 전용 — 서비스 기능이 아니다. 담당: 강민국).
- * - Vercel: 환경 변수 BLOB_READ_WRITE_TOKEN 이 있으면 Vercel Blob(비공개)에 uxtest/<id>.json
+ * - Vercel: Blob을 프로젝트에 연결하면(BLOB_STORE_ID + Vercel 자동 인증, 또는 예전 방식 BLOB_READ_WRITE_TOKEN)
+ *   Vercel Blob(비공개)에 uxtest/<id>.json
  * - 노트북: npm run uxtest(UXTEST_FS=1)면 저장소 루트 uxtest-data/<id>.json
  * - 둘 다 아니면 수집하지 않는다 (팀원 dev:mock 은 지금처럼 기기에만 저장)
  */
@@ -13,7 +14,7 @@ export type StoredSession = { id: string; participant?: string; pilot?: boolean;
 export type StoreMode = 'blob' | 'fs' | 'off';
 
 export function storeMode(): StoreMode {
-  if (process.env.BLOB_READ_WRITE_TOKEN) return 'blob';
+  if (process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN) return 'blob';
   if (process.env.UXTEST_FS === '1') return 'fs';
   return 'off';
 }
