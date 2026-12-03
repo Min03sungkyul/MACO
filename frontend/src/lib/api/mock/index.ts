@@ -1,6 +1,8 @@
 /**
  * 목업 모드 (NEXT_PUBLIC_API_MOCK=true): 서버 없이 프로토타입 데이터로 응답한다.
- * 서버 API와 같은 모양을 돌려주므로 화면 코드는 바꿀 필요가 없다. 상태는 새로고침하면 처음으로 돌아간다.
+ * 서버 API와 같은 모양을 돌려주므로 화면 코드는 바꿀 필요가 없다.
+ * 상태(XP·시험·오답·확인한 캡처 값 등)는 이 브라우저 localStorage(maco-mock-v1)에 저장해 새로고침해도 이어진다.
+ * 오늘 XP = 트레이닝 탭 데모 XP(maco-training-demo-v2) + 여기서 얻은 XP. 상단 XP·랭킹·내 정보가 같은 값을 쓴다.
  * content.json 은 content/*.csv 에서 만든 시연 데이터(정답 포함, 목업 전용)다.
  *
  * 각 탭 담당은 자기 주소의 목업 응답을 여기에서 고친다 (섹션 주석 참고).
@@ -26,16 +28,58 @@ const QUIZ_PRO = quizPro as unknown as MockItem[];
 const ITEMS = [...(content.items as unknown as MockItem[]), ...QUIZ_PRO];
 const XP = { correct: 10, wrong: 2, lesson: 10, quizCorrect: 4, quizPerfect: 10, spot: 5, mission: 50 }; // 가정값 (서버 XpPolicy와 같게)
 
-const state = {
+const WEEK_BEFORE_XP = 240; // 가정값: 시연 사장님이 이번 주 앞선 날(연속 3일)에 모은 XP
+const MOCK_KEY = 'maco-mock-v1';
+const DEMO_KEY = 'maco-training-demo-v2'; // 트레이닝 탭 데모 기록 (components/training/demo)
+
+type QuizRecord = { date: string; score: number };
+const initial = () => ({
   mode: 'STORE' as 'LEARNING' | 'STORE' | null,
   dayOffset: 0,
-  todayXp: 0,
+  /** 시험·가게에서 얻은 오늘 XP (트레이닝 데모 XP는 따로 읽어 더한다) */
+  earnedXp: 0,
   goalXp: 60,
   streak: 3,
-  found: new Set<string>(),
-  roleplay: [] as { role: 'customer' | 'owner'; text: string }[],
+  found: [] as string[],
   requests: 0,
-};
+  /** 사장님이 확인·수정한 캡처 값 (없으면 예시 가게 값) */
+  readings: null as Readings | null,
+  quiz: null as QuizRecord | null,
+  /** 틀린 문제: 문제 id → 틀린 횟수 */
+  wrong: {} as Record<number, number>,
+});
+type MockState = ReturnType<typeof initial>;
+
+function load(): MockState {
+  try {
+    const raw = typeof window !== 'undefined' ? window.localStorage.getItem(MOCK_KEY) : null;
+    return raw ? { ...initial(), ...(JSON.parse(raw) as Partial<MockState>) } : initial();
+  } catch {
+    return initial();
+  }
+}
+const state: MockState & { roleplay: { role: 'customer' | 'owner'; text: string }[] } = { ...load(), roleplay: [] };
+
+function save() {
+  try {
+    const { roleplay: _skip, ...rest } = state;
+    void _skip;
+    window.localStorage.setItem(MOCK_KEY, JSON.stringify(rest));
+  } catch {
+    /* 저장이 막혀 있으면 이번 화면에서만 */
+  }
+}
+
+/** 트레이닝 탭 데모에서 오늘 얻은 XP */
+function demoXp(): number {
+  try {
+    return Number((JSON.parse(window.localStorage.getItem(DEMO_KEY) ?? '{}') as { todayXp?: number }).todayXp ?? 0);
+  } catch {
+    return 0;
+  }
+}
+const todayXp = () => Math.min(300, demoXp() + state.earnedXp);
+const weekXp = () => (state.dayOffset >= 21 ? 1650 : WEEK_BEFORE_XP + todayXp());
 
 const DEMO_READINGS: Readings = {
   hours: true, menuPrice: false, photos: 4, contact: true, reviews: 3, rating: 4.3,
@@ -50,13 +94,15 @@ function today(): string {
 }
 
 function xp(gained: number): XpResult {
-  const before = state.todayXp;
-  state.todayXp = Math.min(300, state.todayXp + gained);
+  const before = todayXp();
+  state.earnedXp += gained;
+  save();
+  const after = todayXp();
   return {
     gained,
-    todayXp: state.todayXp,
+    todayXp: after,
     goalXp: state.goalXp,
-    goalAchievedNow: before < state.goalXp && state.todayXp >= state.goalXp,
+    goalAchievedNow: before < state.goalXp && after >= state.goalXp,
     streakDays: state.streak,
     levelUps: [],
   };
@@ -79,6 +125,12 @@ function grade(item: MockItem, req: AttemptRequest): AttemptResult {
     correct = (req.answer ?? '').toUpperCase() === item.answer;
   }
   const gained = req.context === 'PLACEMENT' ? 0 : req.context === 'QUIZ' ? (correct ? XP.quizCorrect : 0) : correct ? XP.correct : XP.wrong;
+  if (req.context !== 'PLACEMENT') {
+    // 오답 노트: 틀리면 넣고, 오답 노트에서 다시 풀어 맞히면 뺀다
+    if (!correct) state.wrong[item.id] = (state.wrong[item.id] ?? 0) + 1;
+    else if (req.context === 'WRONG_NOTE') delete state.wrong[item.id];
+    save();
+  }
   return {
     correct,
     answer: item.answer,
@@ -111,7 +163,8 @@ function rubricGrade(code: string, text: string) {
 const pick = (skills: string[], max: number, n: number) =>
   ITEMS.filter((i) => skills.includes(i.skillCode) && i.initDifficulty <= max).slice(0, n).map(publicItem);
 
-const readings = () => (state.dayOffset >= 21 ? WEEK4_READINGS : DEMO_READINGS);
+/** 4주 넘기기 시연이면 4주 뒤 값, 아니면 사장님이 확인한 캡처 값, 없으면 예시 가게 값 */
+const readings = () => (state.dayOffset >= 21 ? WEEK4_READINGS : state.readings ?? DEMO_READINGS);
 
 type Handler = (m: RegExpMatchArray, body: unknown) => unknown;
 const routes: [string, RegExp, Handler][] = [
@@ -127,10 +180,11 @@ const routes: [string, RegExp, Handler][] = [
     const req = b as { mode?: 'LEARNING' | 'STORE'; dailyGoalXp?: number };
     if (req.mode) state.mode = req.mode;
     if (req.dailyGoalXp) state.goalXp = req.dailyGoalXp;
+    save();
     return route('GET', '/me');
   }],
   ['GET', /^\/me\/status$/, () => ({
-    today: today(), todayXp: state.todayXp, goalXp: state.goalXp, goalAchieved: state.todayXp >= state.goalXp,
+    today: today(), todayXp: todayXp(), goalXp: state.goalXp, goalAchieved: todayXp() >= state.goalXp,
     streakDays: state.streak, trainingSeconds: 0, solvedCount: 0, needsRestart: false,
   })],
   ['POST', /^\/streak\/busy-review$/, () => route('GET', '/me/status')],
@@ -183,7 +237,10 @@ const routes: [string, RegExp, Handler][] = [
   }],
 
   // ───────── 📝 시험 (이동성) ─────────
-  ['GET', /^\/exam\/home$/, () => ({ quizDoneToday: false, quizScore: null, wrongNoteCount: 2, todayScenario: content.scenario })],
+  ['GET', /^\/exam\/home$/, () => {
+    const done = state.quiz?.date === today();
+    return { quizDoneToday: done, quizScore: done ? state.quiz!.score : null, wrongNoteCount: Object.keys(state.wrong).length, todayScenario: content.scenario };
+  }],
   ['POST', /^\/quizzes\/daily$/, () => ({ quizId: 1, quizDate: today(), items: QUIZ_PRO.map(publicItem) })],
   ['POST', /^\/quizzes\/(\d+)\/submit$/, (_m, b) => {
     const answers = (b as { answers: { itemId: number; answer?: string }[] }).answers;
@@ -192,9 +249,14 @@ const routes: [string, RegExp, Handler][] = [
     const score = answers.length ? Math.round((100 * correct) / answers.length) : 0;
     const total = results.reduce((s, r) => s + r.xp.gained, 0) + (score === 100 ? XP.quizPerfect : 0);
     if (score === 100) xp(XP.quizPerfect);
+    state.quiz = { date: today(), score };
+    save();
     return { score, results, xp: { ...xp(0), gained: total } };
   }],
-  ['GET', /^\/wrong-notes$/, () => ITEMS.slice(0, 2).map((i) => ({ item: publicItem(i), wrongCount: 1, nextReviewDate: today() }))],
+  ['GET', /^\/wrong-notes$/, () => Object.entries(state.wrong).flatMap(([id, n]) => {
+    const i = ITEMS.find((x) => x.id === Number(id));
+    return i ? [{ item: publicItem(i), wrongCount: n, nextReviewDate: today() }] : [];
+  })],
   ['GET', /^\/roleplay\/scenarios$/, () => [content.scenario]],
   ['POST', /^\/roleplay\/sessions$/, () => {
     state.roleplay = [{ role: 'customer', text: content.scenario.openingLine }];
@@ -236,22 +298,28 @@ const routes: [string, RegExp, Handler][] = [
       : { id: 1, name: '부평 무화과 카페', category: '카페,디저트', address: '인천 부평구 부평대로 88', practice: false },
     latest: gateCheck(readings(), today()), missions: route('GET', '/missions'), quest: { title: '이번 주 리뷰 요청 5번', done: 2, total: 5 },
   })],
-  ['POST', /^\/captures$/, () => ({ captureId: 1, platform: 'PLACE', readings: readings(), source: 'RECORDED' })],
-  ['PUT', /^\/captures\/\d+\/confirm$/, (_m, b) => gateCheck(b as Readings, today())],
+  // 목업은 캡처를 실제로 읽지 않고 예시 가게 값을 돌려준다 (화면에서 안내하고, 사장님이 고친다)
+  ['POST', /^\/captures$/, () => ({ captureId: 1, platform: 'PLACE', readings: state.dayOffset >= 21 ? WEEK4_READINGS : DEMO_READINGS, source: 'RECORDED' })],
+  ['PUT', /^\/captures\/\d+\/confirm$/, (_m, b) => {
+    state.readings = b as Readings;
+    state.found = [];
+    save();
+    return gateCheck(state.readings, today());
+  }],
   ['GET', /^\/gate-checks\/latest$/, () => gateCheck(readings(), today())],
   ['POST', /^\/spot-games$/, () => {
     const rows = placeRows(readings(), '부평 무화과 카페');
-    return { gameId: 1, rows: rows.map(({ key, label, sub }) => ({ key, label, sub })), toFind: rows.filter((r) => r.rule).length, foundKeys: [...state.found] };
+    return { gameId: 1, rows: rows.map(({ key, label, sub }) => ({ key, label, sub })), toFind: rows.filter((r) => r.rule).length, foundKeys: state.found.filter((k) => rows.some((r) => r.key === k && r.rule)) };
   }],
   ['POST', /^\/spot-games\/\d+\/taps$/, (_m, b) => {
     const key = (b as { key: string }).key;
     const rows = placeRows(readings(), '');
     const row = rows.find((r) => r.key === key);
     const toFind = rows.filter((r) => r.rule).length;
-    if (!row?.rule) return { found: false, card: '여긴 괜찮아요', tip: null, foundCount: state.found.size, toFind, xp: xp(0) };
-    const first = !state.found.has(key);
-    state.found.add(key);
-    return { found: true, card: row.card, tip: row.tip, foundCount: state.found.size, toFind, xp: xp(first ? XP.spot : 0) };
+    if (!row?.rule) return { found: false, card: '여긴 괜찮아요', tip: null, foundCount: state.found.length, toFind, xp: xp(0) };
+    const first = !state.found.includes(key);
+    if (first) state.found.push(key);
+    return { found: true, card: row.card, tip: row.tip, foundCount: state.found.length, toFind, xp: xp(first ? XP.spot : 0) };
   }],
   ['GET', /^\/missions$/, () => [
     { id: 1, code: 'M-PHOTO', skillCode: 'PHOTO', gate: 'FIND', title: '대표 메뉴 사진 다시 찍기', description: '배운 대로 밝고 선명하게, 주인공 하나만 크게 찍어 올려요. 마코가 밝기와 선명도를 채점해요.', unlockLevel: 2, submitType: 'PHOTO', unlocked: true, passed: false },
@@ -266,16 +334,17 @@ const routes: [string, RegExp, Handler][] = [
   }],
   ['POST', /^\/review-cards$/, () => ({ id: 1, storeName: '부평 무화과 카페', message: '오늘 방문 어떠셨어요? 솔직한 리뷰 한 줄이 저희에게 큰 힘이 돼요.', qrTargetUrl: 'https://map.naver.com', requestsToday: state.requests, requestsTotal: state.requests })],
   ['GET', /^\/review-cards\/\d+$/, () => route('POST', '/review-cards')],
-  ['POST', /^\/review-requests$/, () => { state.requests += 1; return route('POST', '/review-cards'); }],
+  ['POST', /^\/review-requests$/, () => { state.requests += 1; save(); return route('POST', '/review-cards'); }],
   ['GET', /^\/ad-gate$/, () => {
     const g = gateCheck(readings(), today());
     return { locked: !g.scores.adUnlocked, reason: g.scores.adUnlocked ? null : '믿게 관문을 통과하면 열려요', scores: g.scores, experiment: null };
   }],
 
   // ───────── 🏆 랭킹·👤 내 정보·🎬 시연 (박민하) ─────────
-  ['GET', /^\/league\/current$/, () => leagueRows(state.todayXp, '부평 무화과 카페', state.dayOffset)],
-  ['GET', /^\/rankings\/region$/, () => rankRegion('부평구', state.dayOffset >= 21 ? 1650 : state.todayXp, '부평 무화과 카페')],
-  ['GET', /^\/me\/stats$/, () => ({ todayXp: state.todayXp, weekXp: 320, totalXp: 980, trainingMinutesWeek: 52, solvedWeek: 64, accuracy: 72, streakDays: state.streak, bestStreak: 5 })],
+  // 순위는 이번 주 XP(앞선 날 + 오늘)로 매긴다. 트레이닝을 하면 실제로 오른다
+  ['GET', /^\/league\/current$/, () => leagueRows(weekXp(), '부평 무화과 카페', state.dayOffset)],
+  ['GET', /^\/rankings\/region$/, () => rankRegion('부평구', weekXp(), '부평 무화과 카페')],
+  ['GET', /^\/me\/stats$/, () => ({ todayXp: todayXp(), weekXp: weekXp(), totalXp: 740 + weekXp(), trainingMinutesWeek: 52, solvedWeek: 64, accuracy: 72, streakDays: state.streak, bestStreak: 5 })],
   ['GET', /^\/me\/report/, () => ({
     weeks: [0, 1, 2, 3].map((i) => ({
       weekStart: `W${i + 1}`, avgTheta: -0.6 + i * (state.dayOffset >= 21 ? 0.45 : 0.1),
@@ -288,10 +357,12 @@ const routes: [string, RegExp, Handler][] = [
     const days = (b as { days: number }).days;
     state.dayOffset += days;
     state.streak += days;
+    save();
     return { dayOffset: state.dayOffset, today: today() };
   }],
   ['POST', /^\/demo\/reset$/, () => {
-    state.dayOffset = 0; state.streak = 3; state.todayXp = 0; state.found.clear(); state.requests = 0;
+    Object.assign(state, initial(), { roleplay: [] });
+    save();
     return { dayOffset: 0, today: today() };
   }],
 ];

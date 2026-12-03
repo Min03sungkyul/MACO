@@ -1,7 +1,7 @@
 /**
  * UX 평가 기록 저장소. 이 브라우저(localStorage)에 저장하고 CSV·JSON으로 내보낸다.
  * 저장이 막힌 브라우저(사생활 보호 모드 등)에서는 메모리에만 남으니, 참가자마다 결과 화면에서 백업을 권한다.
- * 노트북 서버(`npm run uxtest`, NEXT_PUBLIC_UXTEST_SYNC=true)로 열었으면 바뀐 기록을 노트북으로도 보낸다 (아래 "노트북 동기화").
+ * 노트북 서버(`npm run uxtest`)나 Vercel(Blob 연결)로 열었으면 바뀐 기록을 한곳으로도 보낸다 (아래 "기록 모으기").
  */
 import { useSyncExternalStore } from 'react';
 import { FORMS, type UxItem } from './items';
@@ -151,9 +151,9 @@ export function updateSession(id: string, patch: Partial<Session> | ((s: Session
 }
 
 /** 다음 참가자 번호 (P01, P02 …). 지금까지 쓴 가장 큰 번호 + 1 (노트북에 모인 기록도 함께 넘기면 기기끼리 겹치지 않는다) */
-export function nextParticipant(sessions: Session[]): string {
+export function nextParticipant(sessions: Session[], remoteMax = 0): string {
   const nums = sessions.filter((s) => !s.pilot).map((s) => Number(/^P(\d+)$/.exec(s.participant)?.[1] ?? 0));
-  const n = Math.max(0, ...nums) + 1;
+  const n = Math.max(remoteMax, ...nums) + 1;
   return `P${String(n).padStart(2, '0')}`;
 }
 
@@ -179,7 +179,7 @@ export function setActive(id: string | null) {
 export function deleteSession(id: string) {
   const db = getDb();
   setDb({ ...db, sessions: db.sessions.filter((s) => s.id !== id), activeId: db.activeId === id ? null : db.activeId });
-  if (SYNC) fetch(`${SYNC_BASE}/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(() => {});
+  if (enabled) fetch(`${SYNC_BASE}/sessions?id=${encodeURIComponent(id)}`, { method: 'DELETE', headers: adminHeaders() }).catch(() => {});
 }
 
 /** 다른 기기·노트북의 기록을 합친다. 없는 기록은 추가, 있으면 더 최근(updatedAt) 것으로 바꾼다. 바뀐 수를 돌려준다 */
@@ -201,53 +201,76 @@ function mergeSessions(incoming: Session[]): number {
 export function importSessions(json: string): number {
   const parsed = JSON.parse(json) as { sessions?: Session[] } | Session[];
   const changed = mergeSessions(Array.isArray(parsed) ? parsed : parsed.sessions ?? []);
-  schedulePush(); // 노트북 모드면 가져온 기록도 노트북으로
+  schedulePush(); // 기록 모으기가 켜져 있으면 가져온 기록도 보낸다
   return changed;
 }
 
-// ───────── 노트북 동기화 (npm run uxtest 로 열었을 때만) ─────────
+// ───────── 기록 모으기 (노트북 npm run uxtest 또는 Vercel Blob이 켜져 있을 때만) ─────────
+// 켜져 있는지는 /uxtest-sync/info 로 자동 감지한다. 꺼져 있으면(팀원 dev:mock 등) 이 기기에만 저장한다.
 
-export const SYNC = process.env.NEXT_PUBLIC_UXTEST_SYNC === 'true';
 const SYNC_BASE = '/uxtest-sync';
-const SYNCED_KEY = 'maco-uxtest-synced'; // { 기록 id: 노트북에 보낸 updatedAt }
+const SYNCED_KEY = 'maco-uxtest-synced'; // { 기록 id: 보낸 updatedAt }
+const ADMIN_KEY = 'maco-uxtest-admin'; // 진행자 키 (전체 기록 보기·삭제)
 const SYNC_EVENT = 'maco-uxtest-sync';
 const RETRY_MS = 15000;
 
-export type SyncStatus = { state: 'off' | 'pending' | 'ok' | 'error'; at?: number };
-let syncStatus: SyncStatus = { state: SYNC ? 'pending' : 'off' };
+export type SyncMode = 'blob' | 'fs' | 'off';
+export type SyncInfo = { enabled: boolean; mode: SyncMode; urls: string[] };
+export type SyncStatus = { state: 'off' | 'pending' | 'ok' | 'error'; mode: SyncMode; at?: number };
+const OFF: SyncInfo = { enabled: false, mode: 'off', urls: [] };
+let syncStatus: SyncStatus = { state: 'off', mode: 'off' };
+let infoPromise: Promise<SyncInfo> | null = null;
+let enabled = false;
 let pushTimer: ReturnType<typeof setTimeout> | null = null;
 let loopStarted = false;
 let pushing = false;
 
-function setSyncStatus(next: SyncStatus) {
-  syncStatus = next;
+/** 기록 모으기가 켜져 있는지 (한 번 물어보고 기억한다. 연결 오류면 다음에 다시 묻는다) */
+export function syncInfo(): Promise<SyncInfo> {
+  if (typeof window === 'undefined') return Promise.resolve(OFF);
+  if (!infoPromise) {
+    infoPromise = fetch(`${SYNC_BASE}/info`, { cache: 'no-store' })
+      .then(async (r) => (r.ok ? ((await r.json()) as { data: SyncInfo }).data : OFF))
+      .catch(() => { infoPromise = null; return OFF; });
+  }
+  return infoPromise;
+}
+
+function setSyncStatus(next: Omit<SyncStatus, 'mode'>) {
+  syncStatus = { ...next, mode: syncStatus.mode };
   window.dispatchEvent(new Event(SYNC_EVENT));
 }
 
-function readSynced(): Record<string, number> {
+function readJson<T>(key: string, fallback: T): T {
   try {
-    return JSON.parse(window.localStorage.getItem(SYNCED_KEY) ?? '{}') as Record<string, number>;
+    return JSON.parse(window.localStorage.getItem(key) ?? 'null') ?? fallback;
   } catch {
-    return {};
+    return fallback;
   }
 }
 
-function writeSynced(m: Record<string, number>) {
+function writeJson(key: string, v: unknown) {
   try {
-    window.localStorage.setItem(SYNCED_KEY, JSON.stringify(m));
+    window.localStorage.setItem(key, JSON.stringify(v));
   } catch {
     /* 무시 */
   }
 }
 
-/** 노트북에 아직 못 보낸 기록 */
+const readSynced = () => readJson<Record<string, number>>(SYNCED_KEY, {});
+
+export const getAdminKey = () => (typeof window === 'undefined' ? '' : readJson<string>(ADMIN_KEY, ''));
+export const setAdminKey = (k: string) => writeJson(ADMIN_KEY, k.trim());
+const adminHeaders = (): Record<string, string> => (getAdminKey() ? { 'x-uxtest-key': getAdminKey() } : {});
+
+/** 아직 못 보낸 기록 */
 function pendingSessions(): Session[] {
   const synced = readSynced();
   return getDb().sessions.filter((s) => (s.updatedAt ?? 0) > 0 && synced[s.id] !== s.updatedAt);
 }
 
 async function pushNow() {
-  if (!SYNC || pushing) return;
+  if (!enabled || pushing) return;
   const pending = pendingSessions();
   if (!pending.length) {
     setSyncStatus({ state: 'ok', at: syncStatus.at ?? Date.now() });
@@ -263,7 +286,7 @@ async function pushNow() {
     if (!res.ok) throw new Error(String(res.status));
     const synced = readSynced();
     pending.forEach((s) => { synced[s.id] = s.updatedAt!; });
-    writeSynced(synced);
+    writeJson(SYNCED_KEY, synced);
     setSyncStatus({ state: 'ok', at: Date.now() });
   } catch {
     setSyncStatus({ state: 'error', at: syncStatus.at });
@@ -273,20 +296,26 @@ async function pushNow() {
   if (pendingSessions().length) schedulePush(); // 보내는 동안 또 바뀐 것
 }
 
-/** 바뀐 기록을 0.8초 모아서 보낸다 */
+/** 바뀐 기록을 모아서 보낸다 (노트북 0.8초, Vercel 2초 — Blob 사용량을 아끼려고) */
 function schedulePush() {
-  if (!SYNC || typeof window === 'undefined') return;
+  if (!enabled || typeof window === 'undefined') return;
   if (syncStatus.state === 'ok') setSyncStatus({ ...syncStatus, state: 'pending' });
   if (pushTimer) clearTimeout(pushTimer);
-  pushTimer = setTimeout(() => { pushTimer = null; void pushNow(); }, 800);
+  pushTimer = setTimeout(() => { pushTimer = null; void pushNow(); }, syncStatus.mode === 'blob' ? 2000 : 800);
 }
 
-/** 처음 화면이 뜰 때 밀린 기록을 보내고, 이후 15초마다 다시 시도한다 */
+/** 처음 화면이 뜰 때 켜져 있는지 확인하고, 밀린 기록을 보낸 뒤 15초마다 다시 시도한다 */
 function ensureSyncLoop() {
-  if (!SYNC || loopStarted) return;
+  if (loopStarted || typeof window === 'undefined') return;
   loopStarted = true;
-  schedulePush();
-  setInterval(() => { if (pendingSessions().length) void pushNow(); }, RETRY_MS);
+  void syncInfo().then((info) => {
+    if (!info.enabled) return;
+    enabled = true;
+    syncStatus = { state: 'pending', mode: info.mode };
+    window.dispatchEvent(new Event(SYNC_EVENT));
+    schedulePush();
+    setInterval(() => { if (pendingSessions().length) void pushNow(); }, RETRY_MS);
+  });
 }
 
 export function useSyncStatus(): SyncStatus {
@@ -300,38 +329,43 @@ export function useSyncStatus(): SyncStatus {
   );
 }
 
-/** 노트북에 모인 기록 전체 (실패하면 null) */
-export async function fetchRemoteSessions(): Promise<Session[] | null> {
-  if (!SYNC) return null;
+/** 모인 기록 중 가장 큰 참가자 번호 (기록 내용 없이 번호만). 실패하면 0 */
+export async function fetchRemoteMaxNumber(): Promise<number> {
+  if (!(await syncInfo()).enabled) return 0;
   try {
-    const res = await fetch(`${SYNC_BASE}/sessions`, { cache: 'no-store' });
-    if (!res.ok) return null;
-    return ((await res.json()) as { data: Session[] }).data;
+    const res = await fetch(`${SYNC_BASE}/next`, { cache: 'no-store' });
+    return res.ok ? ((await res.json()) as { data: { maxNumber: number } }).data.maxNumber : 0;
   } catch {
-    return null;
+    return 0;
   }
 }
 
-/** 노트북에 모인 기록을 이 기기로 합친다 (결과 화면). 합친 수를 돌려준다, 실패하면 null */
-export async function pullFromServer(): Promise<number | null> {
-  const remote = await fetchRemoteSessions();
-  if (!remote) return null;
-  const changed = mergeSessions(remote);
-  const synced = readSynced();
-  remote.forEach((s) => { if (s.updatedAt && getDb().sessions.find((x) => x.id === s.id)?.updatedAt === s.updatedAt) synced[s.id] = s.updatedAt; });
-  writeSynced(synced);
-  return changed;
+export type PullResult = { ok: true; changed: number } | { ok: false; code: string; message: string };
+
+/** 모인 기록을 이 기기로 합친다 (결과 화면). 진행자 키가 필요할 수 있다 */
+export async function pullFromServer(): Promise<PullResult> {
+  if (!(await syncInfo()).enabled) return { ok: false, code: 'SYNC_OFF', message: '기록 모으기가 꺼져 있어요' };
+  try {
+    const res = await fetch(`${SYNC_BASE}/sessions`, { cache: 'no-store', headers: adminHeaders() });
+    const body = (await res.json()) as { data?: Session[]; error?: { code: string; message: string } };
+    if (!res.ok || !body.data) return { ok: false, code: body.error?.code ?? String(res.status), message: body.error?.message ?? '불러오지 못했어요' };
+    const remote = body.data;
+    const changed = mergeSessions(remote);
+    const synced = readSynced();
+    remote.forEach((s) => { if (s.updatedAt && getDb().sessions.find((x) => x.id === s.id)?.updatedAt === s.updatedAt) synced[s.id] = s.updatedAt; });
+    writeJson(SYNCED_KEY, synced);
+    return { ok: true, changed };
+  } catch {
+    return { ok: false, code: 'NETWORK', message: '저장 서버에 연결하지 못했어요' };
+  }
 }
 
-/** 휴대폰 접속 주소 (노트북 서버가 알려 줌) */
+/** 휴대폰 접속 주소: 노트북 모드는 노트북 IP, Vercel은 지금 주소 */
 export async function fetchPhoneUrls(): Promise<string[]> {
-  if (!SYNC) return [];
-  try {
-    const res = await fetch(`${SYNC_BASE}/info`, { cache: 'no-store' });
-    return res.ok ? ((await res.json()) as { data: { urls: string[] } }).data.urls : [];
-  } catch {
-    return [];
-  }
+  const info = await syncInfo();
+  if (info.mode === 'fs') return info.urls;
+  if (info.mode === 'blob') return [`${window.location.origin}/uxtest`];
+  return [];
 }
 
 // ───────── 과업 흐름 (T1~T5를 이어서) ─────────
@@ -451,7 +485,7 @@ export function avg(xs: number[]): number | null {
 /** 이 브라우저의 앱 기록(트레이닝 데모 진행 상황)을 지운다. 테마와 평가 기록은 남긴다 */
 export function resetAppData() {
   try {
-    const keep = new Set([KEY, SYNCED_KEY, 'maco-theme-v2']);
+    const keep = new Set([KEY, SYNCED_KEY, ADMIN_KEY, 'maco-theme-v2']);
     const remove: string[] = [];
     for (let i = 0; i < window.localStorage.length; i++) {
       const k = window.localStorage.key(i);

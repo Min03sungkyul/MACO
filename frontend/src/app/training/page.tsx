@@ -1,7 +1,10 @@
 'use client';
 
+import { useQueryClient } from '@tanstack/react-query';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
+import { useMe } from '@/lib/api/common';
 import '@/styles/training-demo.css';
 
 /** 시안 화면 전체(로드맵·전체 과정·연속학습·XP·목표·레슨·완료). 브라우저 저장소를 쓰므로 서버에서 미리 그리지 않는다 */
@@ -19,9 +22,16 @@ const TAB_PATH: Record<string, string> = { exam: '/exam', store: '/store', ranki
  */
 export default function TrainingPage() {
   const router = useRouter();
+  const qc = useQueryClient();
+  const me = useMe();
+  // 트레이닝에서 얻은 XP를 다른 탭(상단 XP·랭킹·내 정보)이 바로 다시 읽게 한다
+  useEffect(() => () => {
+    qc.invalidateQueries({ queryKey: ['me'] });
+    qc.invalidateQueries({ queryKey: ['ranking'] });
+  }, [qc]);
   return (
     <div className="maco-t fixed inset-y-0 left-1/2 z-30 w-full max-w-app -translate-x-1/2">
-      <Main onTab={(tab: string) => router.push(TAB_PATH[tab] ?? '/training')} />
+      <Main mode={me.data?.mode === 'LEARNING' ? '학습 모드' : '내 가게 모드'} onTab={(tab: string) => router.push(TAB_PATH[tab] ?? '/training')} />
     </div>
   );
 }

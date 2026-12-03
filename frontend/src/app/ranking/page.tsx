@@ -35,15 +35,16 @@ function Region() {
           <Card className="text-center">
             <p className="text-sm text-sub">이번 주 {r.region}</p>
             <p className="text-3xl font-black">{r.rank}위 <span className="text-base font-semibold text-sub">/ {r.total}명</span></p>
-            <p className="text-sm text-accent">상위 {r.topPercent}%</p>
+            <p className="text-sm text-accent">상위 {r.topPercent}% · 이번 주 {r.around.find((x) => x.me)?.xp ?? 0} XP</p>
+            <p className="mt-1 text-xs text-sub">트레이닝·시험으로 XP를 모으면 순위가 올라요</p>
           </Card>
-          <section>
-            <h2 className="mb-1 font-bold">상위 10명</h2>
-            <ol>{r.top.map((x) => <RankRow key={x.rank} {...x} />)}</ol>
-          </section>
           <section>
             <h2 className="mb-1 font-bold">내 앞뒤</h2>
             <ol>{r.around.map((x) => <RankRow key={x.rank} {...x} />)}</ol>
+          </section>
+          <section>
+            <h2 className="mb-1 font-bold">상위 10명</h2>
+            <ol>{r.top.map((x) => <RankRow key={x.rank} {...x} />)}</ol>
           </section>
         </>
       )}

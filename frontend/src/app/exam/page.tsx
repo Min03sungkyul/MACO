@@ -15,12 +15,13 @@ export default function ExamPage() {
             <Card>
               <p className="text-xs font-semibold text-accent">오늘의 쪽지시험 · 5문제</p>
               <h2 className="mt-1 text-lg font-bold">{h.quizDoneToday ? `오늘 ${h.quizScore}점` : '배운 것 확인하기'}</h2>
-              {!h.quizDoneToday && <div className="mt-3"><LinkButton href="/exam/quiz" variant="accent">시작하기</LinkButton></div>}
+              {h.quizDoneToday && <p className="text-sm text-sub">틀린 문제는 오답 노트에서 다시 풀 수 있어요</p>}
+              <div className="mt-3"><LinkButton href="/exam/quiz" variant={h.quizDoneToday ? 'secondary' : 'accent'}>{h.quizDoneToday ? '한 번 더 풀기' : '시작하기'}</LinkButton></div>
             </Card>
             <Card>
               <h2 className="font-bold">오답 노트 <span className="text-accent">{h.wrongNoteCount}</span></h2>
-              <p className="text-sm text-sub">틀린 문제를 다시 풀어 굳혀요</p>
-              <div className="mt-3"><LinkButton href="/exam/notes" variant="secondary">다시 풀기</LinkButton></div>
+              <p className="text-sm text-sub">{h.wrongNoteCount ? '틀린 문제를 다시 풀어 굳혀요. 맞히면 노트에서 빠져요' : '아직 틀린 문제가 없어요'}</p>
+              {h.wrongNoteCount > 0 && <div className="mt-3"><LinkButton href="/exam/notes" variant="secondary">다시 풀기</LinkButton></div>}
             </Card>
             {h.todayScenario && (
               <Card>

@@ -5,7 +5,7 @@ import { DCLogic } from './dc';
 
 export const MainDefaults = {"start":"roadmap","theme":"auto","bg":"B","mode":"입문 모드"};
 
-var GOAL_XP = 50; // 가정값: 하루 목표 XP
+var GOAL_XP = 60; // 가정값: 하루 목표 XP (기획서 C2 기본 60, 앱 상단 목표 링과 같게)
 var XP_RULE = { correct: 10, wrong: 2, lesson: 10 }; // 가정값 (docs/01 5-2)
 var STORE_KEY = 'maco-training-demo-v2'; // 데모 기록 (서버 기록과 분리)
 var THEME_KEY = 'maco-theme-v2'; // 화면 테마 (다크 기본, 저장된 값이 없으면 다크)
