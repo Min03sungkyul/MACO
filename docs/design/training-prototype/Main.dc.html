@@ -145,7 +145,6 @@ a{color:#a594ff}a:hover{color:#c4b8ff}
           <p style="margin: 3px 0 0; height: 38px; font-size: 13px; line-height: 19px; color: var(--hdr-sub); word-break: keep-all; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical">{{ sec.goal }}</p>
           <div role="progressbar" aria-label="{{ sec.progressLabel }}" aria-valuenow="{{ sec.pct }}" aria-valuemin="0" aria-valuemax="100" style="{{ sec.trackStyle }}"><div class="maco-bar" style="{{ sec.fillStyle }}"></div></div>
         </header>
-        
         <ol style="list-style: none; margin: {{ sec.olTop }}px 0 0; padding: 0">
           <sc-for list="{{ sec.rows }}" as="row" hint-placeholder-count="5">
             <li id="{{ row.anchor }}">
