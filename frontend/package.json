@@ -6,6 +6,7 @@
     "dev": "next dev",
     "dev:mock": "cross-env NEXT_PUBLIC_API_MOCK=true next dev",
     "stop-dev": "node scripts/stop-dev.mjs",
+    "uxtest": "cross-env NEXT_PUBLIC_API_MOCK=true NEXT_PUBLIC_UXTEST_SYNC=true next build && cross-env NODE_ENV=production node scripts/uxtest-server.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",

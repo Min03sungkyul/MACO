@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import QRCode from 'qrcode';
 import { useEffect, useRef, useState } from 'react';
 import { Badge, Button, Card, ProgressBar, QuestionCard } from '@/components/ui';
 import { toItem } from '@/lib/uxtest/items';
@@ -10,7 +11,8 @@ import {
   SCENARIO, SEQ_LABELS, SEQ_QUESTION, SEVERITY, TASKS, UMUX_ITEMS, type TaskResult,
 } from '@/lib/uxtest/protocol';
 import {
-  avg, conceptChanges, createSession, formFor, formItems, gradeAnswer, nextParticipant, resetAppData, setActive, startFlow, STEPS,
+  avg, conceptChanges, createSession, fetchPhoneUrls, fetchRemoteSessions, formFor, formItems, getDb, gradeAnswer, nextParticipant, orderFor,
+  resetAppData, setActive, startFlow, STEPS, SYNC, useSyncStatus,
   susScore, umuxLite, updateSession, useUxDb, type Db, type Session, type Survey as SurveyAnswers, type TaskRecord,
 } from '@/lib/uxtest/store';
 import { Counter, Likert } from './Likert';
@@ -31,13 +33,33 @@ function Facilitator({ title = '진행자용', children, defaultOpen = false }: 
 // ───────── 0. 준비 (진행자) ─────────
 
 export function Setup({ db }: { db: Db }) {
-  const realCount = db.sessions.filter((s) => !s.pilot).length;
-  const [participant, setParticipant] = useState(nextParticipant(db));
+  const [participant, setParticipant] = useState(() => nextParticipant(db.sessions));
   const [userType, setUserType] = useState<Session['userType']>('OWNER');
   const [pilot, setPilot] = useState(false);
-  const [order, setOrder] = useState<Session['order']>(realCount % 2 === 0 ? 'AB' : 'BA');
+  const [order, setOrder] = useState<Session['order']>(() => orderFor(nextParticipant(db.sessions)));
   const [reset, setReset] = useState(true);
+  const [phone, setPhone] = useState<{ url: string; qr: string } | null>(null);
+  const edited = useRef(false);
   const inProgress = db.sessions.filter((s) => s.step !== 'done');
+  const onLaptop = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+
+  // 노트북 모드: 번호를 노트북에 모인 기록 기준으로 매기고(기기끼리 P01이 겹치지 않게), 노트북 화면에는 휴대폰 접속 QR을 띄운다
+  useEffect(() => {
+    if (!SYNC) return;
+    let alive = true;
+    fetchRemoteSessions().then((remote) => {
+      if (!alive || !remote || edited.current) return;
+      const p = nextParticipant([...getDb().sessions, ...remote]);
+      setParticipant(p);
+      setOrder(orderFor(p));
+    });
+    fetchPhoneUrls().then(async (urls) => {
+      if (!alive || !urls[0]) return;
+      const qr = await QRCode.toDataURL(urls[0], { margin: 1, width: 220 });
+      if (alive) setPhone({ url: urls[0], qr });
+    });
+    return () => { alive = false; };
+  }, []);
 
   const start = () => {
     if (reset) resetAppData();
@@ -56,7 +78,7 @@ export function Setup({ db }: { db: Db }) {
       <Card className="flex flex-col gap-3">
         <label className="flex flex-col gap-1 text-sm font-semibold">
           참가자 번호
-          <input value={participant} onChange={(e) => setParticipant(e.target.value)} className="rounded-option border border-line bg-bg px-3 py-2 font-normal" />
+          <input value={participant} onChange={(e) => { edited.current = true; setParticipant(e.target.value); }} className="rounded-option border border-line bg-bg px-3 py-2 font-normal" />
         </label>
         <div className="flex flex-col gap-1 text-sm font-semibold">
           참가자 유형
@@ -79,7 +101,7 @@ export function Setup({ db }: { db: Db }) {
               </button>
             ))}
           </div>
-          <p className="text-xs font-normal text-sub">자동: 홀수 번째 참가자 A→B, 짝수 번째 B→A</p>
+          <p className="text-xs font-normal text-sub">자동: 홀수 번호 A→B, 짝수 번호 B→A{SYNC ? ' (노트북에 모인 기록 기준)' : ''}</p>
         </div>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={pilot} onChange={(e) => setPilot(e.target.checked)} className="size-5" />
@@ -91,6 +113,15 @@ export function Setup({ db }: { db: Db }) {
         </label>
         <Button variant="accent" onClick={start} disabled={!participant.trim()}>평가 시작</Button>
       </Card>
+      {SYNC && onLaptop && phone && (
+        <Card className="flex flex-col items-center gap-2 text-center">
+          <h2 className="font-bold">휴대폰으로 접속하기</h2>
+          {/* eslint-disable-next-line @next/next/no-img-element -- QR 데이터 URL */}
+          <img src={phone.qr} alt={`휴대폰 접속 QR: ${phone.url}`} width={220} height={220} className="rounded-option bg-bg" />
+          <p className="break-all text-sm font-semibold">{phone.url}</p>
+          <p className="text-xs text-sub">같은 와이파이의 휴대폰 카메라로 찍으세요. 기록은 이 노트북의 uxtest-data 폴더에 자동으로 모여요.</p>
+        </Card>
+      )}
       {inProgress.length > 0 && (
         <Card>
           <h2 className="mb-2 font-bold">진행 중인 참가자</h2>
@@ -632,6 +663,18 @@ export function Done({ s }: { s: Session }) {
       <Button variant="secondary" onClick={() => setActive(null)}>다음 참가자 준비</Button>
     </div>
   );
+}
+
+const hhmm = (ms?: number) => (ms ? new Date(ms).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) : '');
+
+/** 노트북 저장 상태 (노트북 모드에서만) */
+export function SyncBadge() {
+  const st = useSyncStatus();
+  if (st.state === 'off') return null;
+  const [cls, text] = st.state === 'error'
+    ? ['bg-bad-soft text-bad', '노트북 연결 안 됨 · 이 기기에 저장 중']
+    : st.state === 'pending' ? ['bg-soft text-sub', '노트북에 저장 중…'] : ['bg-good-soft text-good', `노트북 저장 ✓ ${hhmm(st.at)}`];
+  return <span role="status" className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${cls}`}>{text}</span>;
 }
 
 /** 현재 단계 표시 */

@@ -19,6 +19,9 @@ build/
 # 업로드 파일 (캡처·미션 사진)
 uploads/
 
+# 사용자 평가 기록 (참가자 개인정보, npm run uxtest 가 모음)
+uxtest-data/
+
 # 개인 AI 도구 설정
 .claude/settings.local.json
 

@@ -28,6 +28,19 @@
       }
     },
     {
+      "name": "④ 사용자 평가 - 휴대폰 연결 (노트북에 기록 저장)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "npm run uxtest",
+      "cwd": "${workspaceFolder}/frontend",
+      "preLaunchTask": "화면 준비",
+      "serverReadyAction": {
+        "pattern": "노트북:\\s+(https?://\\S+)",
+        "uriFormat": "%s",
+        "action": "openExternally"
+      }
+    },
+    {
       "name": "③ 서버 - Spring Boot (DB 필요)",
       "type": "node-terminal",
       "request": "launch",
