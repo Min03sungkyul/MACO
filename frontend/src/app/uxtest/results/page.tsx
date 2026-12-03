@@ -1,13 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Button, Card, EmptyState, Spinner } from '@/components/ui';
 import { FORM_A, FORM_B } from '@/lib/uxtest/items';
 import { RESULT_LABEL, TASKS } from '@/lib/uxtest/protocol';
 import {
   avg, conceptChanges, deleteSession, download, importSessions, itemCsv, nps, observationCsv, qualitativeCsv, summaryCsv, susScore,
-  umuxLite, useUxDb,
+  pullFromServer, SYNC, umuxLite, useUxDb,
 } from '@/lib/uxtest/store';
 
 const noop = () => () => {};
@@ -20,6 +20,13 @@ export default function UxResultsPage() {
   const [includePilot, setIncludePilot] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const pull = () => pullFromServer().then((n) => setMsg(n === null ? '노트북 서버에 연결하지 못했어요' : `노트북 기록을 불러왔어요 (새로 바뀐 ${n}명)`));
+
+  // 노트북 모드: 열 때 노트북에 모인 모든 기기의 기록을 합친다
+  useEffect(() => {
+    if (SYNC) void pull();
+  }, []);
+
   if (!mounted) return <Spinner />;
 
   const all = db.sessions;
@@ -40,6 +47,7 @@ export default function UxResultsPage() {
         <h1 className="text-2xl font-bold">평가 결과</h1>
         <Link href="/uxtest" className="text-sm font-semibold text-accent underline">평가 화면</Link>
       </div>
+      {SYNC && <Button variant="secondary" onClick={() => void pull()}>노트북에 모인 기록 다시 불러오기</Button>}
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-5" checked={includePilot} onChange={(e) => setIncludePilot(e.target.checked)} />파일럿 포함</label>
 
       {ss.length === 0 ? <EmptyState title="아직 기록이 없어요" description="평가를 진행하면 여기에 참가자별 결과가 모여요." /> : (

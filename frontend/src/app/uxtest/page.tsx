@@ -1,6 +1,6 @@
 'use client';
 
-import { Consent, Done, Interview, Setup, StepBar, Survey, Tasks, TestRunner } from '@/components/uxtest/Steps';
+import { Consent, Done, Interview, Setup, StepBar, Survey, SyncBadge, Tasks, TestRunner } from '@/components/uxtest/Steps';
 import { Spinner } from '@/components/ui';
 import { activeSession, setActive, useUxDb } from '@/lib/uxtest/store';
 import { useSyncExternalStore } from 'react';
@@ -19,6 +19,7 @@ export default function UxTestPage() {
 
   return (
     <main className="flex flex-col gap-3 pb-10 pt-3">
+      <div className="flex justify-end empty:hidden"><SyncBadge /></div>
       {s && (
         <div className="flex items-center justify-between text-xs text-sub">
           <span>{s.participant}{s.pilot ? ' (파일럿)' : ''} · {s.userType === 'OWNER' ? '사장님' : '예비 창업자'} · {s.order[0]}→{s.order[1]}</span>
