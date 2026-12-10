@@ -3,11 +3,11 @@
  * 손님 폰에서 한 예약이 사장님 폰에 세어지게 한다.
  * - Vercel: Blob이 연결돼 있으면(BLOB_STORE_ID 또는 BLOB_READ_WRITE_TOKEN) 비공개 Blob에 macodemo/<방>.json
  * - 그 밖(노트북 dev, npm run uxtest): 서버 메모리 (서버를 끄면 사라진다)
- * 개인정보는 받지 않는다 (기기 id는 중복 막기에만 쓰고 돌려주지 않는다).
+ * 전화번호 등 개인정보는 받지 않는다. 픽업 때 부를 이름(별명, 10자)만 받는다. 기기 id는 중복 막기에만 쓰고 돌려주지 않는다.
  */
 import { get, put } from '@vercel/blob';
 
-export type DemoQrEvent = { id: string; channel: 'pop' | 'naver' | 'insta'; product: string; qty: number; amount: number; pickup: string; at: number };
+export type DemoQrEvent = { id: string; channel: 'pop' | 'naver' | 'insta'; product: string; qty: number; amount: number; pickup: string; at: number; name?: string; seq?: number };
 type Room = { events: DemoQrEvent[]; devices: string[] };
 
 const MAX_EVENTS = 200;
@@ -40,14 +40,15 @@ export async function listEvents(room: string) {
 }
 
 /** 예약 하나를 더한다. 같은 기기는 한 번만 (시연용 "다른 손님으로" 버튼은 기기 id를 새로 만든다) */
-export async function addEvent(room: string, device: string, e: DemoQrEvent): Promise<'ok' | 'dup' | 'full'> {
+export async function addEvent(room: string, device: string, e: DemoQrEvent): Promise<'dup' | 'full' | DemoQrEvent> {
   const data = await load(room);
   if (data.devices.includes(device)) return 'dup';
   if (data.events.length >= MAX_EVENTS) return 'full';
+  const saved = { ...e, seq: data.events.length + 1 }; // 예약 번호 BT-0001 …
   data.devices.push(device);
-  data.events.push(e);
+  data.events.push(saved);
   await save(room, data);
-  return 'ok';
+  return saved;
 }
 
 /** 받은 값을 안전한 모양으로 다듬는다 */
@@ -59,5 +60,6 @@ export function cleanEvent(x: unknown): DemoQrEvent | null {
   const amount = Math.min(500_000, Math.max(0, Math.floor(Number(o.amount) || 0)));
   const product = o.product === 'stollen' ? 'stollen' : 'cake';
   const pickup = String(o.pickup ?? '').slice(0, 20);
-  return { id: o.id, channel: o.channel, product, qty, amount, pickup, at: Date.now() };
+  const name = typeof o.name === 'string' ? o.name.replace(/[<>\n\r\t]/g, '').trim().slice(0, 10) : '';
+  return { id: o.id, channel: o.channel, product, qty, amount, pickup, at: Date.now(), ...(name ? { name } : {}) };
 }

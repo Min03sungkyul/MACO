@@ -16,6 +16,9 @@ export function DemoSheet({ open, onClose }: { open: boolean; onClose: () => voi
     <Sheet open={open} onClose={() => { setConfirm(false); onClose(); }} title="시연 도구">
       <p className="mb-3 text-[13px] text-sub">발표 영상을 찍을 때 쓰는 도구예요. 실제 서비스에는 없어요.</p>
       <div className="flex flex-col gap-2">
+        <Link href="/demo" className={row} onClick={onClose}>
+          시연 순서·엔딩 카드<span className="text-sub">›</span>
+        </Link>
         <Link href={`/c/pop?r=${s.room}`} className={row} onClick={onClose}>
           손님 예약 화면 열기 (이 기기)<span className="text-sub">›</span>
         </Link>

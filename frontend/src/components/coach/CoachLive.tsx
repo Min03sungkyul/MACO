@@ -29,7 +29,7 @@ export function CoachLive() {
   useEffect(() => {
     if (!mounted) return;
     if (prev.current !== null && count > prev.current && last) {
-      const text = `${CHANNELS[last.channel].label} QR로 예약 ${last.qty}건이 들어왔어요`;
+      const text = `${CHANNELS[last.channel].label} QR로 예약이 왔어요 · 케이크 ${last.qty}개`;
       const t = setTimeout(() => setToast({ key: Date.now(), text }), 0);
       prev.current = count;
       return () => clearTimeout(t);
@@ -47,8 +47,9 @@ export function CoachLive() {
   return (
     <div key={toast.key} role="status" className="coach-toast fixed inset-x-0 top-0 z-[60] mx-auto max-w-app px-3 pt-[calc(env(safe-area-inset-top)+10px)]">
       <div className="flex items-center gap-3 rounded-[18px] bg-deep px-4 py-3 text-bg shadow-[0_8px_24px_rgb(0_0_0/0.25)]">
-        <span className="relative flex size-9 shrink-0 items-center justify-center rounded-full bg-achieve text-lg">
-          🔔<span className="coach-ping absolute inset-0 rounded-full bg-achieve" />
+        <span className="relative flex size-9 shrink-0 items-center justify-center">
+          <span aria-hidden className="coach-ping absolute inset-0 rounded-full bg-achieve/60" />
+          <span className="relative flex size-9 items-center justify-center rounded-full bg-achieve text-lg">🔔</span>
         </span>
         <div className="min-w-0">
           <p className="text-[12px] text-deep-sub">방금 · 손님 QR</p>

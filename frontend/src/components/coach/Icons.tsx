@@ -1,19 +1,19 @@
-/** 하단 탭 아이콘 (선 굵기 1.8, currentColor). 피그마 아이콘을 받으면 바꾼다 */
+/** 하단 탭 아이콘 (Figma Tab bar: 선 아이콘, 고른 탭은 파랑 + 굵은 선. 채우지 않는다) */
 type P = { on?: boolean };
-const base = { width: 24, height: 24, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
+const base = (on?: boolean) => ({ width: 24, height: 24, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: on ? 2.2 : 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true });
 
 export function HomeIcon({ on }: P) {
-  return <svg {...base}><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z" fill={on ? 'currentColor' : 'none'} /></svg>;
+  return <svg {...base(on)}><path d="M4 10.2 12 4l8 6.2V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z" /></svg>;
 }
 export function CheckIcon({ on }: P) {
-  return <svg {...base}><circle cx="11" cy="11" r="6.5" fill={on ? 'currentColor' : 'none'} /><path d="m16 16 4 4" />{!on && <path d="M8 11h1.5l1-2 1.5 4 1-2H14" />}</svg>;
+  return <svg {...base(on)}><circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5" /></svg>;
 }
 export function MissionIcon({ on }: P) {
-  return <svg {...base}><path d="M6 21V4" /><path d="M6 4h11l-2 4 2 4H6" fill={on ? 'currentColor' : 'none'} /></svg>;
+  return <svg {...base(on)}><path d="M6 21V4" /><path d="M6 4.5h10.5l-2 3.75 2 3.75H6" /></svg>;
 }
 export function ResultIcon({ on }: P) {
-  return <svg {...base}><rect x="4" y="12" width="3.5" height="8" rx="1" fill={on ? 'currentColor' : 'none'} /><rect x="10.25" y="7" width="3.5" height="13" rx="1" fill={on ? 'currentColor' : 'none'} /><rect x="16.5" y="4" width="3.5" height="16" rx="1" fill={on ? 'currentColor' : 'none'} /></svg>;
+  return <svg {...base(on)}><path d="M5 20v-6" /><path d="M12 20V5" /><path d="M19 20v-9" /></svg>;
 }
 export function CoachIcon({ on }: P) {
-  return <svg {...base}><path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-7l-4 3.5V16H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" fill={on ? 'currentColor' : 'none'} />{!on && <path d="M9 10.5h.01M12 10.5h.01M15 10.5h.01" strokeWidth={2.6} />}</svg>;
+  return <svg {...base(on)}><path d="M12 4.5c4.7 0 8 3 8 6.8s-3.3 6.7-8 6.7c-1 0-2-.1-2.9-.4L5 19.5l1.1-3.6C4.8 14.7 4 13.1 4 11.3c0-3.8 3.3-6.8 8-6.8z" /></svg>;
 }

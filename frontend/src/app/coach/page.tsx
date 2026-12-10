@@ -1,14 +1,16 @@
 'use client';
 
 /**
- * 코치 탭 (최종 기획서 9장): 막힐 때 찾는 곳.
- * 광고 문자 감별 · 사장님 질문 해결표 · 레디셋 코스 목록 · 용어 사전 · 지금 안 해도 되는 마케팅.
+ * 코치 탭 (기획서 9장, Figma 코치): 막힐 때 찾는 곳.
+ * 광고 문자 감별 · 지금 돈 쓰지 마세요 · 1단계 동안 안 해도 되는 마케팅 · 사장님 질문 해결표 · 레디셋 코스 목록 · 용어 사전.
  */
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { Chip, Eyebrow, Panel, SectionTitle } from '@/components/coach/ui';
-import { COURSES, COURSE_GROUPS, NOT_NOW, QUESTIONS, type Course } from '@/lib/coach/content';
-import { useCoach, useMounted } from '@/lib/coach/state';
+import { AdSignals } from '@/components/coach/AdSignals';
+import { Chip, Display, Panel, SectionTitle } from '@/components/coach/ui';
+import { AD_SAMPLES, COURSES, COURSE_GROUPS, QUESTIONS, type Course } from '@/lib/coach/content';
+import { LEVEL_UP_SOLO, NOT_NOW_DETAIL, SKILLS } from '@/lib/coach/seed';
+import { canLevelUp, useCoach, useMounted } from '@/lib/coach/state';
 
 const TAGS = ['전체', ...Array.from(new Set(QUESTIONS.map((q) => q.tag)))];
 
@@ -29,22 +31,46 @@ export default function CoachPage() {
   const p5State = !mounted ? '' : s.course.soloAssigned ? '혼자 해 보기 과제 중' : s.course.togetherDone ? '같이 해 보기 완료' : s.course.learnDone ? '같이 해 보기 차례' : '';
 
   return (
-    <main className="flex flex-col gap-3 pt-3">
-      <header className="flex h-12 items-center justify-between">
-        <h1 className="text-[20px] font-bold">코치</h1>
+    <main className="flex flex-col gap-3 pt-5">
+      <header className="flex items-end justify-between px-1">
+        <h1 className="text-[22px] font-extrabold">코치</h1>
         <span className="text-[12px] text-sub">막힐 때 여기서 찾아요</span>
       </header>
 
-      {/* 광고 문자 감별 */}
-      <Link href="/coach/ad-check" className="coach-rise block">
-        <Panel tone="deep" className="relative overflow-hidden">
-          <Eyebrow tone="onDark">영업 전화·문자가 왔다면</Eyebrow>
-          <p className="mt-1.5 text-[19px] leading-snug font-bold">광고 문자 감별</p>
-          <p className="mt-1 text-[14px] text-deep-sub">받은 문자를 붙여 넣으면 위험 신호 5가지를 바로 확인해요</p>
-          <span className="mt-3 inline-flex rounded-full bg-bg px-3 py-1.5 text-[13px] font-bold text-ink">문자 확인하기 ›</span>
-          <span aria-hidden className="absolute -right-2 -bottom-3 text-[76px] opacity-25">🛡️</span>
-        </Panel>
-      </Link>
+      {/* 광고 문자 감별 (예시 문자로 바로 보여 주기) */}
+      <Panel className="coach-rise">
+        <p className="text-[17px] font-bold">광고 문자 감별</p>
+        <p className="mt-1 text-[13px] text-sub">받은 문자를 붙여 넣으면 위험 신호 5가지를 짚어 줘요.</p>
+        <p className="mt-3 rounded-[14px] bg-soft p-4 text-[15px] leading-relaxed">{AD_SAMPLES[0]}</p>
+        <div className="mt-4"><AdSignals text={AD_SAMPLES[0]} /></div>
+        <Link href="/coach/ad-check" className="mt-4 flex min-h-12 items-center justify-center rounded-button border-[1.5px] border-off text-[15px] font-bold">내가 받은 문자 확인하기 ›</Link>
+      </Panel>
+
+      <section className={`coach-rise rounded-card p-5 text-bg ${mounted && canLevelUp(s) ? 'bg-accent' : 'bg-bad'}`}>
+        {mounted && canLevelUp(s) ? (
+          <>
+            <Display as="p" className="text-[26px] text-bg">이제 작게 시작해도 돼요</Display>
+            <p className="mt-2 text-[15px] leading-relaxed">기본기 {LEVEL_UP_SOLO}칸을 채웠어요. 광고를 하더라도 QR처럼 효과를 잴 수 있는 것부터, 한 달만 해 봐요.</p>
+          </>
+        ) : (
+          <>
+            <Display as="p" className="text-[26px] text-bg">지금 돈 쓰지 마세요</Display>
+            <p className="mt-2 text-[15px] leading-relaxed">순위는 네이버가 정해요. 무료 기본기 {SKILLS.length}칸 중 {LEVEL_UP_SOLO}칸을 채우기 전까지는 광고비보다 기본기가 먼저예요.</p>
+          </>
+        )}
+      </section>
+
+      <Panel className="coach-rise">
+        <p className="text-[17px] font-bold">1단계 동안 안 해도 되는 마케팅</p>
+        <ul className="mt-3 flex flex-col gap-3">
+          {NOT_NOW_DETAIL.map((t) => (
+            <li key={t.t}>
+              <p className="text-[15px] font-bold">{t.t}</p>
+              <p className="mt-0.5 text-[14px] leading-relaxed text-body">{t.d}</p>
+            </li>
+          ))}
+        </ul>
+      </Panel>
 
       {/* 사장님 질문 */}
       <SectionTitle>사장님 질문</SectionTitle>
@@ -99,7 +125,7 @@ export default function CoachPage() {
       {/* 용어 사전 */}
       <Link href="/coach/glossary" className="coach-rise block">
         <Panel className="flex items-center gap-4">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-[14px] bg-warm text-2xl" aria-hidden>📖</span>
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-[14px] bg-highlight-soft font-display text-[18px]" aria-hidden>가</span>
           <div className="flex-1">
             <p className="text-[16px] font-bold">용어 사전</p>
             <p className="text-[13px] text-sub">도달·전환·원가율… 어려운 말 30개를 한 줄로</p>
@@ -107,18 +133,6 @@ export default function CoachPage() {
           <span className="text-sub">›</span>
         </Panel>
       </Link>
-
-      {/* 지금 안 해도 되는 마케팅 */}
-      <Panel tone="warm" className="coach-rise">
-        <Eyebrow tone="achieve">1단계를 마치기 전에는</Eyebrow>
-        <p className="mt-1 text-[17px] font-bold">지금 돈 쓰지 않아도 돼요</p>
-        <ul className="mt-3 flex flex-col gap-1.5">
-          {NOT_NOW.map((t) => (
-            <li key={t} className="flex items-center gap-2 text-[15px]"><span className="flex size-5 items-center justify-center rounded-full bg-bad-soft text-[11px] font-bold text-bad">✕</span>{t}</li>
-          ))}
-        </ul>
-        <p className="mt-3 text-[13px] text-body">무료 기본기를 먼저 채우고, 효과가 확인된 뒤에 돈 쓰는 마케팅을 권해요.</p>
-      </Panel>
 
       <p className="px-1 pt-2 text-center text-[11px] text-sub">MACO는 대신 로그인하거나 글을 올리지 않아요. 사장님 손으로 하도록 옆에서 안내만 해요.</p>
     </main>

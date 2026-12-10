@@ -38,7 +38,12 @@
   --color-warm: #fff7ee;
   --color-deep: #1c1a2e;
   --color-deep-sub: #b9b4d6;
+  /* 코치 앱 Figma (2026-12-11): 노랑 강조, 보조 파랑 */
+  --color-highlight: #ffd34e;
+  --color-highlight-soft: #fff6d6;
+  --color-accent-2: #5b6ff0;
 
+  --font-display: var(--font-bhs), "Pretendard Variable", Pretendard, sans-serif;
   --font-sans: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
 
   --radius-button: 14px;

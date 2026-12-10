@@ -30,7 +30,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const hasToken = useSyncExternalStore(subscribe, () => IS_MOCK || !!getToken(), () => true);
   const coach = isCoachPath(path);
   const isPublic = coach || PUBLIC.includes(path) || path.startsWith('/uxtest');
-  const showTabs = TAB_ROOTS.includes(path);
+  const showTabs = TAB_ROOTS.includes(path) || path.startsWith('/mission/') || path.startsWith('/course/');
   const customer = path.startsWith('/c/');
   // 사용자 평가 중에는 목업 안내를 숨긴다 (참가자가 헷갈리지 않게)
   const inUxTest = !!useUxDb().activeId;
@@ -41,7 +41,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   if (coach) {
     return (
-      <div className={`relative mx-auto min-h-dvh max-w-app ${customer ? 'bg-warm' : 'bg-page'} px-4 ${showTabs ? 'pb-[calc(var(--spacing-tabbar)+28px)]' : 'pb-10'}`}>
+      <div className={`coach-app relative mx-auto min-h-dvh max-w-app ${customer ? 'bg-bg' : 'bg-page'} px-4 ${showTabs ? 'pb-[calc(var(--spacing-tabbar)+28px)]' : 'pb-10'}`}>
         {children}
         {showTabs && <TabBar />}
         {!customer && <CoachLive />}

@@ -20,6 +20,8 @@ export type QrEvent = {
   pickup: string;
   at: number; // 실제 시각 (ms)
   example?: boolean; // 4주 넘기기로 채운 [예시]
+  name?: string; // 픽업 때 부를 이름·별명 (선택)
+  seq?: number; // 예약 번호 (BT-0001)
 };
 
 export type CloseLog = { day: string; sales?: number; busy: Record<'am' | 'lunch' | 'pm' | 'eve', 0 | 1 | 2>; chip?: string; example?: boolean };
@@ -28,10 +30,10 @@ export type CoachState = {
   v: 1;
   room: string;
   onboarded: boolean;
-  profile: { storeId: string; worry: string; experience: string[]; tools: string[]; lastOrder: string; closedDay: string; tone: ToneId };
+  profile: { storeId: string; worry: string; experience: string; tools: string[]; lastOrder: string; closedDay: string; tone: ToneId };
   check: { seen: boolean; captured: boolean; factAnswer?: 'same' | 'diff' };
-  mission: { accepted: boolean; restWeek: boolean; copied: boolean; posted: boolean; pop: boolean; done: boolean; staffSent: boolean };
-  course: { learnDone: boolean; predict?: 'a' | 'b'; togetherStep: number; togetherDone: boolean; selfCheck: boolean; soloAssigned: boolean; hints: number };
+  mission: { accepted: boolean; restWeek: boolean; copied: boolean; posted: boolean; pop: boolean; done: boolean; staffSent: boolean; predict?: Channel };
+  course: { learnDone: boolean; predict?: 'a' | 'b'; togetherStep: number; togetherDone: boolean; selfCheck: boolean; soloAssigned: boolean; soloDone: boolean; hints: number };
   skills: Record<string, SkillState>;
   qr: QrEvent[];
   closeLogs: CloseLog[];
@@ -43,6 +45,7 @@ export type CoachState = {
 };
 
 const KEY = 'maco-coach-v1';
+const EXAMPLE_NAMES = ['김○○', '이○○', '박○○', '최○○', '정○○', '한○○'];
 
 function randomId(n = 8) {
   const abc = 'abcdefghijkmnpqrstuvwxyz23456789';
@@ -61,10 +64,10 @@ const blank = (room: string): CoachState => ({
   v: 1,
   room,
   onboarded: false,
-  profile: { storeId: '', worry: '', experience: [], tools: [], lastOrder: '21:20', closedDay: '연중무휴', tone: 'warm' },
+  profile: { storeId: '', worry: '', experience: '', tools: ['네이버 플레이스'], lastOrder: '21:20', closedDay: '없음', tone: 'warm' },
   check: { seen: false, captured: false },
   mission: { accepted: false, restWeek: false, copied: false, posted: false, pop: false, done: false, staffSent: false },
-  course: { learnDone: false, togetherStep: 0, togetherDone: false, selfCheck: false, soloAssigned: false, hints: 0 },
+  course: { learnDone: false, togetherStep: 0, togetherDone: false, selfCheck: false, soloAssigned: false, soloDone: false, hints: 0 },
   skills: Object.fromEntries(SKILLS.map((s) => [s.id, 'none' as SkillState])),
   qr: [],
   closeLogs: [],
@@ -87,7 +90,8 @@ function read(): CoachState {
     if (raw) {
       const parsed = JSON.parse(raw) as CoachState;
       if (parsed?.v === 1 && parsed.room) {
-        cache = { ...blank(parsed.room), ...parsed };
+        const b = blank(parsed.room);
+        cache = { ...b, ...parsed, profile: { ...b.profile, ...parsed.profile, experience: typeof parsed.profile?.experience === 'string' ? parsed.profile.experience : '' }, course: { ...b.course, ...parsed.course }, mission: { ...b.mission, ...parsed.mission } };
         return cache;
       }
     }
@@ -214,14 +218,18 @@ export function soloCount(s: CoachState) {
 export const canLevelUp = (s: CoachState) => soloCount(s) >= LEVEL_UP_SOLO;
 
 /**
- * 확인된 추가 이익 (최소값) = QR로 처음 온 손님이 쓴 돈 × (1 − 품목별 원가율) − 할인·증정 비용
+ * 확인된 추가 이익 (최소값) = QR로 온 손님이 쓴 돈 − 품목별 원가 − 행사 비용(POP 출력 등)
  * 케이크는 홀케이크 원가율, 슈톨렌은 빵·디저트 원가율을 쓴다.
  */
 export function confirmedProfit(s: CoachState) {
   const sales = s.qr.reduce((sum, e) => sum + e.amount, 0);
-  const margin = s.qr.reduce((sum, e) => sum + e.amount * (1 - (e.product === 'stollen' ? s.costRates.bakery : s.costRates.cake) / 100), 0);
-  return { sales, profit: Math.round(margin - MONTH_EXAMPLE.discount) };
+  const cost = Math.round(s.qr.reduce((sum, e) => sum + (e.amount * (e.product === 'stollen' ? s.costRates.bakery : s.costRates.cake)) / 100, 0));
+  const event = s.qr.length ? MONTH_EXAMPLE.eventCost : 0;
+  return { sales, cost, event, profit: sales - cost - event };
 }
+
+/** 예약 번호 (가게 이니셜 BT + 4자리) */
+export const ticket = (seq?: number) => `BT-${String(seq ?? 0).padStart(4, '0')}`;
 
 export function remaining(s: CoachState) {
   return Math.max(0, XMAS.limit - s.qr.reduce((n, e) => n + e.qty, 0));
@@ -239,7 +247,7 @@ export function skipFourWeeks() {
     (Object.keys(MONTH_EXAMPLE.qrTarget) as Channel[]).forEach((ch) => {
       for (let i = by[ch]; i < MONTH_EXAMPLE.qrTarget[ch]; i++) {
         t += 3_600_000 * 7;
-        fill.push({ id: `ex-${ch}-${i}`, channel: ch, product: 'cake', qty: 1, amount: XMAS.price, pickup: XMAS.pickups[i % 2], at: t, example: true });
+        fill.push({ id: `ex-${ch}-${i}`, channel: ch, product: 'cake', qty: 1, amount: XMAS.price, pickup: XMAS.pickups[i % 3], at: t, example: true, name: EXAMPLE_NAMES[fill.length % EXAMPLE_NAMES.length] });
       }
     });
     const logs: CloseLog[] = [];
@@ -255,8 +263,8 @@ export function skipFourWeeks() {
       ...s,
       onboarded: true,
       mission: { ...s.mission, accepted: true, copied: true, posted: true, pop: true, done: true },
-      course: { ...s.course, learnDone: true, togetherDone: true, soloAssigned: true },
-      qr: [...s.qr, ...fill].sort((a, b) => a.at - b.at),
+      course: { ...s.course, learnDone: true, togetherDone: true, soloAssigned: true, soloDone: true },
+      qr: [...s.qr, ...fill].sort((a, b) => a.at - b.at).map((e, i) => ({ ...e, seq: e.seq ?? i + 1 })),
       closeLogs: [...s.closeLogs, ...logs],
       skills,
       weekOffset: 4,

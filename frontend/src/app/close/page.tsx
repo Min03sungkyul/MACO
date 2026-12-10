@@ -102,7 +102,7 @@ export default function ClosePage() {
         </label>
         <div className="mt-2 flex items-center gap-2 rounded-[12px] border border-line px-4 focus-within:border-accent">
           <input id="sales" inputMode="numeric" value={sales} onChange={(e) => setSales(e.target.value.replace(/[^0-9]/g, '').slice(0, 9))} placeholder="예: 520000"
-            className="min-h-12 flex-1 bg-transparent text-[17px] font-semibold outline-none placeholder:text-off" />
+            className="min-h-12 w-full min-w-0 flex-1 bg-transparent text-[17px] font-semibold outline-none placeholder:text-off" />
           <span className="text-sub">원</span>
         </div>
       </Panel>

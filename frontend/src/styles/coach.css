@@ -1,9 +1,66 @@
+/*
+ * 코치 앱 색 (Figma 'MACO 앱 프로토타입', 2026-12-11). 예전 화면(트레이닝·시험·/uxtest)은 그대로 두고
+ * 코치 앱 틀(.coach-app) 안에서만 토큰 값을 바꾼다. 파랑 = 주 행동, 노랑 = 지금 단계·강조, 검정 = 보조 행동.
+ */
+.coach-app {
+  --color-ink: #17181c;
+  --color-sub: #6b6f78;
+  --color-body: #3f434b;
+  --color-line: #dfe2e8;
+  --color-soft: #f4f5f8;
+  --color-off: #d3d7e0;
+  --color-page: #eef0f4;
+  --color-accent: #2340e8;
+  --color-accent-soft: #e4e8fd;
+  --color-accent-2: #5b6ff0;
+  --color-good: #1f9d61;
+  --color-good-soft: #e3f4ea;
+  --color-bad: #d93a3a;
+  --color-bad-soft: #fbe7e7;
+  --color-caution: #c98a00;
+  --color-caution-soft: #fff6d6;
+  --color-highlight: #ffd34e;
+  --color-highlight-soft: #fff6d6;
+  --color-warm: #fff6d6;
+  --color-deep: #17181c;
+  --color-deep-sub: #a9adb8;
+  --color-achieve: #2340e8;
+  --color-achieve-text: #2340e8;
+  --radius-card: 20px;
+  --radius-button: 14px;
+}
+:root[data-theme='dark'] .coach-app {
+  --color-ink: #f3f4f7;
+  --color-sub: #a9adb8;
+  --color-body: #d0d3da;
+  --color-line: #3a3e48;
+  --color-soft: #2a2d35;
+  --color-off: #4a4e58;
+  --color-page: #16181d;
+  --color-accent: #7d8cff;
+  --color-accent-soft: #252b52;
+  --color-accent-2: #6576f2;
+  --color-good-soft: #1d3a2b;
+  --color-bad-soft: #3d2426;
+  --color-caution: #f0c040;
+  --color-caution-soft: #3a3320;
+  --color-highlight-soft: #3a3320;
+  --color-warm: #2f2b20;
+  --color-deep: #0d0e12;
+  --color-achieve: #7d8cff;
+  --color-achieve-text: #9aa6ff;
+}
+
+/* 제목 글꼴 (Black Han Sans): 한글 자간을 조금 좁혀 Figma 느낌에 맞춘다 */
+.font-display { letter-spacing: -0.01em; font-weight: 400 }
+
 /* 코치 앱 움직임 (담당: 주승준 공통화 예정). 동작 줄이기 설정이면 끈다 */
 @keyframes coach-sheet-up { from { transform: translateY(24px); opacity: 0 } to { transform: none; opacity: 1 } }
 @keyframes coach-fade { from { opacity: 0 } to { opacity: 1 } }
 @keyframes coach-rise { from { transform: translateY(10px); opacity: 0 } to { transform: none; opacity: 1 } }
 @keyframes coach-pop { 0% { transform: scale(.6); opacity: 0 } 60% { transform: scale(1.08); opacity: 1 } 100% { transform: scale(1) } }
 @keyframes coach-ping { 0% { transform: scale(1); opacity: .7 } 100% { transform: scale(2.4); opacity: 0 } }
+@keyframes coach-glow { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-achieve) 55%, transparent) } 100% { box-shadow: 0 0 0 8px transparent } }
 @keyframes coach-bar { from { transform: scaleY(0) } to { transform: scaleY(1) } }
 @keyframes coach-toast { 0% { transform: translateY(-120%) } 12%, 88% { transform: none } 100% { transform: translateY(-120%) } }
 @keyframes coach-shine { from { background-position: -200% 0 } to { background-position: 200% 0 } }
@@ -13,6 +70,7 @@
 .coach-rise { animation: coach-rise .4s cubic-bezier(.2, .8, .2, 1) both }
 .coach-pop { animation: coach-pop .5s cubic-bezier(.2, .8, .2, 1) both }
 .coach-ping { animation: coach-ping 1.4s ease-out infinite }
+.coach-glow { animation: coach-glow 1.4s ease-out infinite }
 .coach-bar { transform-origin: bottom; animation: coach-bar .6s cubic-bezier(.2, .8, .2, 1) both }
 .coach-toast { animation: coach-toast 4.2s ease both }
 .coach-shine {
@@ -23,7 +81,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .coach-sheet, .coach-fade, .coach-rise, .coach-pop, .coach-bar, .coach-toast { animation: none }
-  .coach-ping, .coach-shine { animation: none }
+  .coach-ping, .coach-shine, .coach-glow { animation: none }
 }
 
 @media print {

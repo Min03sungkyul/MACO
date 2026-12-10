@@ -3,10 +3,10 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type ReactElement, type ReactNode } from 'react';
-import { CHANNELS, MISSIONS, POST_BADGES, STAFF_MESSAGE, TONES, XMAS_POST, type Channel } from '@/lib/coach/seed';
-import { patch, update, useCoach, useMounted } from '@/lib/coach/state';
+import { CHANNELS, JUDGE, MISSIONS, POST_BADGES, STAFF_MESSAGE, TONES, XMAS, XMAS_POST, type Channel } from '@/lib/coach/seed';
+import { patch, qrByChannel, remaining, ticket, update, useCoach, useMounted } from '@/lib/coach/state';
 import { PopPoster } from './PopPoster';
-import { CopyButton, Eyebrow, Panel, QrImage, Segmented, Sheet, StuckButton, Term, copyText } from './ui';
+import { BTN, CH_BG, CH_TEXT, CopyButton, Display, Panel, QrImage, Segmented, Sheet, StuckButton, Term, copyText, useHash } from './ui';
 
 /** 손님 예약 주소 (채널별). 손님 폰은 이 주소로 들어와 방 번호로 사장님 폰에 예약을 보낸다 */
 export function channelUrl(ch: Channel, room: string) {
@@ -14,13 +14,15 @@ export function channelUrl(ch: Channel, room: string) {
   return `${origin}/c/${ch}?r=${room}`;
 }
 
-/** 문구 안에서 "왜 이렇게 썼는지" 배지와 같은 색으로 칠할 부분 */
+const CH_ORDER: Channel[] = ['pop', 'naver', 'insta'];
+const CH_HINT: Record<Channel, string> = { pop: '계산대에서 바로', naver: '플레이스 소식', insta: '프로필 링크' };
+
+/** 문구 안에서 "왜 이렇게 썼는지" 배지와 같은 색으로 칠할 부분 (한정 수량 · 마감 날짜 · 바로 예약 링크) */
 const MARKS: [RegExp, string][] = [
-  [/(한정 30개|딱 30개만|30개만)/, 'bg-bad-soft text-bad'],
-  [/(12\/20\(일\)까지|12\/20\(일\))/, 'bg-caution-soft text-caution'],
-  [/(아래 링크)/, 'bg-good-soft text-good'],
+  [/(딱 30개만|30개만)/, 'bg-accent-soft text-accent'],
+  [/(12월 21일까지)/, 'bg-highlight-soft text-ink'],
+  [/(아래 링크)/, 'bg-accent-soft text-accent'],
 ];
-const BADGE_TONE = ['bg-bad-soft text-bad', 'bg-caution-soft text-caution', 'bg-good-soft text-good'];
 
 function Marked({ text }: { text: string }) {
   let parts: (string | ReactElement)[] = [text];
@@ -34,13 +36,18 @@ function Marked({ text }: { text: string }) {
   return <>{parts}</>;
 }
 
+type Tab = 'post' | 'pop' | 'race';
+
 export function MissionRun({ id }: { id: string }) {
   const s = useCoach();
   const mounted = useMounted();
   const router = useRouter();
-  const [tab, setTab] = useState<'post' | 'pop' | 'qr'>('post');
+  const hash = useHash();
+  const [tabPick, setTab] = useState<Tab | null>(null);
+  const tab: Tab = tabPick ?? (hash === 'race' ? 'race' : hash === 'pop' ? 'pop' : 'post');
   const [toneOpen, setToneOpen] = useState(false);
-  const [noPrinter, setNoPrinter] = useState(false);
+  const [whyOpen, setWhyOpen] = useState(false);
+  const [storePrint, setStorePrint] = useState(false);
   const [counter, setCounter] = useState(false);
   const [finish, setFinish] = useState(false);
   const mission = MISSIONS.find((m) => m.id === id);
@@ -58,8 +65,13 @@ export function MissionRun({ id }: { id: string }) {
 
   const m = s.mission;
   const post = `${XMAS_POST[s.profile.tone]}\n\n예약 ▶ ${mounted ? channelUrl('naver', s.room) : ''}`;
-  const ready3 = m.copied && m.posted && m.pop;
-  const stepsDone = [m.copied, m.posted, m.pop, m.done].filter(Boolean).length;
+  const doneN = [m.copied, m.posted, m.pop, !!m.predict].filter(Boolean).length;
+  const tone = TONES.find((t) => t.id === s.profile.tone) ?? TONES[0];
+
+  const go = (t: Tab) => {
+    setTab(t);
+    requestAnimationFrame(() => document.getElementById('run-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
 
   const complete = () => {
     update((st) => ({
@@ -72,135 +84,110 @@ export function MissionRun({ id }: { id: string }) {
 
   return (
     <main className="flex flex-col gap-3 pb-4">
-      <header className="sticky top-0 z-20 -mx-4 flex h-14 items-center gap-2 bg-page/95 px-4 backdrop-blur">
-        <button type="button" aria-label="뒤로" onClick={() => router.push('/mission')} className="-ml-2 flex size-10 items-center justify-center text-2xl">‹</button>
-        <h1 className="flex-1 truncate text-[16px] font-bold">따라 하기</h1>
-        <StuckButton step="post" />
+      <header className="flex items-start justify-between gap-3 pt-4">
+        <div className="min-w-0">
+          <button type="button" onClick={() => router.push('/mission')} className="-ml-1 flex min-h-8 items-center gap-1 text-[14px] text-sub">‹ 이번 주 미션</button>
+          <Display className="mt-1 text-[28px]">크리스마스 사전예약</Display>
+        </div>
+        <button type="button" onClick={() => setWhyOpen(true)} className={`${BTN.pill} mt-6 shrink-0`}>왜 이 미션?</button>
       </header>
 
-      <div className="coach-rise px-1">
-        <Eyebrow tone="achieve">고 · 사장님 손으로 올려요</Eyebrow>
-        <h2 className="mt-1 text-[22px] leading-snug font-bold">크리스마스 케이크 사전예약</h2>
-        <div className="mt-3 flex gap-1.5">
-          {['문구 복사', '소식 올리기', 'POP 붙이기', '실행 완료'].map((t, i) => (
-            <div key={t} className="flex-1">
-              <div className={`h-1.5 rounded-full transition-colors ${i < stepsDone ? 'bg-accent' : 'bg-line'}`} />
-              <p className={`mt-1 text-[11px] ${i < stepsDone ? 'font-semibold text-accent' : 'text-sub'}`}>{t}</p>
-            </div>
-          ))}
-        </div>
+      <div id="run-tabs" className="scroll-mt-2">
+        <Segmented items={[{ id: 'post', label: '소식 문구' }, { id: 'pop', label: '매장 POP' }, { id: 'race', label: 'QR 레이스' }]} value={tab} onChange={setTab} />
       </div>
 
-      {/* 완성품 */}
+      {tab === 'post' && (
+        <Panel className="coach-fade">
+          <div className="flex flex-wrap gap-1.5">
+            {POST_BADGES.map((b) => <span key={b} className="rounded-full bg-accent-soft px-2.5 py-1 text-[12px] font-bold text-accent">{b}</span>)}
+          </div>
+          <div className="mt-3 rounded-[14px] bg-soft p-4 text-[15px] leading-relaxed">
+            <Marked text={XMAS_POST[s.profile.tone]} />
+          </div>
+          <p className="mt-2 text-[12px] text-sub">색칠한 곳이 손님을 &ldquo;지금 예약&rdquo;하게 만드는 <Term t="오퍼" />예요. 마감일과 픽업일은 예시예요. 사장님 확인 후 바뀌어요.</p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => setToneOpen(true)} className={BTN.outline}>조금 고치기</button>
+            <CopyButton text={post} variant="dark" onCopied={() => patch.mission({ copied: true, accepted: true })} />
+          </div>
+          <p className="mt-2 text-[13px] text-sub">말투: {tone.label} · 예약 링크는 복사할 때 함께 붙어요</p>
+        </Panel>
+      )}
+
+      {tab === 'pop' && (
+        <Panel className="coach-fade">
+          {mounted && <PopPoster url={channelUrl('pop', s.room)} print />}
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => window.print()} className={BTN.dark}>인쇄하기</button>
+            <button type="button" onClick={() => patch.mission({ pop: true, accepted: true })} className={`${BTN.outline} ${m.pop ? 'text-good' : ''}`}>{m.pop ? '✓ 붙였어요' : '붙였어요'}</button>
+          </div>
+          <p className="mt-5 text-[15px] font-bold">프린터가 없으세요?</p>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <button type="button" aria-expanded={storePrint} onClick={() => setStorePrint(!storePrint)} className={`${BTN.outline} ${storePrint ? 'border-accent text-accent' : ''}`}>편의점 출력</button>
+            <button type="button" onClick={() => setCounter(true)} className={BTN.outline}>계산대 화면 모드</button>
+          </div>
+          {storePrint && (
+            <p className="coach-rise mt-2 rounded-[14px] bg-soft px-4 py-3 text-[14px] leading-relaxed text-body">편의점 무인 출력기에서 &lsquo;파일 출력&rsquo;을 고르고, 문자로 받은 번호를 입력하면 A4로 나와요. POP는 [인쇄하기] → PDF로 저장해 보내면 돼요.</p>
+          )}
+        </Panel>
+      )}
+
+      {tab === 'race' && <QrRace />}
+
+      {/* 순서대로 하기 */}
       <Panel className="coach-rise">
-        <div className="mb-3 flex items-center justify-between">
-          <p className="text-[15px] font-bold">코치가 만든 완성품</p>
-          <span className="text-[12px] text-sub">베스트 1안 하나만</span>
+        <div className="flex items-center justify-between">
+          <p className="text-[17px] font-bold">순서대로 하기</p>
+          <span className="text-[15px] font-bold text-accent tabular-nums">{doneN}/4</span>
         </div>
-        <Segmented items={[{ id: 'post', label: '소식 문구' }, { id: 'pop', label: '매장 POP' }, { id: 'qr', label: '채널별 QR' }]} value={tab} onChange={setTab} />
-
-        {tab === 'post' && (
-          <div className="coach-fade mt-4">
-            <div className="flex flex-wrap gap-1.5">
-              {POST_BADGES.map((b, i) => <span key={b} className={`rounded-full px-2.5 py-1 text-[12px] font-bold ${BADGE_TONE[i]}`}>{b}</span>)}
-            </div>
-            <p className="mt-1.5 text-[12px] text-sub">색칠한 부분이 손님을 &ldquo;지금 예약&rdquo;하게 만드는 <Term t="오퍼" />예요</p>
-            <div className="mt-3 rounded-[14px] bg-soft p-4 text-[15px] leading-relaxed whitespace-pre-line">
-              <Marked text={XMAS_POST[s.profile.tone]} />
-              <p className="mt-3 truncate text-[12px] text-sub">예약 ▶ 네이버 소식용 예약 링크 (자동으로 붙어요)</p>
-            </div>
-            <div className="mt-3 flex gap-2">
-              <div className="flex-1"><CopyButton text={post} onCopied={() => patch.mission({ copied: true, accepted: true })} /></div>
-              <button type="button" onClick={() => setToneOpen(true)} className="min-h-12 shrink-0 rounded-button border border-line bg-bg px-4 text-[14px] font-semibold">조금 고치기</button>
-            </div>
-          </div>
-        )}
-
-        {tab === 'pop' && (
-          <div className="coach-fade mt-4">
-            {mounted && <PopPoster url={channelUrl('pop', s.room)} />}
-            <div className="mt-4 flex gap-2">
-              <button type="button" onClick={() => window.print()} className="min-h-12 flex-1 rounded-button bg-ink font-semibold text-bg">인쇄하기</button>
-              <button type="button" onClick={() => setNoPrinter(true)} className="min-h-12 flex-1 rounded-button border border-line bg-bg font-semibold">프린터가 없어요</button>
-            </div>
-          </div>
-        )}
-
-        {tab === 'qr' && mounted && (
-          <div className="coach-fade mt-4 flex flex-col gap-2">
-            <p className="text-[13px] text-sub">채널마다 QR이 달라서, 어디서 온 손님인지 저절로 나뉘어 세어져요.</p>
-            {(Object.keys(CHANNELS) as Channel[]).map((ch) => (
-              <div key={ch} className="flex items-center gap-3 rounded-[14px] border border-line p-3">
-                <QrImage value={channelUrl(ch, s.room)} size={64} label={`${CHANNELS[ch].label} QR`} />
-                <div className="min-w-0 flex-1">
-                  <p className="font-bold">{CHANNELS[ch].label}</p>
-                  <p className="text-[12px] text-sub">{CHANNELS[ch].where}</p>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <button type="button" onClick={() => copyText(channelUrl(ch, s.room))} className="rounded-full bg-soft px-3 py-1.5 text-[12px] font-semibold">링크 복사</button>
-                  <Link href={`/c/${ch}?r=${s.room}`} className="rounded-full bg-soft px-3 py-1.5 text-center text-[12px] font-semibold">손님 화면</Link>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </Panel>
-
-      {/* 순서 */}
-      <Panel className="coach-rise">
-        <p className="text-[15px] font-bold">순서대로 하면 끝나요</p>
-        <ol className="mt-3 flex flex-col">
-          <StepRow n={1} done={m.copied} title="문구 복사" desc="위 [문구 복사]를 누르면 체크돼요" />
-          <StepRow n={2} done={m.posted} title="스마트플레이스에 소식 올리기" desc={m.posted ? (s.course.togetherDone ? '레디셋 코스로 같이 올렸어요' : '올렸어요') : '처음이라면 같이 해요'} stuck="post">
+        <ol className="mt-3 flex flex-col gap-2">
+          <CheckRow done={m.copied} title="문구 복사" stuck="copy" onOpen={() => go('post')} />
+          <CheckRow done={m.posted} title="스마트플레이스에 소식 올리기" stuck="post">
             {!m.posted && (
-              <div className="mt-2.5 flex flex-col gap-2">
-                <Link href="/course/p5" onClick={() => patch.mission({ accepted: true })} className="flex min-h-12 items-center justify-between rounded-[14px] bg-accent px-4 font-bold text-bg">
-                  처음이에요 · 레디셋 코스로 같이 하기<span>→</span>
+              <div className="mt-3 flex flex-col gap-2">
+                <Link href="/course/p5" onClick={() => patch.mission({ accepted: true })} className="flex min-h-14 items-center justify-between rounded-[14px] bg-accent px-4 text-bg">
+                  <span className="flex flex-col leading-tight"><span className="text-[12px] opacity-85">처음이에요</span><span className="text-[16px] font-bold">레디셋 코스로 같이 하기</span></span><span aria-hidden className="text-lg">→</span>
                 </Link>
-                <button type="button" onClick={() => patch.mission({ posted: true, accepted: true })} className="min-h-11 rounded-[14px] border border-line text-[14px] font-semibold">이미 해 봤어요 · 올렸어요</button>
+                <button type="button" onClick={() => patch.mission({ posted: true, accepted: true })} className="min-h-11 rounded-[14px] border-[1.5px] border-off bg-bg text-[14px] font-bold">이미 올렸어요</button>
               </div>
             )}
-          </StepRow>
-          <StepRow n={3} done={m.pop} title="POP 출력해 계산대에 붙이기" desc={m.pop ? '붙였어요' : '프린터가 없으면 계산대 화면 모드'} stuck="pop" last>
-            {!m.pop && (
-              <div className="mt-2.5 flex gap-2">
-                <button type="button" onClick={() => setTab('pop')} className="min-h-11 flex-1 rounded-[14px] border border-line text-[14px] font-semibold">POP 보기</button>
-                <button type="button" onClick={() => patch.mission({ pop: true, accepted: true })} className="min-h-11 flex-1 rounded-[14px] bg-ink text-[14px] font-semibold text-bg">붙였어요</button>
-              </div>
-            )}
-          </StepRow>
+          </CheckRow>
+          <CheckRow done={m.pop} title="POP 출력해 계산대에 붙이기" stuck="pop" onOpen={() => go('pop')} />
+          <CheckRow done={!!m.predict} title="어느 QR이 이길지 찍기" sub={m.predict ? `내 예측: ${CHANNELS[m.predict].label}` : 'QR 레이스 탭에서 골라요'} onOpen={() => go('race')} />
         </ol>
         {!m.done ? (
-          <button type="button" disabled={!ready3} onClick={complete}
-            className="mt-4 min-h-14 w-full rounded-button bg-achieve text-[17px] font-bold text-bg transition active:scale-[.98] disabled:bg-off">
-            {ready3 ? '실행 완료!' : `${3 - [m.copied, m.posted, m.pop].filter(Boolean).length}단계 남았어요`}
+          <button type="button" disabled={doneN < 4} onClick={complete} className={`${BTN.primary} mt-4 w-full`}>
+            {doneN < 4 ? `${4 - doneN}단계 남았어요` : '고! 실행 완료'}
           </button>
         ) : (
-          <button type="button" onClick={() => setFinish(true)} className="mt-4 min-h-13 w-full rounded-button bg-good-soft font-bold text-good">✓ 실행 완료 · 손님 반응 확인 중</button>
+          <button type="button" onClick={() => go('race')} className="mt-4 min-h-13 w-full rounded-button bg-good-soft font-bold text-good">✓ 출발했어요 · QR 레이스 보기</button>
         )}
       </Panel>
+
+      {/* 왜 이 미션? */}
+      <Sheet open={whyOpen} onClose={() => setWhyOpen(false)} title="왜 이 미션인가요?">
+        <ol className="flex flex-col gap-2">
+          {XMAS.why.map((w, i) => (
+            <li key={w.title} className="flex gap-3 rounded-[14px] bg-soft p-4">
+              <span className="font-display text-[22px] leading-none text-accent">{i + 1}</span>
+              <div><p className="font-bold">{w.title}</p><p className="mt-0.5 text-[14px] text-body">{w.body}</p></div>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-3 rounded-[14px] bg-highlight-soft px-4 py-3 text-[14px]"><b>원리 · <Term t={XMAS.principle.term} /></b> {XMAS.principle.body}</p>
+      </Sheet>
 
       {/* 말투 */}
       <Sheet open={toneOpen} onClose={() => setToneOpen(false)} title="말투만 조금 고치기">
         <div className="flex flex-col gap-2">
           {TONES.map((t) => (
             <button key={t.id} type="button" onClick={() => { patch.profile({ tone: t.id }); setToneOpen(false); }} aria-pressed={s.profile.tone === t.id}
-              className={`rounded-[14px] border p-3.5 text-left ${s.profile.tone === t.id ? 'border-accent bg-accent-soft' : 'border-line'}`}>
+              className={`rounded-[14px] border-[1.5px] p-3.5 text-left ${s.profile.tone === t.id ? 'border-accent bg-accent-soft' : 'border-line'}`}>
               <p className="font-bold">{t.label}</p>
               <p className="mt-0.5 text-[13px] text-sub">{t.sample}</p>
             </button>
           ))}
         </div>
         <p className="mt-3 text-[12px] text-sub">한정 수량·마감 날짜·예약 링크는 말투가 바뀌어도 그대로 남아요.</p>
-      </Sheet>
-
-      {/* 프린터 없음 */}
-      <Sheet open={noPrinter} onClose={() => setNoPrinter(false)} title="프린터가 없어도 괜찮아요">
-        <ol className="flex flex-col gap-2 text-[15px]">
-          <li className="rounded-[14px] bg-soft p-4"><b>편의점 무인 출력</b><br /><span className="text-[14px] text-body">POP 화면을 이미지로 저장 → 편의점 무인 출력기에서 휴대폰 파일 출력 (A4 컬러)</span></li>
-          <li className="rounded-[14px] bg-soft p-4"><b>계산대 화면 모드</b><br /><span className="text-[14px] text-body">태블릿이나 안 쓰는 폰에 POP를 크게 띄워 계산대에 세워 둬요</span></li>
-        </ol>
-        <button type="button" onClick={() => { setNoPrinter(false); setCounter(true); }} className="mt-4 min-h-13 w-full rounded-button bg-ink font-bold text-bg">계산대 화면 모드 켜기</button>
       </Sheet>
 
       {counter && mounted && (
@@ -210,31 +197,176 @@ export function MissionRun({ id }: { id: string }) {
         </div>
       )}
 
-      {finish && <Finish onClose={() => setFinish(false)} />}
+      {finish && <Finish onClose={() => setFinish(false)} onRace={() => { setFinish(false); go('race'); }} />}
     </main>
   );
 }
 
-function StepRow({ n, done, title, desc, children, stuck, last }: { n: number; done: boolean; title: string; desc: string; children?: ReactNode; stuck?: 'post' | 'pop'; last?: boolean }) {
+function CheckRow({ done, title, sub, stuck, onOpen, children }: { done: boolean; title: string; sub?: string; stuck?: 'post' | 'pop' | 'copy'; onOpen?: () => void; children?: ReactNode }) {
   return (
-    <li className="relative flex gap-3 pb-4">
-      {!last && <span aria-hidden className={`absolute top-8 bottom-0 left-[13px] w-0.5 ${done ? 'bg-accent' : 'bg-line'}`} />}
-      <span className={`relative z-10 flex size-7 shrink-0 items-center justify-center rounded-full text-[13px] font-bold ${done ? 'coach-pop bg-accent text-bg' : 'border-2 border-line bg-bg text-sub'}`}>{done ? '✓' : n}</span>
-      <div className="min-w-0 flex-1">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <p className={`text-[15px] font-bold ${done ? 'text-sub line-through decoration-1' : ''}`}>{title}</p>
-            <p className="text-[13px] text-sub">{desc}</p>
-          </div>
-          {stuck && !done && <StuckButton step={stuck} className="shrink-0" />}
-        </div>
-        {children}
+    <li className="rounded-[16px] bg-soft p-3.5">
+      <div className="flex items-center gap-3">
+        <span className={`flex size-8 shrink-0 items-center justify-center rounded-full ${done ? 'coach-pop bg-accent text-bg' : 'border-2 border-off bg-bg'}`} aria-label={done ? '했어요' : '아직'}>
+          {done && <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden><path d="m3.5 8.5 3 3 6-7" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+        </span>
+        <button type="button" onClick={onOpen} disabled={!onOpen} className="min-w-0 flex-1 text-left">
+          <p className={`text-[15px] ${done ? 'text-sub' : 'font-semibold text-ink'}`}>{title}</p>
+          {sub && <p className="text-[12px] text-sub">{sub}</p>}
+        </button>
+        {stuck && !done && <StuckButton step={stuck} small />}
       </div>
+      {children}
     </li>
   );
 }
 
-function Finish({ onClose }: { onClose: () => void }) {
+// ───────── QR 레이스 ─────────
+
+/**
+ * 채널마다 다른 QR 3개가 달리는 경주. 먼저 우승선(JUDGE.good건)에 닿는 채널이 이긴다.
+ * 출발 전에 사장님이 우승 채널을 찍어 두고, 결과 탭에서 예측과 실제를 맞춰 본다 ("이번 주에 배운 것 한 줄").
+ */
+function QrRace() {
+  const s = useCoach();
+  const mounted = useMounted();
+  const [qrOpen, setQrOpen] = useState<Channel | null>(null);
+  const by = qrByChannel(s.qr);
+  const total = s.qr.length;
+  const left = remaining(s);
+  const goal = Math.max(JUDGE.good, ...Object.values(by));
+  const top = Math.max(...Object.values(by));
+  const leaders = top > 0 ? CH_ORDER.filter((c) => by[c] === top) : [];
+  const locked = s.qr.some((e) => !e.example) || s.weekOffset > 0;
+  const list = [...s.qr].sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0));
+
+  return (
+    <div id="race" className="coach-fade flex scroll-mt-2 flex-col gap-3">
+      <Panel>
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <p className="text-[12px] font-bold text-accent">QR 레이스 · {XMAS.deadlineLabel}</p>
+            <Display as="h2" className="mt-1 text-[24px]">어느 QR이 손님을<br />가장 많이 데려올까요?</Display>
+          </div>
+          {s.mission.accepted && s.weekOffset === 0 && (
+            <span className="mt-1 flex shrink-0 items-center gap-1.5 rounded-full bg-good-soft px-2.5 py-1 text-[12px] font-bold text-good">
+              <span className="relative flex size-2"><span className="coach-ping absolute inset-0 rounded-full bg-good" /><span className="relative size-2 rounded-full bg-good" /></span>
+              실시간
+            </span>
+          )}
+        </div>
+        <p className="mt-2 text-[14px] text-body">채널마다 QR이 달라서 어디서 온 손님인지 저절로 나뉘어요. 먼저 {JUDGE.good}건에 닿는 채널이 우승이에요.</p>
+
+        <div className="mt-4 flex flex-col gap-3" role="list" aria-label="채널별 예약 경주">
+          {CH_ORDER.map((ch) => {
+            const n = by[ch];
+            const ratio = Math.min(1, n / goal);
+            return (
+              <div key={ch} role="listitem" aria-label={`${CHANNELS[ch].label} ${n}건`}>
+                <div className="mb-1 flex items-center justify-between text-[13px]">
+                  <span className="flex items-center gap-1.5 font-bold">
+                    <span className={`size-2.5 rounded-full ${CH_BG[ch]}`} />{CHANNELS[ch].label}
+                    {s.mission.predict === ch && <span className="rounded-full bg-highlight px-1.5 py-0.5 text-[10px] font-bold text-ink">내 예측</span>}
+                    {leaders.includes(ch) && <span className="rounded-full bg-ink px-1.5 py-0.5 text-[10px] font-bold text-bg">선두</span>}
+                  </span>
+                  <span className={`font-display text-[18px] tabular-nums ${CH_TEXT[ch]}`}>{n}<span className="ml-0.5 font-sans text-[12px] text-sub">건</span></span>
+                </div>
+                <div className="relative h-9 overflow-hidden rounded-full bg-soft">
+                  <div aria-hidden className="absolute inset-y-0 right-0 w-2.5 bg-[repeating-linear-gradient(0deg,var(--color-ink)_0_4.5px,var(--color-bg)_4.5px_9px)] opacity-80" />
+                  <div aria-hidden className={`absolute inset-y-0 left-0 rounded-full opacity-20 transition-[width] duration-700 ${CH_BG[ch]}`} style={{ width: `calc((100% - 10px) * ${ratio} + ${ratio > 0 ? 24 : 0}px)` }} />
+                  <span key={n} className={`coach-pop absolute top-1/2 -mt-3.5 flex size-7 items-center justify-center rounded-full text-[11px] font-bold text-bg shadow-[0_2px_6px_rgb(0_0_0/0.2)] transition-[left] duration-700 ${CH_BG[ch]}`}
+                    style={{ left: `calc((100% - 46px) * ${ratio} + 4px)` }}>
+                    {n}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+          <div className="flex justify-between text-[11px] text-sub"><span>출발</span><span>우승선 {goal}건</span></div>
+        </div>
+
+        <div className="mt-3 flex items-center justify-between rounded-[14px] bg-highlight-soft px-4 py-3">
+          <span className="text-[14px] font-semibold">케이크 {XMAS.limit}개 중</span>
+          <span className="text-[14px]"><b className="font-display text-[20px] tabular-nums">{total}</b>건 예약 · <b>{left}</b>개 남음</span>
+        </div>
+      </Panel>
+
+      <Panel>
+        <p className="text-[15px] font-bold">{s.mission.predict ? '사장님 예측' : '출발 전에 찍어 보세요'}</p>
+        <p className="mt-0.5 text-[13px] text-sub">{locked ? '예약이 들어오기 시작해서 예측을 잠갔어요. 결과 탭에서 맞혔는지 알려 드려요.' : '어느 채널이 우승할까요? 감으로 골라도 돼요. 결과 탭에서 맞혀 봐요.'}</p>
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          {CH_ORDER.map((ch) => {
+            const on = s.mission.predict === ch;
+            return (
+              <button key={ch} type="button" disabled={locked && !on} aria-pressed={on} onClick={() => patch.mission({ predict: ch, accepted: true })}
+                className={`flex min-h-[76px] flex-col items-center justify-center rounded-[14px] border-[1.5px] px-1 text-center transition active:scale-[.97] disabled:opacity-40 ${on ? 'border-accent bg-accent-soft' : 'border-off bg-bg'}`}>
+                <span className={`size-3 rounded-full ${CH_BG[ch]}`} />
+                <span className={`mt-1 text-[14px] font-bold ${on ? 'text-accent' : ''}`}>{CHANNELS[ch].label}</span>
+                <span className="text-[11px] leading-tight text-sub">{CH_HINT[ch]}</span>
+              </button>
+            );
+          })}
+        </div>
+      </Panel>
+
+      <Panel>
+        <p className="text-[15px] font-bold">채널별 QR</p>
+        <p className="mt-0.5 text-[13px] text-sub">손님 폰으로 찍으면 위 경주에 바로 더해져요.</p>
+        <ul className="mt-3 flex flex-col gap-2">
+          {CH_ORDER.map((ch) => (
+            <li key={ch} className="rounded-[14px] border-[1.5px] border-line p-3">
+              <div className="flex items-center gap-3">
+                <span className={`size-3 shrink-0 rounded-full ${CH_BG[ch]}`} />
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold">{CHANNELS[ch].label}</p>
+                  <p className="text-[12px] text-sub">{CHANNELS[ch].where}</p>
+                </div>
+                <button type="button" aria-expanded={qrOpen === ch} onClick={() => setQrOpen(qrOpen === ch ? null : ch)} className={BTN.pill}>{qrOpen === ch ? '접기' : 'QR 보기'}</button>
+              </div>
+              {qrOpen === ch && mounted && (
+                <div className="coach-rise mt-3 flex items-center gap-3">
+                  <QrImage value={channelUrl(ch, s.room)} size={104} label={`${CHANNELS[ch].label} QR`} />
+                  <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                    <button type="button" onClick={() => copyText(channelUrl(ch, s.room))} className="min-h-10 rounded-full bg-soft text-[13px] font-bold">링크 복사</button>
+                    <Link href={`/c/${ch}?r=${s.room}`} className="flex min-h-10 items-center justify-center rounded-full bg-soft text-[13px] font-bold">이 폰에서 손님 화면</Link>
+                  </div>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      </Panel>
+
+      <Panel>
+        <div className="flex items-center justify-between">
+          <p className="text-[15px] font-bold">예약 명단</p>
+          <span className="text-[12px] text-sub">{XMAS.pickupLabel} 픽업</span>
+        </div>
+        {list.length === 0 ? (
+          <div className="mt-3 rounded-[14px] border-[1.5px] border-dashed border-off px-4 py-6 text-center">
+            <p className="text-[14px] font-semibold">아직 예약이 없어요</p>
+            <p className="mt-1 text-[13px] text-sub">손님 폰으로 위 QR을 찍어 보세요. 첫 예약이 오면 이름과 픽업 시간이 여기 떠요.</p>
+          </div>
+        ) : (
+          <ul className="mt-2 flex flex-col divide-y divide-line">
+            {list.map((e) => (
+              <li key={e.id} className="flex items-center gap-3 py-2.5">
+                <span className="text-[12px] font-bold text-sub tabular-nums">{ticket(e.seq)}</span>
+                <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{e.name || '이름 없음'}{e.example && <span className="ml-1 text-[11px] font-medium text-sub">예시</span>}</span>
+                <span className="shrink-0 text-[13px] text-body">{e.qty}개 · {e.pickup}</span>
+                <span className={`size-2.5 shrink-0 rounded-full ${CH_BG[e.channel]}`} aria-label={CHANNELS[e.channel].label} />
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="mt-2 text-[12px] text-sub">전화번호는 받지 않아요. 손님이 예약 번호를 보여 주면 픽업 시간만 확인해요.</p>
+      </Panel>
+    </div>
+  );
+}
+
+// ───────── 실행 완료 ─────────
+
+function Finish({ onClose, onRace }: { onClose: () => void; onRace: () => void }) {
   const s = useCoach();
   const [sent, setSent] = useState(false);
   const share = async () => {
@@ -249,27 +381,23 @@ function Finish({ onClose }: { onClose: () => void }) {
   };
   return (
     <div className="coach-fade fixed inset-0 z-[60] flex items-end justify-center bg-overlay">
-      <div role="dialog" aria-modal="true" aria-label="실행 완료" className="coach-sheet w-full max-w-app rounded-t-[28px] bg-bg px-5 pt-8 pb-[calc(env(safe-area-inset-bottom)+24px)] text-center">
-        <div className="coach-pop mx-auto flex size-20 items-center justify-center rounded-full bg-achieve text-[34px] font-black text-bg shadow-[0_10px_30px_rgb(255_107_26/0.45)]">고!</div>
-        <h2 className="mt-4 text-[24px] font-bold">사장님이 직접 출발했어요</h2>
-        <p className="mt-2 text-[15px] text-body">이제 손님이 QR을 찍으면 홈과 결과 탭에 바로 세어져요.</p>
+      <div role="dialog" aria-modal="true" aria-label="실행 완료" className="coach-sheet max-h-[92dvh] w-full max-w-app overflow-y-auto rounded-t-[28px] bg-bg px-5 pt-8 pb-[calc(env(safe-area-inset-bottom)+24px)] text-center">
+        <div className="coach-pop mx-auto flex size-20 -rotate-6 items-center justify-center rounded-full bg-highlight font-display text-[30px] text-ink">고!</div>
+        <Display as="h2" className="mt-4 text-[26px]">사장님이 직접 출발했어요</Display>
+        <p className="mt-2 text-[15px] text-body">
+          {s.mission.predict ? <>예측은 <b>{CHANNELS[s.mission.predict].label}</b>. </> : null}
+          이제 손님이 QR을 찍으면 레이스와 결과 탭에 바로 세어져요.
+        </p>
 
         <div className="mt-5 rounded-[16px] bg-soft p-4 text-left">
-          <p className="text-[13px] font-bold">💬 직원에게 카톡 3줄</p>
+          <p className="text-[13px] font-bold">직원에게 카톡 3줄</p>
           <p className="mt-1.5 text-[13px] leading-relaxed whitespace-pre-line text-body">{STAFF_MESSAGE.split('\n').slice(1).join('\n')}</p>
           <button type="button" onClick={share} className="mt-3 min-h-11 w-full rounded-button bg-kakao font-semibold text-ink">{sent ? '✓ 보냈어요' : '직원에게 카톡 보내기'}</button>
         </div>
 
-        {s.course.soloAssigned && (
-          <div className="mt-3 rounded-[16px] border border-line p-4 text-left">
-            <p className="text-[13px] font-bold text-accent">레디셋 코스 · 혼자 해 보기 과제</p>
-            <p className="mt-1 text-[14px]">다음 주에 소식 1개를 초안 없이 혼자 올려 보세요</p>
-          </div>
-        )}
-
-        <div className="mt-5 flex gap-2">
-          <button type="button" onClick={onClose} className="min-h-13 flex-1 rounded-button border border-line font-semibold">닫기</button>
-          <Link href="/" className="flex min-h-13 flex-[2] items-center justify-center rounded-button bg-accent font-bold text-bg">손님 반응 보러 가기</Link>
+        <div className="mt-5 grid grid-cols-2 gap-2">
+          <button type="button" onClick={onClose} className={BTN.outline}>닫기</button>
+          <button type="button" onClick={onRace} className={BTN.primary}>QR 레이스 보기</button>
         </div>
       </div>
     </div>

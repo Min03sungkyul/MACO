@@ -22,12 +22,32 @@ const PANEL: Record<PanelTone, string> = {
 };
 
 export function Panel({ children, tone = 'plain', className = '', as: Tag = 'section' }: { children: ReactNode; tone?: PanelTone; className?: string; as?: 'section' | 'div' | 'li' | 'article' }) {
-  return <Tag className={`rounded-card p-5 shadow-[0_1px_3px_rgb(0_0_0/0.05)] ${PANEL[tone]} ${className}`}>{children}</Tag>;
+  return <Tag className={`rounded-card p-5 ${PANEL[tone]} ${className}`}>{children}</Tag>;
+}
+
+/** 버튼 모양 (Figma Button: 파랑 = 주 행동, 흰 테두리 = 보조, 검정 = 그다음 행동, 점선 = 복사·초안) */
+export const BTN = {
+  primary: 'inline-flex min-h-14 items-center justify-center rounded-button bg-accent px-5 text-[17px] font-bold text-bg transition active:scale-[.98] disabled:bg-off',
+  outline: 'inline-flex min-h-14 items-center justify-center rounded-button border-[1.5px] border-off bg-bg px-5 text-[16px] font-bold text-ink transition active:scale-[.98]',
+  dark: 'inline-flex min-h-14 items-center justify-center rounded-button bg-ink px-5 text-[17px] font-bold text-bg transition active:scale-[.98] disabled:bg-off',
+  dashed: 'inline-flex min-h-13 items-center justify-center rounded-button border-2 border-dashed border-accent bg-accent-soft px-5 text-[15px] font-bold text-accent transition active:scale-[.98]',
+  pill: 'inline-flex min-h-9 items-center justify-center rounded-full border-[1.5px] border-off bg-bg px-3 text-[13px] font-bold text-ink',
+};
+
+/** 화면 큰 제목 (Figma 제목 글꼴) */
+export function Display({ children, className = '', as: Tag = 'h1' }: { children: ReactNode; className?: string; as?: 'h1' | 'h2' | 'p' }) {
+  return <Tag className={`font-display leading-[1.25] text-ink ${className}`}>{children}</Tag>;
+}
+
+/** 기본기 도장 ("혼자" · "같이") */
+export function Stamp({ label = '혼자', size = 52, tone = 'accent' }: { label?: string; size?: number; tone?: 'accent' | 'soft' | 'line' }) {
+  const c = { accent: 'bg-accent text-bg', soft: 'bg-accent-soft text-accent', line: 'border-2 border-dashed border-off text-sub' }[tone];
+  return <span className={`inline-flex shrink-0 -rotate-6 items-center justify-center rounded-full font-display ${c}`} style={{ width: size, height: size, fontSize: size * 0.28 }}>{label}</span>;
 }
 
 /** 아직 재지 않은 숫자 표시 (기획서: 화면과 영상 모두 "예시"로 표시) */
 export function Ex({ label = '예시' }: { label?: string }) {
-  return <span className="ml-1 inline-flex shrink-0 items-center rounded-[6px] border border-line bg-bg px-1.5 align-middle text-[10px] leading-[16px] font-semibold text-sub">{label}</span>;
+  return <span className="ml-1 inline-flex shrink-0 items-center rounded-[6px] px-1 align-middle text-[11px] leading-[16px] font-medium text-sub">{label}</span>;
 }
 
 export function Eyebrow({ children, tone = 'sub' }: { children: ReactNode; tone?: 'sub' | 'accent' | 'achieve' | 'onDark' }) {
@@ -54,17 +74,17 @@ export function Chip({ on, children, onClick }: { on?: boolean; children: ReactN
 }
 
 export function SignalDot({ signal, size = 12 }: { signal: Signal; size?: number }) {
-  const c = { good: 'bg-good', mid: 'bg-caution', bad: 'bg-bad' }[signal];
+  const c = { good: 'bg-good', mid: 'bg-highlight', bad: 'bg-bad' }[signal];
   return <span aria-hidden className={`inline-block shrink-0 rounded-full ${c}`} style={{ width: size, height: size }} />;
 }
-export const SIGNAL_TEXT: Record<Signal, string> = { good: '좋아요', mid: '보통', bad: '비어 있어요' };
+export const SIGNAL_TEXT: Record<Signal, string> = { good: '좋아요', mid: '살펴봐요', bad: '비었어요' };
 
 export function Segmented<T extends string>({ items, value, onChange }: { items: { id: T; label: string }[]; value: T; onChange: (v: T) => void }) {
   return (
-    <div role="tablist" className="flex rounded-[12px] bg-soft p-1">
+    <div role="tablist" className="flex rounded-[16px] bg-off/60 p-1">
       {items.map((it) => (
         <button key={it.id} type="button" role="tab" aria-selected={value === it.id} onClick={() => onChange(it.id)}
-          className={`min-h-10 flex-1 rounded-[9px] px-2 text-[13px] transition ${value === it.id ? 'bg-bg font-bold text-ink shadow-[0_1px_2px_rgb(0_0_0/0.08)]' : 'text-sub'}`}>
+          className={`min-h-11 flex-1 rounded-[13px] px-2 text-[14px] transition ${value === it.id ? 'bg-bg font-bold text-ink shadow-[0_1px_2px_rgb(0_0_0/0.08)]' : 'text-body'}`}>
           {it.label}
         </button>
       ))}
@@ -116,15 +136,15 @@ export function Term({ t, children }: { t: string; children?: ReactNode }) {
 
 // ───────── 막혔어요 ─────────
 
-export function StuckButton({ step, className = '' }: { step: keyof typeof STUCK; className?: string }) {
+export function StuckButton({ step, className = '', small = false }: { step: keyof typeof STUCK; className?: string; small?: boolean }) {
   const [open, setOpen] = useState(false);
   const [pick, setPick] = useState<number | null>(null);
   const list = STUCK[step] ?? [];
   return (
     <>
       <button type="button" onClick={() => { setPick(null); setOpen(true); }}
-        className={`inline-flex min-h-9 items-center gap-1 rounded-full bg-soft px-3 text-[13px] font-semibold text-body ${className}`}>
-        <span aria-hidden>🙋</span> 막혔어요
+        className={`inline-flex shrink-0 items-center gap-1 font-bold ${small ? 'min-h-9 rounded-full border-[1.5px] border-off bg-bg px-3 text-[13px] text-ink' : 'min-h-10 rounded-full border-[1.5px] border-off bg-bg px-3.5 text-[13px] text-ink'} ${className}`}>
+        막혔어요
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title="어디서 막히셨어요?">
         <ul className="flex flex-col gap-2">
@@ -165,12 +185,12 @@ export async function copyText(text: string) {
   }
 }
 
-export function CopyButton({ text, onCopied, label = '문구 복사', variant = 'accent' }: { text: string; onCopied?: () => void; label?: string; variant?: 'accent' | 'secondary' }) {
+export function CopyButton({ text, onCopied, label = '문구 복사', variant = 'accent' }: { text: string; onCopied?: () => void; label?: string; variant?: 'accent' | 'secondary' | 'dashed' | 'dark' }) {
   const [done, setDone] = useState(false);
-  const cls = variant === 'accent' ? 'bg-accent text-bg' : 'border border-line bg-bg text-ink';
+  const cls = { accent: BTN.primary, secondary: BTN.outline, dashed: BTN.dashed, dark: BTN.dark }[variant];
   return (
     <button type="button" onClick={async () => { if (await copyText(text)) { setDone(true); onCopied?.(); setTimeout(() => setDone(false), 1800); } }}
-      className={`inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-button px-5 text-base font-semibold transition active:scale-[.98] ${cls}`}>
+      className={`${cls} w-full gap-2`}>
       {done ? '✓ 복사했어요' : label}
     </button>
   );
@@ -181,7 +201,7 @@ export function CopyButton({ text, onCopied, label = '문구 복사', variant = 
 export function Bars({ data, unit, low, high, height = 120 }: { data: { d: string; v: number; sub?: string }[]; unit: string; low?: string; high?: string; height?: number }) {
   const max = Math.max(...data.map((x) => x.v));
   return (
-    <div className="flex items-end gap-2" style={{ height: height + 40 }} role="img" aria-label={data.map((x) => `${x.d} ${x.v}${unit}`).join(', ')}>
+    <div className="flex items-end gap-2" style={{ height: height + (data.some((x) => x.sub) ? 56 : 40) }} role="img" aria-label={data.map((x) => `${x.d} ${x.v}${unit}`).join(', ')}>
       {data.map((x, i) => {
         const tone = x.d === low ? 'bg-bad' : x.d === high ? 'bg-accent' : 'bg-off';
         return (
@@ -225,7 +245,9 @@ export function StepDots({ total, at }: { total: number; at: number }) {
 }
 
 export function Won({ v }: { v: number }) {
-  return <>{v >= 10_000 ? `${Math.round(v / 10_000).toLocaleString()}만 원` : `${v.toLocaleString()}원`}</>;
+  if (v < 10_000) return <>{v.toLocaleString()}원</>;
+  const man = Math.round(v / 1_000) / 10;
+  return <>{man.toLocaleString(undefined, { maximumFractionDigits: 1 })}만 원</>;
 }
 
 // ───────── 주소의 #값 (탭 바로 열기) ─────────
@@ -237,3 +259,8 @@ const subHash = (cb: () => void) => {
 export function useHash() {
   return useSyncExternalStore(subHash, () => window.location.hash.slice(1), () => '');
 }
+
+// ───────── 채널 색 (QR 레이스·결과 막대에서 같은 색) ─────────
+
+export const CH_BG: Record<'pop' | 'naver' | 'insta', string> = { pop: 'bg-accent', naver: 'bg-good', insta: 'bg-accent-2' };
+export const CH_TEXT: Record<'pop' | 'naver' | 'insta', string> = { pop: 'text-accent', naver: 'text-good', insta: 'text-accent-2' };

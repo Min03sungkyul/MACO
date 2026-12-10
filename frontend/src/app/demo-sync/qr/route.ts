@@ -30,7 +30,7 @@ export async function POST(req: Request) {
     const r = await addEvent(body.room, device, ev);
     if (r === 'dup') return fail(409, 'DUPLICATE', '이 기기에서는 이미 예약했어요');
     if (r === 'full') return fail(429, 'FULL', '시연 예약이 너무 많아요');
-    return Response.json({ data: ev }, { headers: noStore });
+    return Response.json({ data: r }, { headers: noStore });
   } catch (e) {
     return fail(400, 'BAD_REQUEST', String((e as Error).message));
   }
