@@ -1,0 +1,33 @@
+/* 코치 앱 움직임 (담당: 주승준 공통화 예정). 동작 줄이기 설정이면 끈다 */
+@keyframes coach-sheet-up { from { transform: translateY(24px); opacity: 0 } to { transform: none; opacity: 1 } }
+@keyframes coach-fade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes coach-rise { from { transform: translateY(10px); opacity: 0 } to { transform: none; opacity: 1 } }
+@keyframes coach-pop { 0% { transform: scale(.6); opacity: 0 } 60% { transform: scale(1.08); opacity: 1 } 100% { transform: scale(1) } }
+@keyframes coach-ping { 0% { transform: scale(1); opacity: .7 } 100% { transform: scale(2.4); opacity: 0 } }
+@keyframes coach-bar { from { transform: scaleY(0) } to { transform: scaleY(1) } }
+@keyframes coach-toast { 0% { transform: translateY(-120%) } 12%, 88% { transform: none } 100% { transform: translateY(-120%) } }
+@keyframes coach-shine { from { background-position: -200% 0 } to { background-position: 200% 0 } }
+
+.coach-sheet { animation: coach-sheet-up .28s cubic-bezier(.2, .8, .2, 1) both }
+.coach-fade { animation: coach-fade .25s ease both }
+.coach-rise { animation: coach-rise .4s cubic-bezier(.2, .8, .2, 1) both }
+.coach-pop { animation: coach-pop .5s cubic-bezier(.2, .8, .2, 1) both }
+.coach-ping { animation: coach-ping 1.4s ease-out infinite }
+.coach-bar { transform-origin: bottom; animation: coach-bar .6s cubic-bezier(.2, .8, .2, 1) both }
+.coach-toast { animation: coach-toast 4.2s ease both }
+.coach-shine {
+  background-image: linear-gradient(90deg, transparent, rgb(255 255 255 / .35), transparent);
+  background-size: 200% 100%;
+  animation: coach-shine 2.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coach-sheet, .coach-fade, .coach-rise, .coach-pop, .coach-bar, .coach-toast { animation: none }
+  .coach-ping, .coach-shine { animation: none }
+}
+
+@media print {
+  body * { visibility: hidden }
+  .coach-print, .coach-print * { visibility: visible }
+  .coach-print { position: absolute; inset: 0; margin: 0 auto; width: 100%; box-shadow: none !important }
+}
