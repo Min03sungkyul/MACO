@@ -32,6 +32,18 @@
   --color-gate-notify-deep: #0c7d69;
   --color-overlay: rgb(0 0 0 / 0.4);
 
+  /* 코치 앱 (2026-12 재기획): 신호등 노랑, 따뜻한 강조 바탕, 짙은 카드 */
+  --color-caution: #d98a00;
+  --color-caution-soft: #fff3d6;
+  --color-warm: #fff7ee;
+  --color-deep: #1c1a2e;
+  --color-deep-sub: #b9b4d6;
+  /* 코치 앱 Figma (2026-12-11): 노랑 강조, 보조 파랑 */
+  --color-highlight: #ffd34e;
+  --color-highlight-soft: #fff6d6;
+  --color-accent-2: #5b6ff0;
+
+  --font-display: var(--font-bhs), "Pretendard Variable", Pretendard, sans-serif;
   --font-sans: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
 
   --radius-button: 14px;
@@ -66,5 +78,10 @@
   --color-bad-soft: #3d2426;
   --color-off-deep: #3a3d44;
   --color-overlay: rgb(0 0 0 / 0.6);
+  --color-caution: #f0b440;
+  --color-caution-soft: #3d3220;
+  --color-warm: #2e2a26;
+  --color-deep: #121120;
+  --color-deep-sub: #b9b4d6;
 }
 
