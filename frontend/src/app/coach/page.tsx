@@ -39,7 +39,7 @@ export default function CoachPage() {
     return () => clearTimeout(t);
   }, [mounted]);
 
-  const p5State = !mounted ? '' : s.course.soloAssigned ? '혼자 해 보기 과제 중' : s.course.togetherDone ? '같이 해 보기 완료' : s.course.learnDone ? '같이 해 보기 차례' : '';
+  const p5State = !mounted ? '' : s.course.soloDone ? '혼자 함 도장 받음' : s.course.soloAssigned ? '다음 주 과제: 혼자 올려 보기' : s.course.togetherDone ? '같이 해 보기 완료' : s.course.learnDone ? '같이 해 보기 차례' : '';
 
   return (
     <main className="flex flex-col gap-3 pt-5">
@@ -118,13 +118,13 @@ export default function CoachPage() {
 
       {/* 레디셋 코스 */}
       <div id="courses" className="scroll-mt-4">
-        <SectionTitle right={<span className="text-[12px] text-sub">알려 주기 → 같이 → 혼자</span>}>레디셋 코스</SectionTitle>
+        <SectionTitle right={<span className="text-[12px] text-sub">레디 → 셋 → 고</span>}>레디셋 코스</SectionTitle>
+        <p className="mt-1 text-[13px] leading-relaxed text-body">처음 하는 일을 1분 설명 → 화면 보며 같이 해 보기 → 다음엔 혼자 해 보기 순서로 익히는 곳이에요.</p>
       </div>
       {/* 지금 미션과 이어진 코스 하나만 크게, 나머지는 묶음별로 접어 둔다 */}
       {COURSES.filter((c) => c.ready).map((c) => (
         <Link key={c.id} href={`/course/${c.id}`} className="coach-rise block">
           <div className="flex items-center gap-3 rounded-card bg-accent-soft p-5 ring-[1.5px] ring-accent/30">
-            <span className="flex h-9 min-w-12 shrink-0 items-center justify-center rounded-[10px] bg-accent px-1.5 text-[13px] font-black text-bg">{c.code}</span>
             <span className="min-w-0 flex-1">
               <span className="block text-[12px] font-bold text-accent">지금 미션과 이어진 코스</span>
               <span className="block text-[16px] font-bold">{c.title}</span>
@@ -148,10 +148,10 @@ export default function CoachPage() {
                 </button>
                 {on && (
                   <ul className="coach-fade pb-2">
-                    {items.map((c) => (
+                    {items.map((c, i) => (
                       <li key={c.id}>
                         <Link href={`/course/${c.id}`} className="flex items-center gap-3 rounded-[12px] px-3 py-2.5">
-                          <span className={`flex h-8 min-w-12 shrink-0 items-center justify-center rounded-[8px] px-1.5 text-[12px] font-black ${c.ready ? 'bg-accent text-bg' : 'bg-soft text-sub'}`}>{c.code}</span>
+                          <span className={`flex size-8 shrink-0 items-center justify-center rounded-full text-[13px] font-bold tabular-nums ${c.ready ? 'bg-accent text-bg' : 'bg-soft text-sub'}`}>{i + 1}</span>
                           <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{c.title}</span>
                           <span className="shrink-0 text-[12px] text-sub">{c.ready ? '지금 미션' : c.level}</span>
                         </Link>

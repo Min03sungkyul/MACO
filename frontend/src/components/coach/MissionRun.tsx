@@ -70,6 +70,7 @@ export function MissionRun({ id }: { id: string }) {
   // 체크리스트 3칸 (QR 예측은 선택 사항이라 세지 않는다)
   const doneN = [m.copied, m.posted, m.pop].filter(Boolean).length;
   const TOTAL = 3;
+  const left = [!m.copied && '문구 복사', !m.posted && '소식 올리기', !m.pop && 'POP 붙이기'].filter(Boolean) as string[];
   const tone = TONES.find((t) => t.id === s.profile.tone) ?? TONES[0];
 
   const go = (t: Tab) => {
@@ -156,8 +157,16 @@ export function MissionRun({ id }: { id: string }) {
           <CheckRow done={m.posted} title="스마트플레이스에 소식 올리기" stuck="post">
             {!m.posted && (
               <div className="mt-3 flex flex-col gap-2">
+                <div className="rounded-[14px] bg-bg p-3.5">
+                  <p className="text-[14px] font-bold">처음이면 화면을 보며 같이 올려요 · 약 3분</p>
+                  <ol className="mt-2 grid grid-cols-3 gap-1.5 text-center text-[12px] leading-tight text-body">
+                    <li className="rounded-[10px] bg-soft px-1 py-2"><b className="block text-ink">1분 설명</b>잘 쓴 소식 보기</li>
+                    <li className="rounded-[10px] bg-soft px-1 py-2"><b className="block text-ink">같이 올리기</b>화면 그림 따라</li>
+                    <li className="rounded-[10px] bg-soft px-1 py-2"><b className="block text-ink">다음엔 혼자</b>다음 주 과제</li>
+                  </ol>
+                </div>
                 <Link href="/course/p5" onClick={() => patch.mission({ accepted: true })} className="flex min-h-14 items-center justify-between rounded-[14px] bg-accent px-4 text-bg">
-                  <span className="flex flex-col leading-tight"><span className="text-[12px] opacity-85">처음이에요</span><span className="text-[16px] font-bold">레디셋 코스로 같이 하기</span></span><span aria-hidden className="text-lg">→</span>
+                  <span className="flex flex-col leading-tight"><span className="text-[12px] opacity-85">처음이에요</span><span className="text-[16px] font-bold">화면 보며 같이 올리기</span></span><span aria-hidden className="text-lg">→</span>
                 </Link>
                 <button type="button" onClick={() => patch.mission({ posted: true, accepted: true })} className="min-h-10 text-[13px] font-semibold text-sub underline underline-offset-2">올릴 줄 알아요 · 혼자 올렸어요 (코스 건너뛰기)</button>
               </div>
@@ -165,10 +174,10 @@ export function MissionRun({ id }: { id: string }) {
           </CheckRow>
           <CheckRow done={m.pop} title="POP 출력해 계산대에 붙이기" stuck="pop" onOpen={() => go('pop')} />
         </ol>
-        <p className="mt-2 text-[12px] text-sub">순서는 상관없어요. 다 하면 [고! 실행 완료]가 켜져요.{!m.predict && !m.done ? ' QR 레이스 예측은 해도 되고 안 해도 돼요.' : ''}</p>
+        <p className="mt-2 text-[12px] text-sub">순서는 상관없어요. 3개를 다 하면 [고! 실행 완료]가 켜지고, 누르면 도장이 찍혀요.{!m.predict && !m.done ? ' QR 레이스 예측은 해도 되고 안 해도 돼요.' : ''}</p>
         {!m.done ? (
           <button type="button" disabled={doneN < TOTAL} onClick={complete} className={`${BTN.primary} mt-4 w-full`}>
-            {doneN < TOTAL ? `${TOTAL - doneN}개 남았어요` : '고! 실행 완료'}
+            {doneN < TOTAL ? `남은 것: ${left.join(' · ')}` : '고! 실행 완료'}
           </button>
         ) : tab !== 'race' ? (
           <button type="button" onClick={() => go('race')} className="mt-4 min-h-13 w-full rounded-button bg-good-soft font-bold text-good">✓ 출발했어요 · QR 레이스 보기</button>

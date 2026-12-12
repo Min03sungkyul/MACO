@@ -142,6 +142,8 @@ function Week({ s }: { s: CoachState }) {
 
       <SoloTask s={s} />
 
+      <NextSteps s={s} />
+
       {s.weekOffset < 4 && (
         <button type="button" onClick={() => { skipFourWeeks(); window.scrollTo({ top: 0 }); }} className="min-h-12 rounded-button border-2 border-dashed border-off text-[14px] font-semibold text-sub">
           시연 도구 · 4주 넘기기
@@ -151,10 +153,39 @@ function Week({ s }: { s: CoachState }) {
   );
 }
 
+/** 결과를 본 뒤 할 일 (결과 탭 다음이 어디인지 모르겠다는 피드백, 12/12) */
+function NextSteps({ s }: { s: CoachState }) {
+  const open = s.weekOffset < 4;
+  const items: { done: boolean; title: string; sub: string; href: string; cta: string }[] = [
+    { done: !open, title: '마감까지 손님 예약 지켜보기', sub: `${XMAS.deadlineLabel}까지 QR 예약이 레이스와 이 화면에 쌓여요.`, href: '/mission/xmas#race', cta: 'QR 레이스' },
+    { done: s.course.soloDone, title: '다음 주 과제: 소식 1개 혼자 올리기', sub: '초안 없이 올리면 기본기 지도에 \'혼자\' 도장이 찍혀요.', href: '#solo', cta: '과제 보기' },
+    { done: s.closeLogs.some((l) => !l.example), title: '마감할 때 30초 기록 (선택)', sub: '4주가 쌓이면 비는 요일·시간을 알려 드려요.', href: '/close', cta: '기록하기' },
+    { done: !open, title: '4주 뒤 한 달 리포트 받기', sub: '늘어난 이익과 기본기 지도를 보고, 4칸이 차면 2단계가 열려요.', href: '/result#month', cta: '미리 보기' },
+  ];
+  return (
+    <Panel className="coach-rise">
+      <p className="text-[17px] font-bold">결과를 봤다면, 다음은</p>
+      <p className="mt-1 text-[13px] text-sub">매주 점검 → 미션 → 실행 → 결과를 한 바퀴 돌아요. 다음 주에는 새 할 일 하나가 홈에 와요.</p>
+      <ol className="mt-3 flex flex-col gap-2">
+        {items.map((it, i) => (
+          <li key={it.title} className="flex items-center gap-3 rounded-[14px] bg-soft p-3">
+            <span className={`flex size-7 shrink-0 items-center justify-center rounded-full text-[13px] font-bold ${it.done ? 'bg-accent text-bg' : 'border-2 border-off bg-bg text-sub'}`}>{it.done ? '✓' : i + 1}</span>
+            <div className="min-w-0 flex-1">
+              <p className={`text-[14px] font-semibold ${it.done ? 'text-sub' : 'text-ink'}`}>{it.title}</p>
+              <p className="text-[12px] leading-snug text-sub">{it.sub}</p>
+            </div>
+            {!it.done && <Link href={it.href} className="shrink-0 rounded-full bg-bg px-3 py-1.5 text-[12px] font-bold text-accent">{it.cta}</Link>}
+          </li>
+        ))}
+      </ol>
+    </Panel>
+  );
+}
+
 function SoloTask({ s }: { s: CoachState }) {
   const [later, setLater] = useState(false);
   const done = s.course.soloDone;
-  const solo = () => update((st) => ({ ...st, course: { ...st.course, soloAssigned: true, soloDone: true }, skills: { ...st.skills, xmas: 'solo' } }));
+  const solo = () => update((st) => ({ ...st, mission: { ...st.mission, posted: true }, course: { ...st.course, soloAssigned: true, soloDone: true }, skills: { ...st.skills, xmas: 'solo' } }));
   // 홈의 "혼자 해 보기" 카드에서 #solo로 들어오면 이 카드로 내려 준다
   useEffect(() => {
     if (window.location.hash === '#solo') document.getElementById('solo')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -163,7 +194,7 @@ function SoloTask({ s }: { s: CoachState }) {
     <Panel className="coach-rise" as="section">
       <div id="solo" className="scroll-mt-4" />
       <p className="text-[17px] font-bold">혼자 해 보기 과제</p>
-      <p className="mt-1 text-[15px] text-body">이번 주 안에 소식 1개를 초안 없이 올리기</p>
+      <p className="mt-1 text-[15px] text-body">다음 주에 소식 1개를 초안 없이 혼자 올리기</p>
       {done ? (
         <div className="coach-pop mt-4 flex items-center gap-3 rounded-[14px] bg-accent-soft p-3.5">
           <Stamp label="혼자" size={52} />

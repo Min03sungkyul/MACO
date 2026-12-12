@@ -98,7 +98,7 @@ export default function HomePage() {
         ) : !m.accepted && !s.check.seen ? (
           <Link href="/check" className={`${BTN.primary} flex-1`}>우리 가게 점검 결과 보기</Link>
         ) : !m.accepted ? (
-          <Link href="/mission" className={`${BTN.primary} flex-1`}>왜 이게 1순위인지 보기</Link>
+          <Link href="/mission" className={`${BTN.primary} flex-1`}>이번 주 할 일 보기</Link>
         ) : m.restWeek ? (
           <button type="button" onClick={() => patch.mission({ restWeek: false })} className={`${BTN.primary} flex-1`}>다시 시작하기</button>
         ) : !m.done ? (
@@ -135,8 +135,8 @@ export default function HomePage() {
           <Panel className="flex items-center gap-3 py-4">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-highlight font-display text-[17px] text-ink"><span className="glyph-mid">고</span></span>
             <div className="min-w-0 flex-1">
-              <p className="text-[12px] text-sub">레디셋 코스 P-5 · 혼자 해 보기 과제</p>
-              <p className="text-[15px] font-bold">소식 1개를 초안 없이 올려 보기</p>
+              <p className="text-[12px] text-sub">다음 주 과제 · 혼자 해 보기</p>
+              <p className="text-[15px] font-bold">소식 1개를 초안 없이 혼자 올려 보기</p>
             </div>
             <span className="text-sub">›</span>
           </Panel>

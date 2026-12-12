@@ -19,7 +19,14 @@ const STAGES: { id: Stage; ready: string; label: string }[] = [
   { id: 'together', ready: '셋', label: '같이 해 보기' },
   { id: 'solo', ready: '고', label: '혼자 해 보기' },
 ];
-const JOURNEY_PILLS = ['발견', '비교', '결정', '방문', '재방문'];
+/** 손님 여정 5칸 (쉬운 풀이) */
+const JOURNEY_PILLS = [
+  { label: '발견', say: '검색하다 우리 가게를 처음 봐요' },
+  { label: '비교', say: '사진·리뷰를 다른 가게와 견줘 봐요' },
+  { label: '결정', say: '"여기 가야지" 하고 마음먹어요' },
+  { label: '방문', say: '길을 찾아 가게에 와요' },
+  { label: '재방문', say: '좋았으면 다시 와요' },
+];
 
 export function CourseRun({ id }: { id: string }) {
   const course = COURSES.find((c) => c.id === id);
@@ -32,7 +39,7 @@ function Head({ course, onBack, right }: { course: Course; onBack: () => void; r
   return (
     <header className="flex h-14 items-center gap-1">
       <button type="button" aria-label="뒤로" onClick={onBack} className="-ml-2 flex size-10 items-center justify-center text-2xl text-sub">‹</button>
-      <h1 className="flex-1 truncate text-[15px] text-sub">레디셋 코스 {course.code}, {course.title}</h1>
+      <h1 className="flex-1 truncate text-[15px] text-sub">{course.title} · 같이 배우기</h1>
       {right}
     </header>
   );
@@ -51,6 +58,8 @@ function P5Course({ course }: { course: Course }) {
   const back = () => router.push(s.mission.accepted ? '/mission/xmas' : '/coach#courses');
   const stageIdx = STAGES.findIndex((x) => x.id === stage);
   const goTo = (st: Stage) => {
+    // 고 단계에 들어오면 혼자 해 보기 과제를 받은 것으로 친다 (따로 [과제로 받기]를 누르지 않게)
+    if (st === 'solo' && !c.soloAssigned) patch.course({ soloAssigned: true });
     setStage(st);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -59,6 +68,7 @@ function P5Course({ course }: { course: Course }) {
     <main className="flex flex-col gap-3 pb-6">
       <Head course={course} onBack={back} right={<StuckButton step="post" small />} />
 
+      <p className="text-[14px] leading-relaxed text-body">처음 하는 일은 <b className="text-ink">레디</b>(1분 설명) → <b className="text-ink">셋</b>(화면 보며 같이 하기) → <b className="text-ink">고</b>(다음엔 혼자) 순서로 익혀요.</p>
       <div className="grid grid-cols-3 gap-2 rounded-[20px] bg-deep p-3" role="tablist" aria-label="코스 단계">
         {STAGES.map((st, i) => {
           const on = st.id === stage;
@@ -102,9 +112,16 @@ function Learn({ onNext, onSkip }: { onNext: () => void; onSkip: () => void }) {
         <p className="mt-2 text-[15px] leading-relaxed text-body">{card.body}</p>
 
         {card.kind === 'journey' && (
-          <div className="mt-4 grid grid-cols-5 gap-1.5">
-            {JOURNEY_PILLS.map((p) => <span key={p} className={`flex min-h-10 items-center justify-center rounded-[10px] text-[13px] ${p === '결정' ? 'bg-accent font-bold text-bg' : 'bg-soft text-body'}`}>{p}</span>)}
-          </div>
+          <>
+            <p className="mt-4 text-[13px] font-bold text-sub">손님이 가게를 고르는 5단계</p>
+            <div className="mt-1.5 grid grid-cols-5 gap-1.5">
+              {JOURNEY_PILLS.map((p) => <span key={p.label} className={`flex min-h-10 items-center justify-center rounded-[10px] text-[13px] ${p.label === '결정' ? 'bg-accent font-bold text-bg' : 'bg-soft text-body'}`}>{p.label}</span>)}
+            </div>
+            <ul className="mt-2 flex flex-col gap-1 text-[13px] leading-relaxed text-body">
+              {JOURNEY_PILLS.map((p) => <li key={p.label} className={p.label === '결정' ? 'font-bold text-accent' : ''}><b className={p.label === '결정' ? '' : 'text-ink'}>{p.label}</b> · {p.say}</li>)}
+            </ul>
+            <p className="mt-2 rounded-[12px] bg-accent-soft px-3.5 py-2.5 text-[13px] leading-relaxed text-ink">소식은 이 중 <b>결정</b> 칸을 채워요. 우리 가게를 보던 손님이 &ldquo;지금 예약할까?&rdquo; 마음먹게 만들어요.</p>
+          </>
         )}
 
         {!card.kind && (
@@ -328,15 +345,19 @@ function Solo({ onBack }: { onBack: () => void }) {
   const s = useCoach();
   const shown = s.course.hints;
   const done = s.course.soloDone;
-  const solo = () => update((st) => ({ ...st, course: { ...st.course, soloAssigned: true, soloDone: true }, skills: { ...st.skills, xmas: 'solo' } }));
+  // 혼자 올렸으면 미션 체크리스트의 '소식 올리기'도 같이 체크한다 (건너뛰기로 셋을 안 거친 경우)
+  const solo = () => update((st) => ({ ...st, mission: { ...st.mission, accepted: true, posted: true }, course: { ...st.course, soloAssigned: true, soloDone: true }, skills: { ...st.skills, xmas: 'solo' } }));
 
   return (
     <>
       <section className="coach-rise rounded-card bg-highlight p-5 text-ink">
-        <p className="text-[14px] font-bold">혼자 해 보기 과제</p>
+        <p className="text-[14px] font-bold">다음 주 과제 · 혼자 해 보기</p>
         <Display as="h2" className="mt-2 text-[26px]">{P5_SOLO.goal}</Display>
-        <p className="mt-2 text-[15px] leading-relaxed">안내는 없어요. 막히면 힌트를 한 단계씩 열 수 있어요.</p>
+        <p className="mt-2 text-[15px] leading-relaxed">{s.mission.posted ? '이번 주 크리스마스 소식은 올렸어요. 다음 소식은' : '이미 해 보셨군요. 이번 주 크리스마스 소식은 체크리스트의 초안으로 올리고, 그다음 소식은'} 초안 없이 사장님이 직접 써서 올려 보세요. 막히면 힌트를 하나씩 열 수 있어요.</p>
       </section>
+      {s.mission.posted && !done && (
+        <p className="flex items-center gap-2 rounded-[14px] bg-good-soft px-4 py-3 text-[14px] font-bold text-good"><span aria-hidden>✓</span>이번 주 미션의 &lsquo;소식 올리기&rsquo;는 끝났어요</p>
+      )}
 
       <Panel>
         <div className="flex items-center justify-between">
@@ -363,13 +384,12 @@ function Solo({ onBack }: { onBack: () => void }) {
       </Panel>
 
       {done ? (
-        <button type="button" onClick={onBack} className={`${BTN.dark} w-full`}>돌아가기</button>
+        <button type="button" onClick={onBack} className={`${BTN.dark} w-full`}>미션으로 돌아가기</button>
       ) : (
         <div className="flex flex-col gap-2">
-          <button type="button" onClick={solo} className={`${BTN.primary} w-full`}>혼자 올렸어요 (캡처 보내기)</button>
-          <button type="button" onClick={() => { patch.course({ soloAssigned: true }); onBack(); }} className={`${BTN.outline} w-full`}>
-            {s.course.soloAssigned ? '✓ 과제로 받았어요 · 돌아가기' : '다음 주 과제로 받기'}
-          </button>
+          <button type="button" onClick={onBack} className={`${BTN.primary} w-full`}>과제 받고 미션으로 돌아가기</button>
+          <button type="button" onClick={solo} className={`${BTN.outline} w-full`}>벌써 혼자 올렸어요 (캡처 보내기)</button>
+          <p className="text-center text-[12px] text-sub">과제는 홈과 결과 탭에서 다시 볼 수 있어요.</p>
         </div>
       )}
     </>
@@ -392,8 +412,8 @@ function CoursePreview({ course }: { course: Course }) {
       <Row stage="고" label="혼자 해 보기">{course.solo}</Row>
       <Panel tone="soft" className="text-center">
         <p className="text-[14px] font-semibold">이 코스는 화면 그림을 준비 중이에요</p>
-        <p className="mt-1 text-[13px] text-sub">지금은 P-5 소식 올리기를 끝까지 해 볼 수 있어요.</p>
-        <Link href="/course/p5" className="mt-3 inline-block font-semibold text-accent">P-5 소식 올리기 ›</Link>
+        <p className="mt-1 text-[13px] text-sub">지금은 &lsquo;소식·쿠폰 올리기&rsquo;를 끝까지 해 볼 수 있어요.</p>
+        <Link href="/course/p5" className="mt-3 inline-block font-semibold text-accent">소식·쿠폰 올리기 ›</Link>
       </Panel>
     </main>
   );
