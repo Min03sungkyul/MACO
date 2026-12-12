@@ -12,6 +12,8 @@ import { patch, update, useCoach } from '@/lib/coach/state';
  * 원가율과 매출은 여기서 묻지 않는다 (처음부터 많이 물으면 그만둔다).
  */
 const STEPS = 6;
+/** 라스트오더 − / + 한 번에 바뀌는 시간 (분) */
+const LAST_ORDER_STEP = 10;
 
 export default function StartPage() {
   const router = useRouter();
@@ -121,18 +123,18 @@ export default function StartPage() {
             <div className="rounded-[20px] bg-bg p-5">
               <p className="text-[14px] font-bold">라스트오더</p>
               <div className="mt-3 flex items-center justify-center gap-4">
-                <button type="button" aria-label="30분 앞당기기" onClick={() => patch.profile({ lastOrder: shift(p.lastOrder, -30) })} className="flex size-12 items-center justify-center rounded-[12px] border-[1.5px] border-off text-2xl font-bold">−</button>
+                <button type="button" aria-label="10분 앞당기기" onClick={() => patch.profile({ lastOrder: shift(p.lastOrder, -LAST_ORDER_STEP) })} className="flex size-12 items-center justify-center rounded-[12px] border-[1.5px] border-off text-2xl font-bold">−</button>
                 <span className="glyph-num min-w-[128px] text-center font-display text-[44px] tabular-nums">{p.lastOrder}</span>
-                <button type="button" aria-label="30분 늦추기" onClick={() => patch.profile({ lastOrder: shift(p.lastOrder, 30) })} className="flex size-12 items-center justify-center rounded-[12px] border-[1.5px] border-off text-2xl font-bold">+</button>
+                <button type="button" aria-label="10분 늦추기" onClick={() => patch.profile({ lastOrder: shift(p.lastOrder, LAST_ORDER_STEP) })} className="flex size-12 items-center justify-center rounded-[12px] border-[1.5px] border-off text-2xl font-bold">+</button>
               </div>
               <p className="mt-3 text-center text-[13px] text-body">네이버 플레이스에 적힌 시간으로 채웠어요.</p>
             </div>
             <div className="rounded-[20px] bg-bg p-5">
               <p className="text-[14px] font-bold">쉬는 날</p>
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-3 grid grid-cols-4 gap-2">
                 {CLOSED_DAYS.map((d) => (
                   <button key={d} type="button" onClick={() => patch.profile({ closedDay: d })} aria-pressed={p.closedDay === d}
-                    className={`flex size-11 items-center justify-center rounded-full border-[1.5px] text-[14px] font-bold transition ${d === '없음' ? 'w-[52px]' : ''} ${p.closedDay === d ? 'border-accent bg-accent text-bg' : 'border-off bg-bg'}`}>
+                    className={`flex h-11 items-center justify-center rounded-full border-[1.5px] text-[14px] font-bold transition ${p.closedDay === d ? 'border-accent bg-accent text-bg' : 'border-off bg-bg'}`}>
                     {d}
                   </button>
                 ))}
@@ -191,7 +193,7 @@ function Choice({ on, check, sub, onClick, children }: { on: boolean; check?: bo
 
 function shift(hhmm: string, min: number) {
   const [h, m] = hhmm.split(':').map(Number);
-  const t = Math.min(23 * 60 + 30, Math.max(17 * 60, h * 60 + m + min));
+  const t = Math.min(23 * 60 + 50, Math.max(17 * 60, h * 60 + m + min));
   return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
 }
 
