@@ -42,7 +42,7 @@ export default function CheckPage() {
   return (
     <main className="flex flex-col gap-3 pt-5">
       <header>
-        <p className="text-[15px] text-body">{STORE.name} 첫 점검</p>
+        <p className="text-[15px] text-body">점검 · 우리 가게 빈칸 찾기</p>
         <Display className="mt-1.5 text-[27px]">손님이 찾는 힘은 강해요.<br />첫인상만 다듬으면 돼요.</Display>
       </header>
 
@@ -54,7 +54,7 @@ export default function CheckPage() {
       {/* 손님 여정 5칸 */}
       <Panel className="coach-rise">
         <p className="text-[18px] font-bold">손님 여정 5칸</p>
-        <p className="mt-1 text-[13px] text-body">칸을 누르면 이유와 고치는 미션이 나와요.</p>
+        <p className="mt-1 text-[13px] text-body">손님이 우리 가게를 찾고 → 오기까지 5단계예요. ✓ 좋아요 · ! 살펴봐요 · ✕ 비었어요. 칸을 누르면 이유와 고치는 미션이 나와요.</p>
         <div className="mt-3 grid grid-cols-5 gap-1.5" role="tablist" aria-label="손님 여정">
           {JOURNEY.map((j) => (
             <button key={j.id} type="button" role="tab" aria-selected={cur.id === j.id} onClick={() => setPick(j.id)}
@@ -149,10 +149,11 @@ export default function CheckPage() {
 
       <Sheet open={capOpen} onClose={() => setCapOpen(false)} title="스마트플레이스 통계 캡처">
         <p className="text-[15px] leading-relaxed text-body">통계 화면을 캡처해 올리면 유입 키워드·길찾기·저장 숫자로 진단이 더 정확해져요. 사장님 동의 후, 닉네임·전화번호는 지우고 읽어요.</p>
-        <ol className="mt-3 flex flex-col gap-1.5 text-[14px] text-body">
-          <li>1. 스마트플레이스 → 통계</li>
-          <li>2. &lsquo;유입 키워드&rsquo;와 &lsquo;유입 채널&rsquo; 화면 캡처</li>
-          <li>3. 아래 버튼으로 올리기</li>
+        <ol className="mt-3 flex flex-col gap-2 text-[14px] leading-relaxed text-body">
+          <li><b className="text-ink">1.</b> 휴대폰에서 <b className="text-ink">네이버 스마트플레이스</b> 앱(또는 smartplace.naver.com)을 열어요.</li>
+          <li><b className="text-ink">2.</b> 가게를 고르고 <b className="text-ink">통계</b> 메뉴로 들어가요.</li>
+          <li><b className="text-ink">3.</b> <b className="text-ink">유입 키워드</b> 목록 화면을 1장, <b className="text-ink">유입 채널</b> 목록 화면을 1장 캡처해요. 기간은 &lsquo;최근 4주&rsquo;로 골라 주세요.</li>
+          <li><b className="text-ink">4.</b> 아래 버튼으로 2장을 올려요.</li>
         </ol>
         <p className="mt-3 rounded-[12px] bg-soft px-3 py-2 text-[12px] text-sub">프로토타입은 예시 값으로 읽어요.</p>
         <button type="button" disabled={reading || s.check.captured} onClick={upload} className="mt-4 min-h-13 w-full rounded-button bg-accent font-bold text-bg disabled:bg-off">

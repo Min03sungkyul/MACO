@@ -38,7 +38,7 @@ export default function AdCheckPage() {
         <div className="mt-2 flex flex-wrap gap-1.5">
           <span className="self-center text-[12px] text-sub">예시로 해 보기:</span>
           {AD_SAMPLES.map((t, i) => (
-            <button key={t} type="button" onClick={() => { setText(t); setChecked(true); }} className={BTN.pill}>문자 {i + 1}</button>
+            <button key={t} type="button" onClick={() => { setText(t); setChecked(false); }} className={BTN.pill}>문자 {i + 1}</button>
           ))}
         </div>
       </Panel>

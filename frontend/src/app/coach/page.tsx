@@ -13,14 +13,23 @@ import { AD_SAMPLES, COURSES, COURSE_GROUPS, QUESTIONS, type Course } from '@/li
 import { LEVEL_UP_SOLO, NOT_NOW_DETAIL, SKILLS } from '@/lib/coach/seed';
 import { canLevelUp, useCoach, useMounted } from '@/lib/coach/state';
 
-const TAGS = ['전체', ...Array.from(new Set(QUESTIONS.map((q) => q.tag)))];
+/** 질문 분야 (작은 태그를 큰 분야 4개로 묶는다) */
+const GROUPS: { id: string; tags: string[] }[] = [
+  { id: '처음·사용법', tags: ['시작', '시간', '사용법', '용어', '변화'] },
+  { id: '글·사진·키워드', tags: ['글', '사진', '키워드'] },
+  { id: '돈·광고', tags: ['효과', '광고', '영업 전화', '팔로워'] },
+  { id: '손님·안전', tags: ['리뷰', '비교', '보안'] },
+];
+const groupOf = (tag: string) => GROUPS.find((g) => g.tags.includes(tag))?.id ?? '처음·사용법';
 
 export default function CoachPage() {
   const s = useCoach();
   const mounted = useMounted();
-  const [tag, setTag] = useState('전체');
-  const [open, setOpen] = useState<number | null>(0);
-  const list = QUESTIONS.filter((q) => tag === '전체' || q.tag === tag);
+  // 질문은 분야를 먼저 고르면 그 분야 질문만 펼친다 (한 번에 다 보이면 길어서)
+  const [tag, setTag] = useState<string | null>(null);
+  const [open, setOpen] = useState<number | null>(null);
+  const [adShown, setAdShown] = useState(false);
+  const list = tag ? QUESTIONS.filter((q) => groupOf(q.tag) === tag) : [];
 
   // 주소에 #courses 가 있으면 코스 목록으로 내린다 (홈·코스 화면에서 돌아올 때)
   useEffect(() => {
@@ -44,9 +53,13 @@ export default function CoachPage() {
       {/* 광고 문자 감별 (예시 문자로 바로 보여 주기) */}
       <Panel className="coach-rise">
         <p className="text-[17px] font-bold">광고 문자 감별</p>
-        <p className="mt-1 text-[13px] text-sub">받은 문자를 붙여 넣으면 위험 신호 5가지를 짚어 줘요.</p>
+        <p className="mt-1 text-[13px] text-sub">받은 문자를 붙여 넣으면 위험 신호 5가지를 짚어 줘요. 아래는 예시 문자예요.</p>
         <p className="mt-3 rounded-[14px] bg-soft p-4 text-[15px] leading-relaxed">{AD_SAMPLES[0]}</p>
-        <div className="mt-4"><AdSignals text={AD_SAMPLES[0]} /></div>
+        {adShown ? (
+          <div className="coach-fade mt-4"><AdSignals text={AD_SAMPLES[0]} /></div>
+        ) : (
+          <button type="button" onClick={() => setAdShown(true)} className="mt-3 min-h-12 w-full rounded-button bg-ink text-[15px] font-bold text-bg">이 예시 문자 확인하기</button>
+        )}
         <Link href="/coach/ad-check" className="mt-4 flex min-h-12 items-center justify-center rounded-button border-[1.5px] border-off text-[15px] font-bold">내가 받은 문자 확인하기 ›</Link>
       </Panel>
 
@@ -77,11 +90,11 @@ export default function CoachPage() {
       </Panel>
 
       {/* 사장님 질문 */}
-      <SectionTitle>사장님 질문</SectionTitle>
-      <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-        {TAGS.map((t) => <div key={t} className="shrink-0"><Chip on={tag === t} onClick={() => { setTag(t); setOpen(0); }}>{t}</Chip></div>)}
+      <SectionTitle right={<span className="text-[12px] text-sub">분야를 골라 주세요</span>}>사장님 질문</SectionTitle>
+      <div className="flex flex-wrap gap-1.5">
+        {GROUPS.map(({ id }) => <Chip key={id} on={tag === id} onClick={() => { setTag(tag === id ? null : id); setOpen(null); }}>{id} {QUESTIONS.filter((q) => groupOf(q.tag) === id).length}</Chip>)}
       </div>
-      <Panel className="coach-rise p-2">
+      {tag && <Panel className="coach-fade p-2">
         <ul className="divide-y divide-line">
           {list.map((q, i) => (
             <li key={q.q}>
@@ -100,7 +113,7 @@ export default function CoachPage() {
             </li>
           ))}
         </ul>
-      </Panel>
+      </Panel>}
 
       {/* 레디셋 코스 */}
       <div id="courses" className="scroll-mt-4">

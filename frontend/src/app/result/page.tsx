@@ -48,7 +48,10 @@ export default function ResultPage() {
   return (
     <main className="flex flex-col gap-3 pt-5">
       <header className="flex items-end justify-between">
-        <h1 className="text-[22px] font-extrabold">결과</h1>
+        <div>
+          <h1 className="text-[22px] font-extrabold">결과</h1>
+          <p className="text-[13px] text-sub">돈이 됐는지 확인해요</p>
+        </div>
         <span className="text-[12px] text-sub">{mounted ? `${dateLabel(demoToday(s))} 기준` : ''}</span>
       </header>
       <Segmented items={TABS} value={tab} onChange={choose} />
@@ -395,7 +398,7 @@ function MonthReport({ s, onLevelUp }: { s: CoachState; onLevelUp: () => void })
         </div>
         <p className="mt-2 text-[12px] text-sub">QR로 확인된 손님만 셌어요. 그래서 이 숫자는 최소값이에요. <Term t="확인된 추가 이익">용어 풀이</Term></p>
 
-        <p className="mt-5 text-[14px] font-bold">원가율 · 업계 평균으로 채웠어요. 고칠 수 있어요.</p>
+        <p className="mt-5 text-[14px] font-bold">원가율 · 참고값으로 채웠어요. 우리 가게에 맞게 고칠 수 있어요.</p>
         <ul className="mt-2 flex flex-col gap-2">
           {RATE_ROWS.map(([k, label]) => (
             <li key={k} className="flex items-center justify-between">

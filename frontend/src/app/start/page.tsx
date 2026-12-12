@@ -15,6 +15,10 @@ const STEPS = 6;
 /** 라스트오더 − / + 한 번에 바뀌는 시간 (분) */
 const LAST_ORDER_STEP = 10;
 
+/** 도구 고르기: 목록에 없는 도구는 '기타:이름', 아무것도 안 쓰면 NO_TOOL 하나만 */
+const ETC = '기타:';
+const NO_TOOL = '아직 아무것도 안 써요';
+
 export default function StartPage() {
   const router = useRouter();
   const s = useCoach();
@@ -58,8 +62,10 @@ export default function StartPage() {
   }
 
   const results = SEARCH_RESULTS.filter((r) => q.trim() && (r.name.includes(q.trim()) || r.address.includes(q.trim())));
+  const etc = p.tools.find((x) => x.startsWith(ETC));
+  const etcOn = !!etc;
   const canNext = [!!p.storeId, !!p.worry, !!p.experience, p.tools.length > 0, true, !!p.tone][step];
-  const label = ['이 가게가 맞아요', '다음', '다음', `${p.tools.length}개 골랐어요`, '다음', '첫 점검 받기'][step];
+  const label = ['이 가게가 맞아요', '다음', '다음', p.tools.includes(NO_TOOL) ? '다음' : `${p.tools.length}개 골랐어요`, '다음', '첫 점검 받기'][step];
 
   return (
     <main className="flex min-h-dvh flex-col pt-5 pb-6">
@@ -110,11 +116,18 @@ export default function StartPage() {
         )}
 
         {step === 3 && (
-          <Q title="지금 쓰는 도구를 모두 골라 주세요" sub="안 쓰는 건 비워 두셔도 돼요.">
+          <Q title="지금 쓰는 도구를 모두 골라 주세요" sub="여러 개 골라도 돼요. 아무것도 안 쓰면 맨 아래를 골라 주세요.">
             {TOOLS.map((t) => {
               const on = p.tools.includes(t);
-              return <Choice key={t} on={on} check onClick={() => patch.profile({ tools: on ? p.tools.filter((x) => x !== t) : [...p.tools, t] })}>{t}</Choice>;
+              return <Choice key={t} on={on} check onClick={() => patch.profile({ tools: on ? p.tools.filter((x) => x !== t) : [...p.tools.filter((x) => x !== NO_TOOL), t] })}>{t}</Choice>;
             })}
+            <Choice on={etcOn} check onClick={() => patch.profile({ tools: etcOn ? p.tools.filter((x) => !x.startsWith(ETC)) : [...p.tools.filter((x) => x !== NO_TOOL), ETC] })}>기타 (직접 쓰기)</Choice>
+            {etcOn && (
+              <input value={etc?.slice(ETC.length) ?? ''} maxLength={20} aria-label="기타 도구 이름" placeholder="예: 배달의민족, 블로그"
+                onChange={(e) => patch.profile({ tools: [...p.tools.filter((x) => !x.startsWith(ETC)), ETC + e.target.value] })}
+                className="coach-rise min-h-13 w-full min-w-0 rounded-[16px] border-[1.5px] border-off bg-bg px-4 text-[16px] outline-none focus:border-accent" />
+            )}
+            <Choice on={p.tools.includes(NO_TOOL)} check onClick={() => patch.profile({ tools: p.tools.includes(NO_TOOL) ? [] : [NO_TOOL] })}>{NO_TOOL}</Choice>
           </Q>
         )}
 

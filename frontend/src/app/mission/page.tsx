@@ -9,7 +9,7 @@ import { canLevelUp, dDay, update, useCoach } from '@/lib/coach/state';
 
 /**
  * ③ 미션 고르기 (Figma ③, 기획서 6장 ③·4장 성장 단계). 1단계는 베스트 1안 하나만 크게,
- * [이걸로 할게요] / [다른 거 보기](다른 안 1개). 2단계는 잠금 카드로 미리 보여 준다.
+ * [이걸로 할게요] / [다른 거 보기](다른 안 1개, 다음 주 미션으로 담기). 2단계는 열렸을 때만 보여 준다.
  */
 export default function MissionPage() {
   const s = useCoach();
@@ -23,11 +23,26 @@ export default function MissionPage() {
     router.push('/mission/xmas');
   };
 
+  // 4주가 지나 2단계가 열렸으면 크리스마스(지난 미션) 대신 2단계 미션만 보여 준다
+  if (s.weekOffset >= 4 && level2) {
+    return (
+      <main className="flex flex-col gap-3 pt-5">
+        <div className="coach-rise">
+          <p className="text-[14px] text-sub">미션 · 이번 주 할 일 하나</p>
+          <Display className="mt-2 text-[30px]">2단계 미션</Display>
+          <p className="mt-3 text-[15px] leading-relaxed text-body">크리스마스 사전예약은 끝났어요. 결과는 결과 탭 한 달 리포트에 있어요.</p>
+        </div>
+        <Level2 />
+        <Link href="/result#month" className={`${BTN.outline} w-full`}>지난 미션 결과 보기</Link>
+      </main>
+    );
+  }
+
   return (
     <main className="flex flex-col gap-3 pt-5">
       <div className="coach-rise">
         <div className="flex items-center justify-between">
-          <p className="text-[14px] text-sub">{level2 ? '2단계 · 핵심 조건 고르기' : '이번 주 베스트 1안'}</p>
+          <p className="text-[14px] text-sub">미션 · 이번 주 할 일 하나</p>
           <span className="rounded-full bg-accent-soft px-2.5 py-1 text-[12px] font-bold text-accent">{d > 0 ? `마감 D-${d}` : '마감'}</span>
         </div>
         <Display className="mt-2 text-[32px]">크리스마스 케이크<br />사전예약 {XMAS.limit}개</Display>
@@ -55,7 +70,7 @@ export default function MissionPage() {
       </Panel>
 
       {s.mission.accepted ? (
-        <Link href="/mission/xmas" className={`${BTN.primary} w-full`}>{s.mission.done ? 'QR 레이스 보러 가기' : '이어서 하기'}</Link>
+        <Link href={s.mission.done ? '/mission/xmas#race' : '/mission/xmas'} className={`${BTN.primary} w-full`}>{s.mission.done ? 'QR 레이스 보러 가기' : '이어서 하기'}</Link>
       ) : (
         <div className="grid grid-cols-[1.6fr_1fr] gap-2">
           <button type="button" onClick={accept} className={BTN.primary}>이걸로 할게요</button>
@@ -63,28 +78,19 @@ export default function MissionPage() {
         </div>
       )}
 
-      <SectionTitle>다음 단계</SectionTitle>
-      {level2 ? <Level2 /> : (
-        <Panel className="flex items-center gap-3">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-soft" aria-hidden>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="5" y="10.5" width="14" height="10" rx="2" /><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" /></svg>
-          </span>
-          <div className="min-w-0">
-            <p className="text-[15px] font-bold">2단계 · 핵심 조건 직접 고르기</p>
-            <p className="text-[13px] text-sub">기본기 4칸이 &lsquo;혼자 함&rsquo;이 되면 열려요</p>
-          </div>
+      {s.nextMission && (
+        <Panel tone="soft" className="coach-fade flex items-center gap-3 py-4">
+          <span className="rounded-full bg-highlight px-2.5 py-1 text-[12px] font-bold text-ink">다음 주</span>
+          <p className="min-w-0 flex-1 text-[14px] font-semibold">{XMAS.alt.title}</p>
         </Panel>
       )}
 
-      <Link href="/mission/all" className="block">
-        <Panel className="flex items-center gap-3">
-          <div className="min-w-0 flex-1">
-            <p className="text-[15px] font-bold">전략 미션 6개</p>
-            <p className="text-[13px] text-sub">마케팅 원리 4가지를 한 주에 하나씩 익혀요</p>
-          </div>
-          <span aria-hidden className="text-[20px] text-sub">›</span>
-        </Panel>
-      </Link>
+      {level2 && (
+        <>
+          <SectionTitle>다음 단계</SectionTitle>
+          <Level2 />
+        </>
+      )}
 
       <Sheet open={alt} onClose={() => setAlt(false)} title="다른 안 하나">
         <p className="text-[13px] text-sub">1단계에서는 고민을 줄이려고 다른 안을 하나만 보여 드려요.</p>
@@ -92,8 +98,13 @@ export default function MissionPage() {
           <p className="font-bold">{XMAS.alt.title}</p>
           <p className="mt-1 text-[14px] text-body">{XMAS.alt.body}</p>
         </div>
-        <p className="mt-3 rounded-[12px] bg-accent-soft px-4 py-3 text-[14px] text-accent">코치 의견: 크리스마스는 {XMAS.deadlineLabel}이라 이번 주에 하지 않으면 기회가 지나가요. 단골 고리는 다음 주에 해도 늦지 않아요.</p>
-        <button type="button" onClick={() => { setAlt(false); accept(); }} className={`${BTN.primary} mt-4 w-full`}>크리스마스로 할게요</button>
+        <p className="mt-3 rounded-[12px] bg-accent-soft px-4 py-3 text-[14px] text-accent">코치 의견: 크리스마스는 {XMAS.deadlineLabel}이라 이번 주에 하지 않으면 기회가 지나가요. 이 안은 다음 주 미션으로 담아 둘 수 있어요.</p>
+        {s.nextMission ? (
+          <p className="coach-fade mt-4 rounded-[12px] bg-good-soft px-4 py-3 text-center text-[14px] font-bold text-good">✓ 다음 주 미션으로 담았어요</p>
+        ) : (
+          <button type="button" onClick={() => update((st) => ({ ...st, nextMission: 'stamp' }))} className={`${BTN.outline} mt-4 w-full`}>이 안으로 할게요 (다음 주)</button>
+        )}
+        <button type="button" onClick={() => { setAlt(false); accept(); }} className={`${BTN.primary} mt-2 w-full`}>이번 주는 크리스마스로 할게요</button>
         <button type="button" onClick={() => setAlt(false)} className="mt-2 min-h-11 w-full text-[14px] font-semibold text-sub">닫기</button>
       </Sheet>
     </main>
@@ -122,22 +133,40 @@ function Trend() {
 
 function Level2() {
   const s = useCoach();
-  const pick = s.level2Choice;
+  const [pick, setPick] = useState<string | undefined>(s.level2Choice);
+  const confirmed = !!s.level2Confirmed && !!s.level2Choice;
+  const chosen = LEVEL2_OPTIONS.find((o) => o.id === s.level2Choice);
   return (
     <Panel className="coach-pop ring-2 ring-accent">
       <p className="text-[12px] font-bold text-accent">2단계 열림 · 핵심 조건 직접 고르기</p>
       <h3 className="mt-2 text-[18px] leading-snug font-bold">새해 첫 미션: 비는 시간을 채우는 <Term t="타임 오퍼" /></h3>
       <p className="mt-1 text-[14px] text-sub">매출 기록에서 평일 오후 2~5시가 비었어요 (예시). 혜택은 사장님이 골라 주세요.</p>
-      <div className="mt-3 flex flex-col gap-2">
-        {LEVEL2_OPTIONS.map((o) => (
-          <button key={o.id} type="button" onClick={() => update((st) => ({ ...st, level2Choice: o.id }))} aria-pressed={pick === o.id}
-            className={`rounded-[14px] border-[1.5px] p-3.5 text-left transition ${pick === o.id ? 'border-accent bg-accent-soft' : 'border-line bg-bg'}`}>
-            <p className="font-bold">{o.label}</p>
-            {pick === o.id && <p className="coach-fade mt-1 text-[13px] text-body">코치: {o.coach}</p>}
+      {confirmed && chosen ? (
+        <div className="coach-fade mt-3">
+          <div className="rounded-[14px] border-[1.5px] border-accent bg-accent-soft p-3.5">
+            <p className="text-[12px] font-bold text-accent">사장님이 고른 조건</p>
+            <p className="mt-1 font-bold">{chosen.label}</p>
+            <p className="mt-1 text-[13px] text-body">코치: {chosen.coach}</p>
+          </div>
+          <p className="mt-3 text-[14px] font-semibold text-accent">좋아요. 이 조건으로 문구와 POP를 만들어 드릴게요.</p>
+          <button type="button" onClick={() => update((st) => ({ ...st, level2Confirmed: false }))} className="mt-2 min-h-11 w-full text-[14px] font-semibold text-sub">다시 고르기</button>
+        </div>
+      ) : (
+        <>
+          <div className="mt-3 flex flex-col gap-2">
+            {LEVEL2_OPTIONS.map((o) => (
+              <button key={o.id} type="button" onClick={() => setPick(o.id)} aria-pressed={pick === o.id}
+                className={`rounded-[14px] border-[1.5px] p-3.5 text-left transition ${pick === o.id ? 'border-accent bg-accent-soft' : 'border-line bg-bg'}`}>
+                <p className="font-bold">{o.label}</p>
+                {pick === o.id && <p className="coach-fade mt-1 text-[13px] text-body">코치: {o.coach}</p>}
+              </button>
+            ))}
+          </div>
+          <button type="button" disabled={!pick} onClick={() => update((st) => ({ ...st, level2Choice: pick, level2Confirmed: true }))} className={`${BTN.primary} mt-3 w-full`}>
+            {pick ? '이걸로 시작할게요' : '조건을 하나 골라 주세요'}
           </button>
-        ))}
-      </div>
-      {pick && <p className="coach-fade mt-3 text-[14px] font-semibold text-accent">좋아요. 이번엔 사장님이 고른 조건으로 문구와 POP를 만들어 드릴게요.</p>}
+        </>
+      )}
     </Panel>
   );
 }

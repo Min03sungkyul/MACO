@@ -28,14 +28,19 @@ export default function ClosePage() {
   const existing = s.closeLogs.find((l) => l.day === today && !l.example);
   const [busy, setBusy] = useState<CloseLog['busy']>(existing?.busy ?? { am: 1, lunch: 1, pm: 1, eve: 1 });
   const [sales, setSales] = useState(existing?.sales ? String(existing.sales) : '');
-  const [chip, setChip] = useState<string | undefined>(existing?.chip);
+  const [chips, setChips] = useState<string[]>(existing?.chips ?? (existing?.chip ? [existing.chip] : []));
+  const [memo, setMemo] = useState(existing?.memo ?? '');
+  const [memoOpen, setMemoOpen] = useState(!!existing?.memo);
+  // '특별한 일 없음'은 다른 칩과 같이 고를 수 없다
+  const toggle = (c: string) => setChips((cur) => (cur.includes(c) ? cur.filter((x) => x !== c) : c === '특별한 일 없음' ? [c] : [...cur.filter((x) => x !== '특별한 일 없음'), c]));
   const [saved, setSaved] = useState(false);
 
   if (!mounted) return <main className="min-h-dvh" />;
 
   const save = () => {
     const n = Number(sales.replace(/[^0-9]/g, ''));
-    const log: CloseLog = { day: today, busy, chip, sales: n > 0 ? n : undefined };
+    const note = memo.trim();
+    const log: CloseLog = { day: today, busy, chips: chips.length ? chips : undefined, memo: note || undefined, sales: n > 0 ? n : undefined };
     update((st) => ({ ...st, closeLogs: [...st.closeLogs.filter((l) => !(l.day === today && !l.example)), log] }));
     setSaved(true);
   };
@@ -108,15 +113,26 @@ export default function ClosePage() {
       </Panel>
 
       <Panel className="coach-rise">
-        <p className="text-[15px] font-bold">한 줄 메모 <span className="text-[12px] font-normal text-sub">선택</span></p>
+        <p className="text-[15px] font-bold">한 줄 메모 <span className="text-[12px] font-normal text-sub">선택 · 여러 개 골라도 돼요</span></p>
         <div className="mt-2 flex flex-wrap gap-1.5">
-          {CLOSE_CHIPS.map((c) => (
-            <button key={c} type="button" onClick={() => setChip(chip === c ? undefined : c)} aria-pressed={chip === c}
-              className={`min-h-10 rounded-full border px-3.5 text-[13px] transition ${chip === c ? 'border-accent bg-accent-soft font-semibold text-accent' : 'border-line bg-bg text-body'}`}>
-              {c}
-            </button>
-          ))}
+          {CLOSE_CHIPS.map((c) => {
+            const on = chips.includes(c);
+            return (
+              <button key={c} type="button" onClick={() => toggle(c)} aria-pressed={on}
+                className={`min-h-10 rounded-full border px-3.5 text-[13px] transition ${on ? 'border-accent bg-accent-soft font-semibold text-accent' : 'border-line bg-bg text-body'}`}>
+                {c}
+              </button>
+            );
+          })}
+          <button type="button" onClick={() => setMemoOpen(!memoOpen)} aria-expanded={memoOpen}
+            className={`min-h-10 rounded-full border border-dashed px-3.5 text-[13px] transition ${memoOpen ? 'border-accent font-semibold text-accent' : 'border-off bg-bg text-body'}`}>
+            직접 쓰기
+          </button>
         </div>
+        {memoOpen && (
+          <input value={memo} maxLength={40} onChange={(e) => setMemo(e.target.value)} placeholder="예: 오후에 근처 학교 행사" aria-label="메모 직접 쓰기"
+            className="coach-rise mt-2 min-h-12 w-full min-w-0 rounded-[12px] border border-line bg-bg px-4 text-[15px] outline-none focus:border-accent" />
+        )}
       </Panel>
 
       <button type="button" onClick={save} className="mt-1 min-h-14 rounded-button bg-accent text-[17px] font-bold text-bg transition active:scale-[.98]">

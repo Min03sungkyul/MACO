@@ -81,9 +81,18 @@ export function Chip({ on, children, onClick }: { on?: boolean; children: ReactN
   );
 }
 
+/** 신호 점. 16px 이상이면 색만으로 구분하지 않도록 모양(✓ · ! · ✕)도 같이 넣는다 */
 export function SignalDot({ signal, size = 12 }: { signal: Signal; size?: number }) {
-  const c = { good: 'bg-good', mid: 'bg-highlight', bad: 'bg-bad' }[signal];
-  return <span aria-hidden className={`inline-block shrink-0 rounded-full ${c}`} style={{ width: size, height: size }} />;
+  const c = { good: 'bg-good text-bg', mid: 'bg-highlight text-deep', bad: 'bg-bad text-bg' }[signal];
+  return (
+    <span aria-hidden className={`inline-flex shrink-0 items-center justify-center rounded-full ${c}`} style={{ width: size, height: size }}>
+      {size >= 16 && (
+        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          {signal === 'good' ? <path d="m2.5 6.3 2.3 2.3 4.7-5" /> : signal === 'mid' ? <path d="M6 2.5v4.2M6 9.3v.1" /> : <path d="m3 3 6 6M9 3 3 9" />}
+        </svg>
+      )}
+    </span>
+  );
 }
 export const SIGNAL_TEXT: Record<Signal, string> = { good: '좋아요', mid: '살펴봐요', bad: '비었어요' };
 
@@ -270,5 +279,5 @@ export function useHash() {
 
 // ───────── 채널 색 (QR 레이스·결과 막대에서 같은 색) ─────────
 
-export const CH_BG: Record<'pop' | 'naver' | 'insta', string> = { pop: 'bg-accent', naver: 'bg-good', insta: 'bg-accent-2' };
-export const CH_TEXT: Record<'pop' | 'naver' | 'insta', string> = { pop: 'text-accent', naver: 'text-good', insta: 'text-accent-2' };
+export const CH_BG: Record<'pop' | 'naver' | 'insta', string> = { pop: 'bg-accent', naver: 'bg-good', insta: 'bg-insta' };
+export const CH_TEXT: Record<'pop' | 'naver' | 'insta', string> = { pop: 'text-accent', naver: 'text-good', insta: 'text-insta' };

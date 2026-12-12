@@ -42,7 +42,7 @@ export const WORRIES = ['새 손님이 잘 안 늘어요', '한 번 온 손님�
 export const EXPERIENCES = [
   { id: 'none', label: '거의 해 본 적 없어요', sub: '' },
   { id: 'agency', label: '대행에 맡겨 봤어요', sub: '' },
-  { id: 'self', label: '조금 직접 해 봤어요', sub: '확인 질문 1개로 건너뛸 수 있어요' },
+  { id: 'self', label: '조금 직접 해 봤어요', sub: '아는 단계는 짧게 넘어가요' },
 ] as const;
 export const TOOLS = ['네이버 플레이스', '인스타그램', '카카오톡 채널', '당근 비즈프로필'] as const;
 export const CLOSED_DAYS = ['없음', '월', '화', '수', '목', '금', '토', '일'] as const;
@@ -110,7 +110,7 @@ export const XMAS = {
   deadlineLabel: '12/21(월) 마감',
   pickupDay: '2026-12-24',
   pickupLabel: '12월 24일',
-  pickups: ['오후 2시', '오후 5시', '오후 8시'],
+  pickups: ['오전 11시', '오후 2시', '오후 4시', '오후 6시', '오후 8시'],
   maxQty: 3,
   price: 32000, // [예시] 사장님 확인 전
   products: [
@@ -234,4 +234,4 @@ export const POS_GUIDES = [
 ];
 
 /** 30초 마감 기록 메모 칩 */
-export const CLOSE_CHIPS = ['비가 왔어요', '단체 손님', '행사 날', '재료가 일찍 떨어졌어요', '특별한 일 없음'] as const;
+export const CLOSE_CHIPS = ['단체 손님', '예약 픽업 많음', '재료가 일찍 떨어졌어요', '직원 부족', '근처 행사·공사', '특별한 일 없음'] as const;

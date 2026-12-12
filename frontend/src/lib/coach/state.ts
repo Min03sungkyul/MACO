@@ -24,7 +24,7 @@ export type QrEvent = {
   seq?: number; // 예약 번호 (BT-0001)
 };
 
-export type CloseLog = { day: string; sales?: number; busy: Record<'am' | 'lunch' | 'pm' | 'eve', 0 | 1 | 2>; chip?: string; example?: boolean };
+export type CloseLog = { day: string; sales?: number; busy: Record<'am' | 'lunch' | 'pm' | 'eve', 0 | 1 | 2>; chip?: string; chips?: string[]; memo?: string; example?: boolean };
 
 export type CoachState = {
   v: 1;
@@ -32,7 +32,7 @@ export type CoachState = {
   onboarded: boolean;
   profile: { storeId: string; worry: string; experience: string; tools: string[]; lastOrder: string; closedDay: string; tone: ToneId };
   check: { seen: boolean; captured: boolean; factAnswer?: 'same' | 'diff' };
-  mission: { accepted: boolean; restWeek: boolean; copied: boolean; posted: boolean; pop: boolean; done: boolean; staffSent: boolean; predict?: Channel };
+  mission: { accepted: boolean; restWeek: boolean; copied: boolean; posted: boolean; pop: boolean; done: boolean; staffSent: boolean; predict?: Channel; customPost?: string };
   course: { learnDone: boolean; predict?: 'a' | 'b'; togetherStep: number; togetherDone: boolean; selfCheck: boolean; soloAssigned: boolean; soloDone: boolean; hints: number };
   skills: Record<string, SkillState>;
   qr: QrEvent[];
@@ -42,6 +42,10 @@ export type CoachState = {
   costRates: typeof DEFAULT_COST_RATES;
   levelUpSeen: boolean;
   level2Choice?: string;
+  /** 2단계 조건을 [이걸로 시작할게요]로 확정했는가 */
+  level2Confirmed?: boolean;
+  /** [다른 거 보기]에서 담아 둔 다음 주 미션 */
+  nextMission?: string;
 };
 
 const KEY = 'maco-coach-v1';
@@ -247,7 +251,7 @@ export function skipFourWeeks() {
     (Object.keys(MONTH_EXAMPLE.qrTarget) as Channel[]).forEach((ch) => {
       for (let i = by[ch]; i < MONTH_EXAMPLE.qrTarget[ch]; i++) {
         t += 3_600_000 * 7;
-        fill.push({ id: `ex-${ch}-${i}`, channel: ch, product: 'cake', qty: 1, amount: XMAS.price, pickup: XMAS.pickups[i % 3], at: t, example: true, name: EXAMPLE_NAMES[fill.length % EXAMPLE_NAMES.length] });
+        fill.push({ id: `ex-${ch}-${i}`, channel: ch, product: 'cake', qty: 1, amount: XMAS.price, pickup: XMAS.pickups[i % XMAS.pickups.length], at: t, example: true, name: EXAMPLE_NAMES[fill.length % EXAMPLE_NAMES.length] });
       }
     });
     const logs: CloseLog[] = [];
