@@ -6,7 +6,7 @@
  * 다른 기기(손님 폰)의 QR 예약은 lib/coach/sync.ts 가 가져와 addQrEvents 로 합친다.
  */
 import { useSyncExternalStore } from 'react';
-import type { CaptureRead, MissionPick, Place, Radar, Source, StoreBrief } from '@/lib/connect/types';
+import type { CaptureRead, InstaRead, Place, PlanItem, Radar, Source, StoreBrief } from '@/lib/connect/types';
 import {
   DEFAULT_COST_RATES, LEVEL_UP_SOLO, MONTH_EXAMPLE, SKILLS, SKILLS_AFTER_MONTH,
   STORE, TONES, XMAS, type Channel, type SkillState, type ToneId,
@@ -38,7 +38,21 @@ export type ContentItem = {
   mediaId?: string;
   caption?: string;
   example?: boolean;
+  /** 이번 주 플랜 항목 id (플랜에서 시작했을 때) */
+  planId?: string;
+  /** 주제·길이·첫 문구 (무엇이 통했나 비교용) */
+  topic?: string;
+  length?: number;
+  hook?: string;
 };
+
+/** 코치에게 맡기는 정도: 맡기기(코치가 다 정함) · 고르기(안 중에서 고름) · 직접(사장님이 쓰고 코치가 첨삭) */
+export type Level = 'auto' | 'pick' | 'self';
+export const LEVELS: { id: Level; label: string; sub: string }[] = [
+  { id: 'auto', label: '맡기기', sub: '찍기만 하면 코치가 다 해요' },
+  { id: 'pick', label: '고르기', sub: '코치가 낸 안 중에서 골라요' },
+  { id: 'self', label: '직접', sub: '직접 쓰고 코치가 봐 줘요' },
+];
 
 /** 주간 성장 숫자 (주 = 그 주 월요일). 출처: api(인스타 등 자동) · input(사장님 입력) · example */
 export type MetricKey = 'sales' | 'visitors' | 'followers';
@@ -50,7 +64,7 @@ export type CoachState = {
   v: 1;
   room: string;
   onboarded: boolean;
-  profile: { storeId: string; worry: string; experience: string; tools: string[]; lastOrder: string; closedDay: string; tone: ToneId; signature?: string; storeName?: string };
+  profile: { storeId: string; worry: string; experience: string; tools: string[]; lastOrder: string; closedDay: string; tone: ToneId; signature?: string; storeName?: string; level?: Level };
   check: { seen: boolean; captured: boolean; factAnswer?: 'same' | 'diff' };
   mission: { accepted: boolean; restWeek: boolean; copied: boolean; posted: boolean; pop: boolean; done: boolean; staffSent: boolean; predict?: Channel; customPost?: string };
   course: { learnDone: boolean; predict?: 'a' | 'b'; togetherStep: number; togetherDone: boolean; selfCheck: boolean; soloAssigned: boolean; soloDone: boolean; hints: number };
@@ -79,10 +93,14 @@ export type CoachState = {
   /** 점검 판정표를 처음 본 날 · 미션을 고른 날 */
   checkDay?: string;
   missionDay?: string;
-  /** 코치 추천 미션 (mission-pick) */
-  picks?: { list: MissionPick[]; source: Source; day: string; key?: string };
-  /** 고른 추천 미션 id */
+  /** 이번 주 플랜 (week-plan). key 가 바뀌면(주·빈칸·계절) 다시 짠다 */
+  plan?: { week: string; items: PlanItem[]; source: Source; key: string };
+  /** 지금 하고 있는 플랜 항목 id */
   pickedId?: string;
+  /** 점검 탭: 인스타 프로필 (캡처를 AI가 읽은 값 또는 인스타 API) */
+  insta?: { read: InstaRead; source: Source; day: string };
+  /** 결과 탭 "무엇이 통했나" (다음 주 플랜이 이 주제를 다시 쓴다) */
+  worked?: { topic: string; text: string; week: string; example?: boolean };
   contents?: ContentItem[];
   metrics?: MetricRow[];
   /** 결과 탭에서 이번 주 리포트를 본 주 (그 주 월요일) */
@@ -323,8 +341,15 @@ export function addContent(c: Omit<ContentItem, 'id' | 'day' | 'at'>) {
 
 const HOW_RANK: ContentItem['how'][] = ['planned', 'copied', 'saved', 'shared', 'instagram'];
 
+/** 지금 하고 있는 플랜 항목이 같은 종류면 그 id (게시물·소식·행사 화면은 따로 넘기지 않아도 플랜에 기록된다) */
+function autoPlanId(s: CoachState, kind: ContentKind) {
+  const it = s.plan?.items.find((i) => i.id === s.pickedId);
+  return it && it.kind === kind ? it.id : undefined;
+}
+
 /** 같은 콘텐츠를 여러 번 저장·공유해도 한 건으로 (올린 방법은 더 센 쪽으로만 바꾼다). id 를 돌려준다 */
-export function saveContent(id: string | null, c: Omit<ContentItem, 'id' | 'day' | 'at'>): string {
+export function saveContent(id: string | null, item: Omit<ContentItem, 'id' | 'day' | 'at'>): string {
+  const c = { ...item, planId: item.planId ?? autoPlanId(read(), item.kind) };
   const cur = id ? (read().contents ?? []).find((x) => x.id === id) : undefined;
   if (!cur) {
     const nid = randomId(10);

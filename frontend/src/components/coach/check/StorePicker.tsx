@@ -53,19 +53,13 @@ export function StorePicker() {
   const p = s.place;
   if (!open && p) {
     return (
-      <Panel className="coach-rise">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <p className="text-[12px] font-bold text-sub">우리 가게</p>
-            <p className="mt-0.5 truncate text-[18px] font-bold">{p.name}</p>
-            <p className="mt-0.5 text-[13px] text-body">{p.category || '업종 없음'}</p>
-            <p className="text-[13px] text-body">{p.roadAddress || p.address}</p>
-            <p className="text-[13px] text-body">{p.phone || '전화번호 없음'}{p.link ? ` · ${p.link.replace(/^https?:\/\//, '').slice(0, 26)}` : ''}</p>
-          </div>
-          <SourceTag source={p.source} />
+      <div className="coach-rise flex items-center gap-2 rounded-card bg-bg px-4 py-3">
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-1.5 truncate text-[16px] font-bold">{p.name} <SourceTag source={p.source} /></p>
+          <p className="truncate text-[12px] text-sub">{p.category || '업종 없음'} · {p.roadAddress || p.address}</p>
         </div>
-        <button type="button" onClick={() => { setOpen(true); setQ(p.name); }} className="mt-3 text-[14px] font-bold text-accent">다른 가게로 바꾸기 ›</button>
-      </Panel>
+        <button type="button" onClick={() => { setOpen(true); setQ(p.name); }} className="shrink-0 text-[13px] font-bold text-accent">바꾸기</button>
+      </div>
     );
   }
 

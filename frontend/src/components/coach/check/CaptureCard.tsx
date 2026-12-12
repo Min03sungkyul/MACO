@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * 점검 ③: 플레이스 화면 캡처 → AI 읽기 → 사장님 확인 → 판정표 10칸 자동 판정.
+ * 점검 · 플레이스: 화면 캡처 → AI 읽기 → 사장님 확인 → 판정표 10칸 자동 판정. 읽은 뒤에는 한 줄로 접힌다.
  * 크롤링하지 않고 사장님이 직접 캡처한 화면만 읽는다. AI 키가 없으면 예시 값으로 동작한다.
  */
 import { useRef, useState } from 'react';
@@ -46,33 +46,28 @@ export function CaptureCard() {
 
   const cap = s.capture;
   return (
-    <Panel className="coach-rise" as="section">
+    <Panel className="coach-rise p-4" as="section">
       <div id="capture" className="scroll-mt-4" />
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <p className="text-[17px] font-bold">플레이스 화면 자동 판정</p>
-          <p className="mt-1 text-[13px] leading-relaxed text-sub">캡처를 올리면 AI가 가격표·영업시간·사진·리뷰 수·소식·예약·쿠폰·톡톡·키워드·편의 정보 10칸을 읽어 판정해요.</p>
-        </div>
-        {cap && <SourceTag source={cap.source} />}
-      </div>
-      {cap ? (
-        <p className="mt-3 rounded-[12px] bg-soft px-3 py-2.5 text-[13px] text-body">{dateLabel(cap.day)}에 읽었어요{cap.edited ? ' · 사장님이 고친 값 있음' : ''}. 플레이스를 고친 뒤 다시 올리면 판정이 바뀌어요.</p>
-      ) : (
-        <ol className="mt-3 flex flex-col gap-1.5 rounded-[12px] bg-soft p-3 text-[13px] leading-relaxed text-body">
-          <li><b className="text-ink">1.</b> 네이버 지도 앱에서 우리 가게를 열어요.</li>
-          <li><b className="text-ink">2.</b> <b className="text-ink">홈</b> 화면 1장, <b className="text-ink">메뉴</b> 화면 1장을 캡처해요 (최대 4장).</li>
-          <li><b className="text-ink">3.</b> 아래 버튼으로 올려요. 사장님 화면만 읽고, 다른 사람 정보는 읽지 않아요.</li>
-        </ol>
-      )}
       <input ref={file} type="file" accept="image/*" multiple className="sr-only" aria-label="플레이스 캡처 고르기" onChange={(e) => void onFiles(e.target.files)} />
-      <div className="mt-3 grid grid-cols-[1.4fr_1fr] gap-2">
-        <button type="button" disabled={busy} onClick={() => file.current?.click()} className={`${BTN.primary} min-h-13 px-3 text-[16px]`}>{busy ? 'AI가 읽는 중…' : cap ? '캡처 다시 올리기' : '캡처 올리기'}</button>
-        {cap ? (
-          <button type="button" disabled={busy} onClick={() => setDraft({ read: cap.read, source: cap.source, thumbs: [] })} className={`${BTN.outline} min-h-13 px-3 text-[15px]`}>값 고치기</button>
-        ) : (
-          <button type="button" disabled={busy} onClick={() => setDraft({ read: EXAMPLE_CAPTURE, source: 'example', note: '예시 가게 화면을 읽은 값이에요. 실제 캡처를 올리면 우리 가게 값으로 바뀌어요.', thumbs: [] })} className={`${BTN.outline} min-h-13 px-3 text-[15px]`}>예시로 해 보기</button>
-        )}
-      </div>
+      {cap ? (
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <p className="flex items-center gap-1.5 text-[14px] font-bold">플레이스 캡처 <SourceTag source={cap.source} /></p>
+            <p className="truncate text-[12px] text-sub">{dateLabel(cap.day)}에 읽음{cap.edited ? ' · 고친 값 있음' : ''} · 고친 뒤 다시 올리면 판정이 바뀌어요</p>
+          </div>
+          <button type="button" disabled={busy} onClick={() => file.current?.click()} className={BTN.pill}>{busy ? '읽는 중…' : '다시 올리기'}</button>
+          <button type="button" disabled={busy} onClick={() => setDraft({ read: cap.read, source: cap.source, thumbs: [] })} className={BTN.pill}>고치기</button>
+        </div>
+      ) : (
+        <>
+          <p className="text-[15px] font-bold">플레이스 화면 캡처 올리기</p>
+          <p className="mt-1 text-[13px] leading-relaxed text-sub">네이버 지도 앱에서 우리 가게 <b className="text-ink">홈</b>·<b className="text-ink">메뉴</b> 화면을 캡처해 올리면 AI가 가격표·영업시간·사진·리뷰 수·소식 등 10칸을 판정해요. 사장님 화면만 읽어요.</p>
+          <div className="mt-3 grid grid-cols-[1.4fr_1fr] gap-2">
+            <button type="button" disabled={busy} onClick={() => file.current?.click()} className={`${BTN.primary} min-h-13 px-3 text-[16px]`}>{busy ? 'AI가 읽는 중…' : '캡처 올리기'}</button>
+            <button type="button" disabled={busy} onClick={() => setDraft({ read: EXAMPLE_CAPTURE, source: 'example', note: '예시 가게 화면을 읽은 값이에요. 실제 캡처를 올리면 우리 가게 값으로 바뀌어요.', thumbs: [] })} className={`${BTN.outline} min-h-13 px-3 text-[15px]`}>예시로 해 보기</button>
+          </div>
+        </>
+      )}
       {busy && <p className="mt-2 animate-pulse text-center text-[13px] text-sub">사진을 줄여 AI에게 보내는 중이에요 (10~20초)</p>}
       {err && <p className="mt-2 text-[13px] text-bad">{err}</p>}
 

@@ -1,19 +1,19 @@
 'use client';
 
-/** 플레이스 정보 채우기: 판정표의 빈칸을 스마트플레이스 어디서 고치는지 하나씩 안내하고, 고친 뒤 다시 판정한다 */
+/** 정보 채우기: 판정표(플레이스·인스타)의 빈칸을 어디서 고치는지 하나씩 안내하고, 고친 뒤 다시 판정한다 */
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { StatusDot } from '@/components/coach/check/AuditTable';
 import { BTN, Display, Panel } from '@/components/coach/ui';
-import { FIX_GUIDE, judge, STATUS_TEXT, summary } from '@/lib/coach/checkRules';
+import { FIX_GUIDE, judge, judgeInsta, STATUS_TEXT, summary } from '@/lib/coach/checkRules';
 import { demoToday, update, useCoach, useMounted } from '@/lib/coach/state';
 
 export default function FixPage() {
   const s = useCoach();
   const mounted = useMounted();
   const router = useRouter();
-  const { gaps } = summary(judge(s.place, s.capture));
+  const { gaps } = summary([...judge(s.place, s.capture), ...judgeInsta(s.insta)]);
   const [done, setDone] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
@@ -30,12 +30,12 @@ export default function FixPage() {
     <main className="flex flex-col gap-3 pt-4">
       <button type="button" onClick={() => router.push('/mission')} className="-ml-1 flex min-h-8 items-center gap-1 self-start text-[14px] text-sub">‹ 미션</button>
       <header>
-        <p className="text-[14px] text-sub">플레이스 정보 채우기</p>
+        <p className="text-[14px] text-sub">정보 채우기 · 플레이스 · 인스타</p>
         <Display className="mt-1.5 text-[26px]">{gaps.length ? <>빈칸 {gaps.length}개,<br />급한 것부터 채워요</> : <>채울 빈칸이 없어요</>}</Display>
-        <p className="mt-2 text-[13px] text-sub">스마트플레이스(사장님 계정)에서 직접 고쳐요. 고친 뒤 점검 탭에서 캡처를 다시 올리면 판정이 바뀌어요.</p>
+        <p className="mt-2 text-[13px] text-sub">스마트플레이스·인스타 앱에서 직접 고쳐요. 고친 뒤 점검 탭에서 캡처를 다시 올리면 판정이 바뀌어요.</p>
       </header>
 
-      {!s.place && (
+      {!s.place && !s.insta && (
         <Panel className="text-center">
           <p className="text-[15px]">먼저 점검 탭에서 우리 가게를 골라 주세요.</p>
           <Link href="/check#pick" className={`${BTN.primary} mt-3 w-full`}>점검 탭으로</Link>
@@ -68,7 +68,11 @@ export default function FixPage() {
               <Link href={r.fix.href} className={`${BTN.dark} mt-3 w-full`}>{r.fix.label} ›</Link>
             ) : null}
             <div className="mt-3 grid grid-cols-2 gap-2">
-              <a href="https://new.smartplace.naver.com/" target="_blank" rel="noreferrer" className={`${BTN.outline} min-h-12 text-[14px]`}>스마트플레이스 ↗</a>
+              {r.group.startsWith('ig') ? (
+                <a href="https://www.instagram.com/accounts/edit/" target="_blank" rel="noreferrer" className={`${BTN.outline} min-h-12 text-[14px]`}>인스타 열기 ↗</a>
+              ) : (
+                <a href="https://new.smartplace.naver.com/" target="_blank" rel="noreferrer" className={`${BTN.outline} min-h-12 text-[14px]`}>스마트플레이스 ↗</a>
+              )}
               <button type="button" onClick={() => { setDone({ ...done, [r.id]: !on }); update((st) => ({ ...st, missionDay: st.missionDay ?? demoToday(st) })); }} className={`${on ? BTN.outline : BTN.dark} min-h-12 text-[14px]`}>{on ? '✓ 고쳤어요' : '고쳤어요'}</button>
             </div>
           </Panel>

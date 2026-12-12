@@ -1,6 +1,6 @@
 'use client';
 
-/** 점검 ②: 자동 판정표 (손님 여정 5칸 대신 객관적인 항목별 판정). 칸을 누르면 이유·기준·고치는 미션이 나온다 */
+/** 점검: 요약 카드와 판정표 (플레이스·인스타 공용). 칸을 누르면 이유·기준·고치는 곳이 나온다 */
 import Link from 'next/link';
 import { useState } from 'react';
 import { SourceTag } from '@/components/coach/SourceTag';
@@ -19,91 +19,98 @@ export function StatusDot({ status, size = 22 }: { status: Status; size?: number
   );
 }
 
-/** 점수 + 가장 급한 빈칸 3개 */
-export function ScoreCard({ rows, good, total, top, capturePending }: { rows: Row[]; good: number; total: number; top: Row[]; capturePending: boolean }) {
+/** 점검 요약: 플레이스 · 인스타 점수 + 이번 달 고칠 3가지 */
+export function SummaryCard({ place, insta, top, onPick }: { place: { good: number; total: number; known: number }; insta: { good: number; total: number; known: number }; top: Row[]; onPick: (tab: 'place' | 'insta') => void }) {
+  const score = (label: string, v: { good: number; total: number; known: number }, tab: 'place' | 'insta') => (
+    <button type="button" onClick={() => onPick(tab)} className="flex-1 rounded-[14px] bg-soft px-3 py-2.5 text-left">
+      <span className="block text-[12px] font-bold text-sub">{label}</span>
+      <span className="block text-[14px]"><b className="font-display text-[28px] leading-none tabular-nums">{v.known ? v.good : '-'}</b><span className="font-bold text-sub"> / {v.total}</span></span>
+      {!v.known && <span className="block text-[11px] text-sub">확인 전</span>}
+    </button>
+  );
   return (
-    <Panel className="coach-rise">
-      <div className="flex items-end justify-between">
-        <div>
-          <p className="text-[13px] font-bold text-sub">플레이스 판정</p>
-          <p className="mt-1 text-[15px]"><b className="font-display text-[40px] leading-none tabular-nums">{good}</b><span className="text-[16px] font-bold text-sub"> / {total}칸 채움</span></p>
-        </div>
-        <ul className="flex flex-col items-end gap-0.5 text-[12px]">
-          {(['bad', 'mid', 'unknown'] as Status[]).map((st) => {
-            const n = rows.filter((r) => r.status === st).length;
-            return n ? <li key={st} className={`font-semibold ${TEXT[st]}`}>{MARK[st]} {STATUS_TEXT[st]} {n}</li> : null;
-          })}
-        </ul>
+    <Panel className="coach-rise p-4">
+      <div className="flex gap-2">
+        {score('플레이스', place, 'place')}
+        {score('인스타', insta, 'insta')}
       </div>
-      <div className="mt-3 flex h-2.5 gap-0.5 overflow-hidden rounded-full" aria-hidden>
-        {rows.map((r) => <span key={r.id} className={`flex-1 ${DOT[r.status].split(' ')[0]}`} />)}
-      </div>
-      {top.length > 0 && (
-        <>
-          <p className="mt-4 text-[14px] font-bold">가장 급한 빈칸</p>
-          <ol className="mt-2 flex flex-col gap-2">
-            {top.map((r, i) => (
-              <li key={r.id} className="flex items-center gap-3 rounded-[14px] bg-soft p-3">
-                <span className="w-4 shrink-0 font-display text-[20px] text-accent">{i + 1}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[15px] font-bold">{r.label} <span className={`text-[13px] ${TEXT[r.status]}`}>· {STATUS_TEXT[r.status]}</span></span>
-                  <span className="block text-[12px] leading-snug text-sub">{r.value}</span>
-                </span>
-                {r.fix && <Link href={`${r.fix.href}${r.fix.kind === 'fix' ? `#${r.id}` : ''}`} className="shrink-0 rounded-full bg-ink px-3 py-1.5 text-[12px] font-bold text-bg">{r.fix.label}</Link>}
-              </li>
-            ))}
-          </ol>
-        </>
+      <p className="mt-3 text-[14px] font-bold">이번 달 고칠 3가지</p>
+      {top.length === 0 ? (
+        <p className="mt-1.5 text-[13px] text-sub">아직 빈칸을 못 찾았어요. 아래에서 캡처를 올리거나 예시로 해 보세요.</p>
+      ) : (
+        <ol className="mt-1.5 flex flex-col gap-1.5">
+          {top.map((r, i) => (
+            <li key={r.id} className="flex items-center gap-2.5">
+              <span className="w-4 shrink-0 font-display text-[18px] text-accent">{i + 1}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[14px] font-bold">{r.group.startsWith('ig') ? '인스타 ' : ''}{r.label} <span className={`text-[12px] ${TEXT[r.status]}`}>· {STATUS_TEXT[r.status]}</span></span>
+              </span>
+              {r.fix && <Link href={`${r.fix.href}${r.fix.kind === 'fix' ? `#${r.id}` : ''}`} className="shrink-0 rounded-full bg-ink px-3 py-1.5 text-[12px] font-bold text-bg">{r.fix.label}</Link>}
+            </li>
+          ))}
+        </ol>
       )}
-      {capturePending && <p className="mt-3 text-[13px] leading-relaxed text-body">가격표·영업시간·사진·리뷰·소식 등 10칸은 <a href="#capture" className="font-bold text-accent underline">플레이스 캡처</a>를 올리면 AI가 자동으로 판정해요.</p>}
     </Panel>
   );
 }
 
-export function AuditTable({ rows }: { rows: Row[] }) {
+const GROUPS: Record<Row['group'], { title: string; sub: string; unknown: string }> = {
+  basic: { title: '기본 정보', sub: '네이버 검색으로 자동', unknown: '가게를 고르면 판정해요' },
+  place: { title: '플레이스 화면', sub: '캡처를 AI가 읽어 자동', unknown: '캡처를 올리면 판정해요' },
+  'ig-profile': { title: '프로필', sub: '캡처·연결로 자동', unknown: '캡처를 올리면 판정해요' },
+  'ig-activity': { title: '활동', sub: '연결하면 자동', unknown: '캡처하거나 인스타를 연결하면 판정해요' },
+};
+
+/** 판정표. 처음엔 빈칸만 보여 주고 [전체 보기]로 펼친다 */
+export function AuditTable({ rows, title = '판정표' }: { rows: Row[]; title?: string }) {
   const [open, setOpen] = useState<string | null>(null);
-  const groups: { id: Row['group']; title: string; sub: string }[] = [
-    { id: 'basic', title: '기본 정보', sub: '네이버 검색 API로 자동' },
-    { id: 'place', title: '플레이스 화면', sub: '캡처를 AI가 읽어 자동' },
-  ];
+  const [all, setAll] = useState(false);
+  const gaps = rows.filter((r) => r.status === 'bad' || r.status === 'mid');
+  const showAll = all || gaps.length === 0;
+  const shown = showAll ? rows : gaps;
+  const groups = Array.from(new Set(rows.map((r) => r.group)));
   return (
     <Panel className="coach-rise p-2" as="section">
-      <div id="table" className="scroll-mt-4 px-3 pt-3 pb-1">
-        <p className="text-[17px] font-bold">자동 판정표</p>
-        <p className="mt-0.5 text-[12px] text-sub">✓ 있음 · ! 부족 · ✕ 없음 · ? 확인 전 · 칸을 누르면 기준과 고치는 법이 나와요</p>
+      <div id="table" className="flex scroll-mt-4 items-center justify-between gap-2 px-3 pt-2.5 pb-1">
+        <p className="text-[15px] font-bold">{title} <span className="text-[13px] font-semibold text-sub">{showAll ? `${rows.length}칸` : `빈칸 ${gaps.length}개`}</span></p>
+        {gaps.length > 0 && <button type="button" onClick={() => setAll(!all)} className="min-h-9 text-[13px] font-bold text-accent">{all ? '빈칸만' : '전체 보기'}</button>}
       </div>
-      {groups.map((g) => (
-        <div key={g.id} className="mt-2">
-          <p className="flex items-center justify-between px-3 py-1.5 text-[12px] font-bold text-sub"><span>{g.title}</span><span className="font-normal">{g.sub}</span></p>
-          <ul className="divide-y divide-line">
-            {rows.filter((r) => r.group === g.id).map((r) => {
-              const on = open === r.id;
-              const guide = FIX_GUIDE[r.id];
-              return (
-                <li key={r.id}>
-                  <button type="button" onClick={() => setOpen(on ? null : r.id)} aria-expanded={on} className="grid w-full grid-cols-[24px_88px_1fr_auto] items-center gap-2 px-3 py-3 text-left">
-                    <StatusDot status={r.status} />
-                    <span className="text-[14px] font-bold">{r.label}</span>
-                    <span className={`min-w-0 truncate text-[13px] ${r.status === 'good' ? 'text-body' : TEXT[r.status]}`}>{r.status === 'unknown' ? '확인 전' : r.value}</span>
-                    <SourceTag source={r.source} />
-                  </button>
-                  {on && (
-                    <div className="coach-fade mx-3 mb-3 rounded-[12px] bg-soft p-3 text-[13px] leading-relaxed">
-                      <p className="text-body">{r.why}</p>
-                      <p className="mt-1.5"><b>기준</b> <span className="text-body">{r.rule}</span> <span className="text-[11px] text-sub">(가정값)</span></p>
-                      <p><b>지금</b> <span className="text-body">{r.status === 'unknown' ? (r.group === 'place' ? '캡처를 올리면 판정해요' : '가게를 고르면 판정해요') : r.value}</span></p>
-                      {guide && r.status !== 'good' && r.status !== 'unknown' && <p className="mt-1.5"><b>고치는 곳</b> <span className="text-body">{guide.where}</span></p>}
-                      {r.fix && r.status !== 'good' && r.status !== 'unknown' && (
-                        <Link href={`${r.fix.href}${r.fix.kind === 'fix' ? `#${r.id}` : ''}`} className="mt-2 inline-flex min-h-10 items-center rounded-full bg-ink px-4 text-[13px] font-bold text-bg">{r.fix.label} ›</Link>
-                      )}
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ))}
+      {groups.map((g) => {
+        const list = shown.filter((r) => r.group === g);
+        if (!list.length) return null;
+        return (
+          <div key={g} className="mt-1">
+            {showAll && <p className="flex items-center justify-between px-3 py-1 text-[12px] font-bold text-sub"><span>{GROUPS[g].title}</span><span className="font-normal">{GROUPS[g].sub}</span></p>}
+            <ul className="divide-y divide-line">
+              {list.map((r) => {
+                const on = open === r.id;
+                const guide = FIX_GUIDE[r.id];
+                return (
+                  <li key={r.id}>
+                    <button type="button" onClick={() => setOpen(on ? null : r.id)} aria-expanded={on} className="grid w-full grid-cols-[22px_96px_1fr_auto] items-center gap-2 px-3 py-2.5 text-left">
+                      <StatusDot status={r.status} size={20} />
+                      <span className="text-[14px] font-bold">{r.label}</span>
+                      <span className={`min-w-0 truncate text-[13px] ${r.status === 'good' ? 'text-body' : TEXT[r.status]}`}>{r.status === 'unknown' ? '확인 전' : r.value}</span>
+                      <SourceTag source={r.source} />
+                    </button>
+                    {on && (
+                      <div className="coach-fade mx-3 mb-3 rounded-[12px] bg-soft p-3 text-[13px] leading-relaxed">
+                        <p className="text-body">{r.why}</p>
+                        <p className="mt-1.5"><b>기준</b> <span className="text-body">{r.rule}</span> <span className="text-[11px] text-sub">(가정값)</span></p>
+                        <p><b>지금</b> <span className="text-body">{r.status === 'unknown' ? GROUPS[r.group].unknown : r.value}</span></p>
+                        {guide && r.status !== 'good' && r.status !== 'unknown' && <p className="mt-1.5"><b>고치는 곳</b> <span className="text-body">{guide.where}</span></p>}
+                        {r.fix && r.status !== 'good' && r.status !== 'unknown' && (
+                          <Link href={`${r.fix.href}${r.fix.kind === 'fix' ? `#${r.id}` : ''}`} className="mt-2 inline-flex min-h-10 items-center rounded-full bg-ink px-4 text-[13px] font-bold text-bg">{r.fix.label} ›</Link>
+                        )}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        );
+      })}
     </Panel>
   );
 }

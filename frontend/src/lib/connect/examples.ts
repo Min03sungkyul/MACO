@@ -2,8 +2,9 @@
  * 키가 없거나 외부 API가 실패했을 때 쓰는 예시 응답 (화면에 "예시"로 표시). 서버·화면 모두 쓴다.
  * 예시는 입력(가게 이름·키워드·길이)을 넣어 그럴듯하게 만들되, 숫자는 재지 않은 값이므로 반드시 예시로 보여 준다.
  */
+import { buildPlan, hookFor } from '@/lib/coach/planRules';
 import type {
-  AiOutput, AiTask, CaptureRead, CoachAnswer, EventPlan, InstaMedia, InstaProfile, MissionPick, NewsPlan, Place, PostPlan, Radar, ReelsPlan, StoreBrief, Trend,
+  AiOutput, AiTask, CaptureRead, CoachAnswer, EventPlan, InstaMedia, InstaProfile, InstaRead, NewsPlan, Place, PlanItem, PostPlan, Radar, ReelsPlan, StoreBrief, Trend,
 } from './types';
 
 export const EXAMPLE_STORE: StoreBrief = {
@@ -96,9 +97,10 @@ function reelsExample(input: Record<string, unknown>): ReelsPlan {
     t += dur;
     i++;
   }
+  const hook = (typeof input.hook === 'string' && input.hook.trim() ? input.hook.trim() : hookFor(topic, keyword)).slice(0, 16);
   return {
     title: `${keyword} 릴스`,
-    hook: `${keyword} 나왔어요`.slice(0, 14),
+    hook,
     scenes,
     endLine1: store.name,
     endLine2: store.near,
@@ -106,6 +108,13 @@ function reelsExample(input: Record<string, unknown>): ReelsPlan {
     hashtags: [`#${keyword.replace(/\s/g, '')}`, `#${store.address.split(' ')[1] ?? '동네'}빵집`, '#빵스타그램', '#동네빵집', `#${store.name.replace(/\s/g, '')}`],
     postTime: '평일 오전 7~8시 (출근길)',
     coverText: keyword,
+    hooks: Array.from(new Set([hook, `${keyword} 지금 나왔어요`.slice(0, 14), `${keyword} 이렇게 만들어요`.slice(0, 14), '오늘 딱 이만큼만'])).slice(0, 3),
+    why: [
+      `첫 장면에 "${hook}"를 크게 넣었어요. 첫 2초에 손이 멈춰야 끝까지 봐요.`,
+      `${length}초 안에 장면 ${scenes.length}개를 3초 안팎으로 바꿨어요. 장면이 빨리 바뀌어야 끝까지 봐요.`,
+      `캡션 첫 줄에 "${keyword}", 마지막 줄에 손님이 할 일(들러 주세요)을 넣었어요. 검색과 방문으로 이어져요.`,
+    ],
+    tryNext: '다음엔 첫 문구를 직접 써 보세요. 손님이 궁금해할 질문으로 시작하면 좋아요.',
   };
 }
 
@@ -158,33 +167,46 @@ function coachExample(input: Record<string, unknown>): CoachAnswer {
   return { answer: '지금 가게에서 가장 비어 있는 곳부터 채우는 게 빨라요. 점검 탭 판정표의 빨간 칸부터 보세요.', steps: ['점검 탭 판정표 보기', '빨간 칸 하나 고르기', '미션 탭에서 고치는 미션 시작'], missionKind: 'fix' };
 }
 
-function pickExample(input: Record<string, unknown>): { picks: MissionPick[] } {
-  const gaps = Array.isArray(input.gaps) ? (input.gaps as string[]) : [];
-  const picks: MissionPick[] = [];
-  const month = Number(input.month) || 12;
-  if (month === 12) picks.push({ id: 'xmas', kind: 'event', title: '크리스마스 케이크 사전예약 30개', why: '12월엔 케이크 예약 검색이 늘어요. 미리 받으면 재료 낭비도 줄어요.' });
-  if (gaps.includes('menuPriced') || gaps.includes('price')) picks.push({ id: 'fix-price', kind: 'fix', title: '플레이스 가격표 채우기', why: '메뉴의 가격이 비어 있으면 손님이 비교하다 떠나요.' });
-  picks.push({ id: 'reels', kind: 'reels', title: '대표 빵 15초 릴스 올리기', why: '영상만 넣으면 자막·캡션은 코치가 만들어요.' });
-  if (gaps.includes('newsDaysAgo') || gaps.includes('news')) picks.push({ id: 'news', kind: 'news', title: '플레이스 소식 올리기', why: '소식이 한 달 넘게 없으면 "영업 중인가?" 하고 지나쳐요.' });
-  picks.push({ id: 'post', kind: 'post', title: '오늘의 빵 사진 게시물', why: '사진 한 장이면 문구 얹은 게시물을 만들어 드려요.' });
-  return { picks: picks.slice(0, 3) };
+function planExample(input: Record<string, unknown>): { items: PlanItem[] } {
+  const store = (input.store as StoreBrief | undefined) ?? EXAMPLE_STORE;
+  return {
+    items: buildPlan({
+      gaps: Array.isArray(input.gaps) ? (input.gaps as string[]) : [],
+      month: Number(input.month) || 12,
+      signature: store.signature,
+      xmasDone: !!input.xmasDone,
+      best: typeof input.best === 'string' ? input.best : undefined,
+      weekIndex: Number(input.weekIndex) || 0,
+    }),
+  };
 }
+
+/** 인스타 프로필 예시 (빈칸이 보이게) */
+export const EXAMPLE_INSTA_READ: InstaRead = {
+  followers: 812, photo: true, bioMenu: true, bioPlace: false, bioHours: false, link: false, highlights: 1,
+  posts30d: 3, lastPostDays: 12, reelsRatio: 0.33, engagement: 2.1, grid: false,
+  notes: '예시 값이에요. 인스타 프로필 화면을 캡처해 올리거나 인스타를 연결하면 실제 값으로 바뀌어요.',
+};
 
 export function aiExample<T extends AiTask>(task: T, input: Record<string, unknown>): AiOutput[T] {
   const map: { [K in AiTask]: () => AiOutput[K] } = {
     'read-capture': () => EXAMPLE_CAPTURE,
+    'read-insta': () => EXAMPLE_INSTA_READ,
     'reels-plan': () => reelsExample(input),
     'post-caption': () => postExample(input),
     'news-post': () => newsExample(input),
     'event-plan': () => eventExample(input),
     'coach-ask': () => coachExample(input),
-    'mission-pick': () => pickExample(input),
+    'week-plan': () => planExample(input),
   };
   return map[task]() as AiOutput[T];
 }
 
 export const EXAMPLE_INSTA: InstaProfile = { userId: 'example', username: 'breadtalk_example', followers: 812, follows: 140, mediaCount: 57 };
+/** 최근 게시물 예시 (인사이트 숫자 포함, 화면에 "예시" 표시) */
 export const EXAMPLE_MEDIA: InstaMedia[] = [
-  { id: 'ex1', caption: '우유식빵 나왔어요 (예시)', type: 'VIDEO', permalink: '', timestamp: '', likes: 48, comments: 3 },
-  { id: 'ex2', caption: '크리스마스 케이크 예약 받아요 (예시)', type: 'IMAGE', permalink: '', timestamp: '', likes: 31, comments: 5 },
+  { id: 'ex1', caption: '우유식빵 반죽부터 굽기까지, 이렇게 만들어요 (예시)', type: 'REELS', permalink: '', timestamp: '', likes: 64, comments: 6, reach: 1840, views: 2630, saved: 41, shares: 18 },
+  { id: 'ex2', caption: '우유식빵 지금 나왔어요 (예시)', type: 'REELS', permalink: '', timestamp: '', likes: 48, comments: 3, reach: 1210, views: 1720, saved: 17, shares: 6 },
+  { id: 'ex3', caption: '크리스마스 케이크 예약 받아요 (예시)', type: 'IMAGE', permalink: '', timestamp: '', likes: 31, comments: 5, reach: 690, views: 880, saved: 12, shares: 4 },
+  { id: 'ex4', caption: '창가 자리에서 커피 한 잔 (예시)', type: 'IMAGE', permalink: '', timestamp: '', likes: 22, comments: 1, reach: 430, views: 540, saved: 3, shares: 1 },
 ];

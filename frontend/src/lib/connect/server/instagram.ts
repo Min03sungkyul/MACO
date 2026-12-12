@@ -1,6 +1,6 @@
 /**
  * 인스타그램 API (Instagram 로그인 방식, 서버 전용). 비즈니스·크리에이터 계정의 액세스 토큰으로 동작한다.
- * - 계정: 팔로워·게시물 수 / 최근 게시물 반응
+ * - 계정: 팔로워·게시물 수·소개 글 / 최근 게시물 반응과 인사이트(도달·저장·공유·조회)
  * - 게시: 컨테이너 만들기 → 상태 확인(동영상은 처리 시간이 걸린다) → 게시
  * 인스타그램이 영상·사진을 가져갈 수 있게 공개 주소(app/connect/media)를 넘긴다.
  */
@@ -25,24 +25,47 @@ async function igFetch<T>(path: string, token: string, init?: { method?: 'GET' |
   return (await r.json()) as T;
 }
 
+type IgUser = { user_id?: string; id?: string; username?: string; followers_count?: number; follows_count?: number; media_count?: number; biography?: string; website?: string; profile_picture_url?: string };
+
 export async function igMe(token: string): Promise<InstaProfile> {
-  const j = await igFetch<{ user_id?: string; id?: string; username?: string; followers_count?: number; follows_count?: number; media_count?: number }>(
-    '/me', token, { params: { fields: 'user_id,username,followers_count,follows_count,media_count' } },
-  );
+  const base = 'user_id,username,followers_count,follows_count,media_count';
+  let j: IgUser;
+  try {
+    // 소개 글·링크·프로필 사진은 인스타 점검(프로필 칸)에 쓴다. 못 받으면 기본 칸만
+    j = await igFetch<IgUser>('/me', token, { params: { fields: `${base},biography,website,profile_picture_url` } });
+  } catch {
+    j = await igFetch<IgUser>('/me', token, { params: { fields: base } });
+  }
   return {
     userId: String(j.user_id ?? j.id ?? ''),
     username: j.username ?? '',
     followers: j.followers_count ?? 0,
     follows: j.follows_count ?? 0,
     mediaCount: j.media_count ?? 0,
+    bio: j.biography,
+    website: j.website,
+    picture: j.profile_picture_url === undefined ? undefined : !!j.profile_picture_url,
   };
+}
+
+type Insight = { name: string; values?: { value?: number }[]; total_value?: { value?: number } };
+const INSIGHT_MEDIA = 8; // 인사이트는 최근 8개만 (호출 한도 아끼기)
+
+/** 게시물 하나의 인사이트. views·shares 를 못 받는 게시물은 reach·saved 만 */
+async function igInsights(token: string, id: string) {
+  const read = (list: Insight[]) => Object.fromEntries(list.map((m) => [m.name, m.total_value?.value ?? m.values?.[0]?.value ?? 0])) as Partial<Record<'reach' | 'saved' | 'shares' | 'views', number>>;
+  try {
+    return read((await igFetch<{ data?: Insight[] }>(`/${id}/insights`, token, { params: { metric: 'reach,saved,shares,views' } })).data ?? []);
+  } catch {
+    return read((await igFetch<{ data?: Insight[] }>(`/${id}/insights`, token, { params: { metric: 'reach,saved' } })).data ?? []);
+  }
 }
 
 export async function igMedia(token: string): Promise<InstaMedia[]> {
   const j = await igFetch<{ data?: { id: string; caption?: string; media_type?: string; media_product_type?: string; permalink?: string; timestamp?: string; like_count?: number; comments_count?: number }[] }>(
     '/me/media', token, { params: { fields: 'id,caption,media_type,media_product_type,permalink,timestamp,like_count,comments_count', limit: '12' } },
   );
-  return (j.data ?? []).map((m) => ({
+  const list: InstaMedia[] = (j.data ?? []).map((m) => ({
     id: m.id,
     caption: (m.caption ?? '').slice(0, 80),
     type: m.media_product_type === 'REELS' ? 'REELS' : m.media_type ?? '',
@@ -51,6 +74,11 @@ export async function igMedia(token: string): Promise<InstaMedia[]> {
     likes: m.like_count ?? 0,
     comments: m.comments_count ?? 0,
   }));
+  const ins = await Promise.allSettled(list.slice(0, INSIGHT_MEDIA).map((m) => igInsights(token, m.id)));
+  ins.forEach((r, i) => {
+    if (r.status === 'fulfilled') Object.assign(list[i], r.value);
+  });
+  return list;
 }
 
 /** 게시 1단계: 컨테이너 만들기 */
