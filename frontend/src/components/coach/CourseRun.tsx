@@ -31,7 +31,7 @@ export function CourseRun({ id }: { id: string }) {
 function Head({ course, onBack, right }: { course: Course; onBack: () => void; right?: ReactNode }) {
   return (
     <header className="flex h-14 items-center gap-1">
-      <button type="button" aria-label="뒤로" onClick={onBack} className="-ml-2 flex size-10 items-center justify-center text-[22px] text-sub">‹</button>
+      <button type="button" aria-label="뒤로" onClick={onBack} className="-ml-2 flex size-10 items-center justify-center text-2xl text-sub">‹</button>
       <h1 className="flex-1 truncate text-[15px] text-sub">레디셋 코스 {course.code}, {course.title}</h1>
       {right}
     </header>
@@ -93,7 +93,7 @@ function Learn({ onNext, onSkip }: { onNext: () => void; onSkip: () => void }) {
 
   return (
     <>
-      <div className="flex items-center justify-between px-1">
+      <div className="flex items-center justify-between">
         <p className="text-[14px] font-bold text-accent">카드 {i + 1}/{P5_LEARN.length}</p>
         <div className="flex gap-1.5" aria-hidden>{P5_LEARN.map((_, k) => <span key={k} className={`size-2 rounded-full ${k === i ? 'bg-accent' : 'bg-off'}`} />)}</div>
       </div>
@@ -166,7 +166,7 @@ function Learn({ onNext, onSkip }: { onNext: () => void; onSkip: () => void }) {
         <Panel>
           <p className="text-[14px] font-bold">다음 카드</p>
           <ol className="mt-2 flex flex-col gap-1 text-[14px] text-body">
-            {rest.map((r, k) => <li key={r.title}><span className="mr-1.5 tabular-nums">{i + k + 2}</span>{r.kicker}: {r.title}</li>)}
+            {rest.map((r, k) => <li key={r.title} className="flex gap-1.5"><span className="w-3 shrink-0 tabular-nums">{i + k + 2}</span><span>{r.kicker}: {r.title}</span></li>)}
           </ol>
         </Panel>
       )}
@@ -406,7 +406,7 @@ function CoursePreview({ course }: { course: Course }) {
   return (
     <main className="flex flex-col gap-3 pb-6">
       <Head course={course} onBack={() => router.push('/coach#courses')} />
-      <div className="px-1">
+      <div>
         <p className="text-[13px] font-bold text-accent">{course.level}</p>
         <Display className="mt-1 text-[26px]">{course.title}</Display>
       </div>

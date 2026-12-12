@@ -89,3 +89,12 @@
   .coach-print, .coach-print * { visibility: visible }
   .coach-print { position: absolute; inset: 0; margin: 0 auto; width: 100%; box-shadow: none !important }
 }
+
+/*
+ * 글 줄바꿈·정렬 (2026-12-12 주승준). 한글이 단어 중간에서 끊기지 않게 어절 단위로 줄을 바꾸고,
+ * 제목은 줄 길이를 고르게, 본문은 마지막 줄에 한두 글자만 남지 않게 한다.
+ * 띄어쓰기 없는 긴 글(주소·링크)은 칸을 넘지 않게 그 자리에서 끊는다.
+ */
+.coach-app { word-break: keep-all; overflow-wrap: anywhere; }
+.coach-app :is(h1, h2, h3, .font-display) { text-wrap: balance; }
+.coach-app :is(p, li, dd, label) { text-wrap: pretty; }

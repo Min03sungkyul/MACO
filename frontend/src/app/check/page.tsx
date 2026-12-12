@@ -99,8 +99,8 @@ export default function CheckPage() {
         </p>
         {!s.check.factAnswer ? (
           <div className="mt-3 flex gap-2">
-            <button type="button" onClick={() => patch.check({ factAnswer: 'same' })} className={`${BTN.outline} min-h-12 flex-1 text-[15px]`}>네, 우유식빵이에요</button>
-            <button type="button" onClick={() => patch.check({ factAnswer: 'diff' })} className={`${BTN.outline} min-h-12 flex-1 text-[15px]`}>다른 빵이에요</button>
+            <button type="button" onClick={() => patch.check({ factAnswer: 'same' })} className={`${BTN.outline} min-h-12 flex-[1.4] px-3 text-[15px]`}>네, 우유식빵이에요</button>
+            <button type="button" onClick={() => patch.check({ factAnswer: 'diff' })} className={`${BTN.outline} min-h-12 flex-1 px-3 text-[15px]`}>다른 빵이에요</button>
           </div>
         ) : (
           <p className="coach-fade mt-3 rounded-[12px] bg-soft px-4 py-3 text-[14px] leading-relaxed text-body">

@@ -47,7 +47,7 @@ export default function ResultPage() {
 
   return (
     <main className="flex flex-col gap-3 pt-5">
-      <header className="flex items-end justify-between px-1">
+      <header className="flex items-end justify-between">
         <h1 className="text-[22px] font-extrabold">결과</h1>
         <span className="text-[12px] text-sub">{mounted ? `${dateLabel(demoToday(s))} 기준` : ''}</span>
       </header>

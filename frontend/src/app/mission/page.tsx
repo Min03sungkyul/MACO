@@ -25,7 +25,7 @@ export default function MissionPage() {
 
   return (
     <main className="flex flex-col gap-3 pt-5">
-      <div className="coach-rise px-1">
+      <div className="coach-rise">
         <div className="flex items-center justify-between">
           <p className="text-[14px] text-sub">{level2 ? '2단계 · 핵심 조건 고르기' : '이번 주 베스트 1안'}</p>
           <span className="rounded-full bg-accent-soft px-2.5 py-1 text-[12px] font-bold text-accent">{d > 0 ? `마감 D-${d}` : '마감'}</span>

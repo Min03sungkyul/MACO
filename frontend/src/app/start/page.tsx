@@ -62,7 +62,7 @@ export default function StartPage() {
   return (
     <main className="flex min-h-dvh flex-col pt-5 pb-6">
       <div className="flex h-8 items-center gap-3">
-        {step > 0 ? <button type="button" onClick={() => setStep(step - 1)} className="text-[14px] font-bold text-body">이전</button> : <span className="w-0" />}
+        {step > 0 ? <button type="button" onClick={() => setStep(step - 1)} className="text-[14px] font-bold text-body">이전</button> : null}
         <div className="flex flex-1 gap-1.5" aria-label={`${STEPS}단계 중 ${step + 1}단계`}>
           {Array.from({ length: STEPS }, (_, i) => <span key={i} className={`h-1.5 flex-1 rounded-full transition-colors ${i <= step ? 'bg-accent' : 'bg-off'}`} />)}
         </div>
@@ -73,7 +73,7 @@ export default function StartPage() {
         {step === 0 && (
           <Q title="우리 가게를 찾아 주세요" sub="가게 이름을 치면 바로 찾아요.">
             <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="가게 이름" placeholder="예: 브레드톡"
-              className="min-h-14 rounded-[14px] border-[1.5px] border-line bg-bg px-5 text-[16px] outline-none focus:border-accent" />
+              className="min-h-14 rounded-[14px] border-[1.5px] border-line bg-bg px-4 text-[16px] outline-none focus:border-accent" />
             <p className="mt-2.5 text-[13px] text-body">카카오 지도에 등록된 가게에서 찾아요.</p>
             <div className="mt-3 flex flex-col gap-2">
               {results.map((r) => (

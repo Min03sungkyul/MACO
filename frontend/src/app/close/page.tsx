@@ -65,7 +65,7 @@ export default function ClosePage() {
         <span className="text-[13px] text-sub">{dateLabel(today)}</span>
       </header>
 
-      <div className="px-1">
+      <div>
         <p className="text-[20px] leading-snug font-bold">오늘 가게는 어땠나요?</p>
         <p className="mt-1 text-[14px] text-sub">시간대마다 한 번씩 눌러 주세요. 안 해도 되는 날은 건너뛰어도 괜찮아요.</p>
       </div>

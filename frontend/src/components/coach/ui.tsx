@@ -57,7 +57,7 @@ export function Eyebrow({ children, tone = 'sub' }: { children: ReactNode; tone?
 
 export function SectionTitle({ children, right }: { children: ReactNode; right?: ReactNode }) {
   return (
-    <div className="mt-2 flex items-end justify-between px-1">
+    <div className="mt-2 flex items-end justify-between">
       <h2 className="text-[15px] font-bold text-ink">{children}</h2>
       {right}
     </div>

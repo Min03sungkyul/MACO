@@ -32,7 +32,7 @@ export default function CoachPage() {
 
   return (
     <main className="flex flex-col gap-3 pt-5">
-      <header className="flex items-end justify-between px-1">
+      <header className="flex items-end justify-between">
         <h1 className="text-[22px] font-extrabold">코치</h1>
         <span className="text-[12px] text-sub">막힐 때 여기서 찾아요</span>
       </header>
