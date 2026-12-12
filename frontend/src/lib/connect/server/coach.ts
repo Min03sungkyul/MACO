@@ -4,7 +4,7 @@
  */
 import Anthropic from '@anthropic-ai/sdk';
 import { CLAUDE_MODEL } from './ai';
-import { ConnError } from './keys';
+import { ConnError, scrub } from './keys';
 
 export type ChatMsg = { role: 'user' | 'assistant'; content: string };
 
@@ -121,7 +121,7 @@ export async function streamCoach(apiKey: string, messages: ChatMsg[], ctx: Coac
 }
 
 function toConnError(e: unknown) {
-  if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return new ConnError(401, 'Claude 키가 올바르지 않아요');
+  if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return new ConnError(e.status ?? 401, scrub((e.error as { error?: { message?: string } } | undefined)?.error?.message ?? 'Claude 인증 실패').slice(0, 160));
   if (e instanceof Anthropic.RateLimitError) return new ConnError(429, 'Claude 호출 한도');
   if (e instanceof Anthropic.BadRequestError) return new ConnError(400, `Claude 요청 오류: ${e.message.slice(0, 80)}`);
   if (e instanceof Anthropic.APIError) return new ConnError(e.status ?? 500, 'Claude 오류');

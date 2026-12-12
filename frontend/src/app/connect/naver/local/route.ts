@@ -12,6 +12,6 @@ export async function GET(req: Request) {
   try {
     return ok(await localSearch(q, id, secret), 'api');
   } catch (e) {
-    return ok(examplePlaces(q), 'example', `네이버 검색: ${reasonOf(e)}`);
+    return ok(examplePlaces(q), 'example', `네이버 검색: ${reasonOf(e, 'naverSearch')}`);
   }
 }

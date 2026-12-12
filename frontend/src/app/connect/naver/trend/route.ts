@@ -18,6 +18,6 @@ export async function POST(req: Request) {
   try {
     return ok(await searchTrend(keywords, id, secret), 'api');
   } catch (e) {
-    return ok(exampleTrend(keywords), 'example', `데이터랩: ${reasonOf(e)} · 네이버 개발자 앱에 '데이터랩(검색어트렌드)'을 켰는지 확인하세요`);
+    return ok(exampleTrend(keywords), 'example', `데이터랩: ${reasonOf(e, 'naverSearch')} · 네이버 개발자 앱에 '데이터랩(검색어트렌드)'을 켰는지 확인하세요`);
   }
 }

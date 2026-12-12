@@ -16,6 +16,6 @@ export async function GET(req: Request) {
   try {
     return ok(await radarAround(key, lat, lng, r, cat, name), 'api');
   } catch (e) {
-    return ok(exampleRadar(r), 'example', `상권정보: ${reasonOf(e)}`);
+    return ok(exampleRadar(r), 'example', `상권정보: ${reasonOf(e, 'dataGoKr')}`);
   }
 }
