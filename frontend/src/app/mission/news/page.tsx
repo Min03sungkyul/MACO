@@ -6,7 +6,7 @@
  */
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { SourceTag } from '@/components/coach/SourceTag';
+import { SourceNote, SourceTag } from '@/components/coach/SourceTag';
 import { BTN, Chip, copyText, Display, Panel } from '@/components/coach/ui';
 import { runAiTask } from '@/lib/connect/client';
 import type { NewsPlan, Source } from '@/lib/connect/types';
@@ -61,7 +61,7 @@ export default function NewsPage() {
           </div>
           <input value={plan.title} maxLength={30} onChange={(e) => setPlan({ ...plan, title: e.target.value })} className="mt-3 min-h-12 w-full rounded-[12px] border-[1.5px] border-line bg-bg px-3 text-[16px] font-bold" />
           <textarea value={plan.text} rows={6} onChange={(e) => setPlan({ ...plan, text: e.target.value.slice(0, 1000) })} className="mt-2 w-full rounded-[12px] border-[1.5px] border-line bg-bg p-3 text-[15px] leading-relaxed" />
-          {src?.note && <p className="mt-1 text-[12px] text-sub">{src.note}</p>}
+          <SourceNote source={src?.source} note={src?.note} />
           <ol className="mt-3 flex flex-col gap-1.5 rounded-[12px] bg-soft p-3 text-[13px] leading-relaxed text-body">
             <li><b className="text-ink">1.</b> [글 복사]를 눌러요.</li>
             <li><b className="text-ink">2.</b> 스마트플레이스 → 소식 → 새 소식에 붙여 넣고, 사진 1장을 골라 올려요.</li>

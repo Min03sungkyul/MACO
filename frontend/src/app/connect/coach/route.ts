@@ -9,6 +9,22 @@ const MAX_BODY = 40_000;
 /** 키가 없을 때 먼저 보는 자주 묻는 질문 (코치 창의 질문 예시와 짝) */
 const QUICK: { test: RegExp; reply: (ctx: CoachContext) => string }[] = [
   {
+    // 이번 달 행사·주의할 점 → 시즌 행사 제안 (화면이 답 아래에 [할 일에 추가] 버튼을 붙인다)
+    test: /이번\s*달|이달|이벤트|행사|주의|시즌|크리스마스|연말|할 만한/,
+    reply: (ctx) => {
+      const today = /^\d{4}-\d{2}-\d{2}$/.test(ctx.today ?? '') ? ctx.today! : '';
+      const month = today ? Number(today.slice(5, 7)) : 12;
+      const day = today ? Number(today.slice(8, 10)) : 1;
+      const added = (ctx.added ?? []).join(' ');
+      if (month === 12 && day <= 24) {
+        const left = 25 - day;
+        if (/크리스마스/.test(added)) return `크리스마스 케이크 예약은 이미 할 일에 있어요. 홈의 [오늘 할 일]에서 시작하면 POP·QR·소식을 코치가 한 번에 만들어요. 예약 마감(21일) 전에 소식을 한 번 더 올리면 좋아요.`;
+        return `크리스마스까지 ${left}일 남았어요. 이맘때는 '케이크 예약' 검색이 많이 늘어요. ${ctx.store?.signature || '케이크'}로 크리스마스 케이크 사전 예약을 받아 보시면 좋겠어요. 수량을 30개처럼 정해 두면 재료 낭비가 없고, 예약할 때 전화번호를 같이 받으면 노쇼도 막을 수 있어요. 주의할 점: 마감일(21일)과 포장 상자는 미리 정해 두세요. 할 일에 추가할까요?`;
+      }
+      return `이번 달은 손님이 적은 평일 오후를 채우는 '타임 세일'을 추천해요. 오후 2~5시에만 세트 할인을 걸고, 계산대 QR로 몇 명이 왔는지 세어 봐요. 주의할 점: 할인 폭보다 '이 시간에만'이라는 이유가 더 중요해요. 할 일에 추가할까요?`;
+    },
+  },
+  {
     test: /어떻게 고쳐/,
     reply: () => '점검 탭 맨 위 "이번 달 고칠 3가지"에서 그 칸의 버튼을 누르면, 어디 화면에서 무엇을 바꾸는지 순서대로 보여 드려요. 보통 5분이면 끝나요. 고친 뒤 캡처를 다시 올리면 점수가 바로 올라가요.',
   },
@@ -93,10 +109,10 @@ export async function POST(req: Request) {
   if (!messages) return fail(400, 'BAD_MESSAGES', '질문을 읽지 못했어요');
   const last = messages[messages.length - 1].content;
   const key = keyOf(req, 'anthropic');
-  if (!key) return respond(textStream(exampleReply(last, ctx)), 'example', 'Claude 키가 없어 예시로 답했어요');
+  if (!key) return respond(textStream(exampleReply(last, ctx)), 'example', 'Claude 키가 없어 기본 답으로 답했어요');
   try {
     return respond(await streamCoach(key, messages, ctx), 'claude');
   } catch (e) {
-    return respond(textStream(exampleReply(last, ctx)), 'example', `Claude: ${reasonOf(e)} · 예시로 답했어요`);
+    return respond(textStream(exampleReply(last, ctx)), 'example', `Claude: ${reasonOf(e)} · 기본 답으로 답했어요`);
   }
 }

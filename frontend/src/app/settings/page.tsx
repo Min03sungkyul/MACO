@@ -9,6 +9,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
+import { BrandLogo } from '@/components/coach/glyphs';
 import { BTN, Chip, Panel, Segmented, Sheet } from '@/components/coach/ui';
 import { ThemeSwitch } from '@/components/ui/ThemeSwitch';
 import { serverStatus, testConnection } from '@/lib/connect/client';
@@ -29,7 +30,7 @@ const CONNS: ConnDef[] = [
   { id: 'instagram', field: 'instagram', name: '인스타그램', does: '릴스·게시물 바로 올리기, 팔로워·반응 숫자', how: ['인스타 계정을 프로페셔널(비즈니스·크리에이터)로 바꾸기', '[인스타로 로그인] 또는 Meta 개발자 앱에서 받은 장기 토큰 붙여 넣기'], site: 'developers.facebook.com' },
 ];
 
-const STATE_LABEL = { env: '서버 키', device: '이 기기 키', none: '예시로 동작' } as const;
+const STATE_LABEL = { env: '서버 키', device: '이 기기 키', none: '기본값으로 동작' } as const;
 
 function connState(c: ConnDef, st: ServerStatus | null, keys: Keys): keyof typeof STATE_LABEL {
   if (st?.env[c.id]) return 'env';
@@ -104,7 +105,7 @@ export default function SettingsPage() {
     rows.push({ label: '이 기기 저장', state: storageOk ? '정상' : '막힘 (사생활 보호 모드?)', ok: storageOk });
     for (const c of CONNS) {
       const r = await test(c.id);
-      rows.push({ label: c.name, state: r.ok ? `실제 · ${r.message}` : `예시로 동작 · ${r.message}`, ok: r.ok });
+      rows.push({ label: c.name, state: r.ok ? `실제 · ${r.message}` : `기본값 · ${r.message}`, ok: r.ok });
     }
     try {
       const q = await fetch(`/demo-sync/qr?r=${encodeURIComponent(s.room)}`, { cache: 'no-store' });
@@ -133,7 +134,7 @@ export default function SettingsPage() {
       {!mounted || !brief ? <div className="h-16 animate-pulse rounded-card bg-bg" /> : (
         <div className="coach-rise flex items-center gap-2 rounded-card bg-bg px-4 py-3">
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[16px] font-bold">{brief.name} <span className="text-[12px] font-semibold text-sub">· {s.place ? (s.place.source === 'example' ? '예시 가게' : '네이버 정보') : `시연 가게`}</span></p>
+            <p className="truncate text-[16px] font-bold">{brief.name} <span className="text-[12px] font-semibold text-sub">· {s.place ? (s.place.source === 'example' ? '우리 가게' : '네이버 정보') : `시연 가게`}</span></p>
             <p className="truncate text-[12px] text-sub">{brief.category} · 대표 메뉴 {brief.signature} · {TONES.find((t) => t.id === s.profile.tone)?.label}</p>
           </div>
           <button type="button" onClick={() => setStoreEdit(true)} className={BTN.pill}>고치기</button>
@@ -164,9 +165,9 @@ export default function SettingsPage() {
 
       {/* 인스타 연결 */}
       <Panel className="coach-rise flex items-center gap-3 p-4">
-        <span className={`size-2.5 shrink-0 rounded-full ${igState === 'none' ? 'bg-off' : 'bg-good'}`} aria-hidden />
+        <BrandLogo name="insta" className="size-9" />
         <div className="min-w-0 flex-1">
-          <p className="text-[16px] font-bold">인스타그램</p>
+          <p className="flex items-center gap-1.5 text-[16px] font-bold">인스타그램<span className={`size-2 shrink-0 rounded-full ${igState === 'none' ? 'bg-off' : 'bg-good'}`} aria-hidden /></p>
           <p className="text-[12px] text-sub">{igState === 'none' ? '연결하면 바로 올리기·팔로워·게시물 성적표가 실제 숫자로 바뀌어요' : `연결됨 (${STATE_LABEL[igState]}) · 바로 올리기와 성적표가 실제로 동작해요`}</p>
           {igMsg && <p className="mt-1 text-[12px] font-semibold text-accent">{igMsg}</p>}
         </div>
@@ -193,8 +194,8 @@ export default function SettingsPage() {
       {dev && (
         <div className="coach-fade flex flex-col gap-3">
       {/* 연결 */}
-      <p className="mt-2 flex items-center justify-between px-1 text-[14px] font-bold">API 연결 <span className="text-[12px] font-normal text-sub">{stLoaded ? (st ? '앱 서버 연결됨' : '앱 서버 없음 · 모두 예시') : '확인 중…'}</span></p>
-      <p className="-mt-1 px-1 text-[12px] leading-relaxed text-sub">키를 넣지 않아도 앱은 예시로 동작해요. 키는 이 기기에만 저장되고, 앱 서버를 거쳐 그 회사에만 보내요. 여러 사람이 쓰는 폰에는 넣지 마세요.</p>
+      <p className="mt-2 flex items-center justify-between px-1 text-[14px] font-bold">API 연결 <span className="text-[12px] font-normal text-sub">{stLoaded ? (st ? '앱 서버 연결됨' : '앱 서버 없음 · 모두 기본값') : '확인 중…'}</span></p>
+      <p className="-mt-1 px-1 text-[12px] leading-relaxed text-sub">키를 넣지 않아도 앱은 기본값(안양 카페 자료)으로 동작해요. 키는 이 기기에만 저장되고, 앱 서버를 거쳐 그 회사에만 보내요. 여러 사람이 쓰는 폰에는 넣지 마세요.</p>
       <Panel className="coach-rise p-2">
         <ul className="divide-y divide-line">
           {CONNS.map((c) => {
@@ -260,7 +261,7 @@ export default function SettingsPage() {
         <div className="flex items-center justify-between gap-2">
           <div>
             <p className="text-[17px] font-bold">앱 상태 점검</p>
-            <p className="mt-0.5 text-[13px] text-sub">기능마다 실제로 도는지, 예시로 도는지 한 번에 확인해요</p>
+            <p className="mt-0.5 text-[13px] text-sub">기능마다 실제로 도는지, 기본값으로 도는지 한 번에 확인해요</p>
           </div>
         </div>
         <button type="button" disabled={healthBusy} onClick={() => void runHealth()} className={`${BTN.dark} mt-3 w-full`}>{healthBusy ? '점검 중…' : '전체 점검하기'}</button>
@@ -282,7 +283,7 @@ export default function SettingsPage() {
           <Row href="/demo">시연 순서·엔딩 카드</Row>
           <Row href={mounted ? `/c/pop?r=${s.room}` : '#'}>손님 예약 화면 열기 (이 기기)</Row>
           <button type="button" disabled={s.weekOffset >= 4} onClick={() => { skipFourWeeks(); router.push('/result#month'); }} className="flex min-h-13 items-center justify-between rounded-[12px] px-3 text-left text-[15px] font-semibold disabled:text-sub">
-            4주 넘기기 (예시 기록 채우기)<span className="text-sub">{s.weekOffset >= 4 ? '완료' : '⏩'}</span>
+            4주 넘기기 (기록 채우기)<span className="text-sub">{s.weekOffset >= 4 ? '완료' : '⏩'}</span>
           </button>
           <button type="button" onClick={() => clearKeys()} className="flex min-h-13 items-center justify-between rounded-[12px] px-3 text-left text-[15px] font-semibold">
             이 기기에 저장한 키 모두 지우기<span className="text-sub">⌫</span>
