@@ -3,18 +3,21 @@
 /**
  * 코치 앱 공통 부품 (탭 전용으로 먼저 만들고 주승준에게 공통화를 요청한다).
  * 색은 토큰만 쓴다. 한 화면에 accent 버튼은 한 곳만.
+ * 리뉴얼 2026-12-13 (docs/09, 네이버페이 레퍼런스): 흰 카드 + 얕은 그림자, pill 탭·칩, 가운데 제목 시트.
+ * 공통화 요청: ListRow · Stat · LineTabs · SheetOption
  */
 import Link from 'next/link';
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import QRCode from 'qrcode';
 import { GLOSSARY, STUCK } from '@/lib/coach/content';
+import { Icon } from './glyphs';
 import type { Signal } from '@/lib/coach/seed';
 
 // ───────── 카드 ─────────
 
 type PanelTone = 'plain' | 'accent' | 'warm' | 'deep' | 'soft';
 const PANEL: Record<PanelTone, string> = {
-  plain: 'bg-bg',
+  plain: 'bg-bg shadow-card',
   accent: 'bg-accent text-bg',
   warm: 'bg-warm',
   deep: 'bg-deep text-bg',
@@ -27,11 +30,12 @@ export function Panel({ children, tone = 'plain', className = '', as: Tag = 'sec
 
 /** 버튼 모양 (Figma Button: 파랑 = 주 행동, 흰 테두리 = 보조, 검정 = 그다음 행동, 점선 = 복사·초안) */
 export const BTN = {
-  primary: 'inline-flex min-h-14 items-center justify-center rounded-button bg-accent px-5 text-[17px] font-bold text-bg transition active:scale-[.98] disabled:bg-off',
-  outline: 'inline-flex min-h-14 items-center justify-center rounded-button border-[1.5px] border-off bg-bg px-5 text-[16px] font-bold text-ink transition active:scale-[.98]',
-  dark: 'inline-flex min-h-14 items-center justify-center rounded-button bg-ink px-5 text-[17px] font-bold text-bg transition active:scale-[.98] disabled:bg-off',
+  primary: 'inline-flex min-h-13 items-center justify-center rounded-button bg-accent px-5 text-[16px] font-bold text-bg transition active:scale-[.98] disabled:bg-off disabled:text-sub',
+  outline: 'inline-flex min-h-13 items-center justify-center rounded-button border border-line bg-bg px-5 text-[16px] font-bold text-ink transition active:scale-[.98]',
+  dark: 'inline-flex min-h-13 items-center justify-center rounded-button bg-ink px-5 text-[16px] font-bold text-bg transition active:scale-[.98] disabled:bg-off disabled:text-sub',
+  soft: 'inline-flex min-h-13 items-center justify-center rounded-button bg-accent-soft px-5 text-[16px] font-bold text-accent transition active:scale-[.98] disabled:bg-soft disabled:text-sub',
   dashed: 'inline-flex min-h-13 items-center justify-center rounded-button border-2 border-dashed border-accent bg-accent-soft px-5 text-[15px] font-bold text-accent transition active:scale-[.98]',
-  pill: 'inline-flex min-h-9 items-center justify-center rounded-full border-[1.5px] border-off bg-bg px-3 text-[13px] font-bold text-ink',
+  pill: 'inline-flex min-h-9 items-center justify-center rounded-chip bg-soft px-3.5 text-[13px] font-bold text-ink transition active:scale-[.97]',
 };
 
 /** 화면 큰 제목 (Figma 제목 글꼴) */
@@ -61,7 +65,7 @@ export function Eyebrow({ children, tone = 'sub' }: { children: ReactNode; tone?
 export function SectionTitle({ children, right }: { children: ReactNode; right?: ReactNode }) {
   return (
     <div className="mt-2 flex items-end justify-between">
-      <h2 className="text-[15px] font-bold text-ink">{children}</h2>
+      <h2 className="text-heading font-bold tracking-[-0.02em] text-ink">{children}</h2>
       {right}
     </div>
   );
@@ -70,7 +74,7 @@ export function SectionTitle({ children, right }: { children: ReactNode; right?:
 export function Chip({ on, children, onClick }: { on?: boolean; children: ReactNode; onClick?: () => void }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={on}
-      className={`min-h-11 rounded-full border px-4 text-[15px] transition active:scale-[.97] ${on ? 'border-accent bg-accent-soft font-semibold text-accent' : 'border-line bg-bg text-body'}`}>
+      className={`min-h-9 shrink-0 rounded-chip border px-3.5 text-[13px] transition active:scale-[.97] ${on ? 'border-ink bg-ink font-bold text-bg' : 'border-line bg-bg font-semibold text-body'}`}>
       {children}
     </button>
   );
@@ -93,13 +97,66 @@ export const SIGNAL_TEXT: Record<Signal, string> = { good: '좋아요', mid: '�
 
 export function Segmented<T extends string>({ items, value, onChange }: { items: { id: T; label: string }[]; value: T; onChange: (v: T) => void }) {
   return (
-    <div role="tablist" className="flex rounded-[16px] bg-off/60 p-1">
+    <div role="tablist" className="flex rounded-chip bg-soft p-1">
       {items.map((it) => (
         <button key={it.id} type="button" role="tab" aria-selected={value === it.id} onClick={() => onChange(it.id)}
-          className={`min-h-11 flex-1 rounded-[13px] px-2 text-[14px] transition ${value === it.id ? 'bg-bg font-bold text-ink shadow-[0_1px_2px_rgb(0_0_0/0.08)]' : 'text-body'}`}>
+          className={`min-h-10 flex-1 rounded-chip px-2 text-[14px] transition ${value === it.id ? 'bg-bg font-bold text-ink shadow-[0_1px_4px_rgb(0_0_0/0.08)]' : 'font-semibold text-sub'}`}>
           {it.label}
         </button>
       ))}
+    </div>
+  );
+}
+
+/** 밑줄 탭 (카드 안 목록 전환). 활성만 ink 굵게 + 밑줄 */
+export function LineTabs<T extends string>({ items, value, onChange }: { items: { id: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+  return (
+    <div role="tablist" className="flex gap-5 border-b border-line">
+      {items.map((it) => (
+        <button key={it.id} type="button" role="tab" aria-selected={value === it.id} onClick={() => onChange(it.id)}
+          className={`-mb-px min-h-11 border-b-2 text-[15px] transition ${value === it.id ? 'border-ink font-extrabold text-ink' : 'border-transparent font-semibold text-sub'}`}>
+          {it.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// ───────── 목록 행 · 숫자 ─────────
+
+/** 목록 한 줄: 아이콘 · 제목/부가 2줄 · 오른쪽 값 · › (href나 onClick이 있으면 누를 수 있음) */
+export function ListRow({ icon, title, sub, right, href, onClick, chevron, className = '' }: {
+  icon?: ReactNode; title: ReactNode; sub?: ReactNode; right?: ReactNode; href?: string; onClick?: () => void; chevron?: boolean; className?: string;
+}) {
+  const body = (
+    <>
+      {icon}
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] leading-snug font-bold text-ink">{title}</span>
+        {sub && <span className="mt-0.5 block text-[13px] leading-snug text-sub">{sub}</span>}
+      </span>
+      {right && <span className="shrink-0 text-right text-[15px] font-bold text-ink">{right}</span>}
+      {(chevron ?? !!(href || onClick)) && <Icon name="chevron" className="size-4 shrink-0 text-off" />}
+    </>
+  );
+  const cls = `flex min-h-14 w-full items-center gap-3 py-3 text-left ${className}`;
+  if (href) return <Link href={href} className={cls}>{body}</Link>;
+  if (onClick) return <button type="button" onClick={onClick} className={`${cls} transition active:opacity-70`}>{body}</button>;
+  return <div className={cls}>{body}</div>;
+}
+
+/** 숫자가 주인공: 작은 회색 라벨 + 큰 굵은 숫자 (+ 단위, 비교 한 줄) */
+export function Stat({ label, value, unit, icon, note, size = 'md', className = '' }: {
+  label: ReactNode; value: ReactNode; unit?: string; icon?: ReactNode; note?: ReactNode; size?: 'md' | 'lg'; className?: string;
+}) {
+  return (
+    <div className={`flex flex-col items-start ${className}`}>
+      {icon && <span className="mb-2">{icon}</span>}
+      <span className="text-[12px] font-semibold text-sub">{label}</span>
+      <span className={`mt-0.5 leading-none font-extrabold tracking-[-0.03em] tabular-nums ${size === 'lg' ? 'text-display' : 'text-[24px]'}`}>
+        {value}{unit && <span className="ml-0.5 text-[13px] font-bold tracking-normal text-sub">{unit}</span>}
+      </span>
+      {note && <span className="mt-1.5 text-[12px] font-bold text-accent">{note}</span>}
     </div>
   );
 }
@@ -117,12 +174,31 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   return (
     <div className="coach-fade fixed inset-0 z-50 flex items-end justify-center bg-overlay" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}
-        className="coach-sheet max-h-[85dvh] w-full max-w-app overflow-y-auto rounded-t-[24px] bg-bg px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+24px)]">
-        <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-line" />
-        {title && <h2 className="mb-3 text-lg font-bold">{title}</h2>}
+        className="coach-sheet max-h-[85dvh] w-full max-w-app overflow-y-auto rounded-t-sheet bg-bg px-5 pt-2.5 pb-[calc(env(safe-area-inset-bottom)+24px)] shadow-sheet">
+        <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-line" />
+        <div className="relative mb-3 flex min-h-11 items-center justify-center">
+          {title && <h2 className="px-10 text-center text-[17px] font-bold">{title}</h2>}
+          <button type="button" aria-label="닫기" onClick={onClose} className="absolute top-0 right-[-8px] flex size-11 items-center justify-center text-sub">
+            <Icon name="close" className="size-5" />
+          </button>
+        </div>
         {children}
       </div>
     </div>
+  );
+}
+
+/** 시트 안 선택 행: 고르면 오른쪽에 accent 체크 */
+export function SheetOption({ on, onClick, icon, children, sub }: { on?: boolean; onClick: () => void; icon?: ReactNode; children: ReactNode; sub?: ReactNode }) {
+  return (
+    <button type="button" aria-pressed={!!on} onClick={onClick} className="flex min-h-13 w-full items-center gap-3 py-2 text-left transition active:opacity-70">
+      {icon}
+      <span className="min-w-0 flex-1">
+        <span className={`block text-[15px] ${on ? 'font-bold text-accent' : 'font-semibold text-ink'}`}>{children}</span>
+        {sub && <span className="block text-[12px] text-sub">{sub}</span>}
+      </span>
+      {on && <Icon name="done" className="size-5 shrink-0 text-accent" />}
+    </button>
   );
 }
 

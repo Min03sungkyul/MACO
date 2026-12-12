@@ -117,7 +117,7 @@ export function CustomerReserve({ code }: { code: string }) {
           <p className="mt-1 text-[15px] text-body">{XMAS.pickupLabel} {saved.pickup}, 케이크 {saved.qty}개</p>
         </div>
 
-        <div className="mt-5 rounded-[18px] border-2 border-dashed border-ink px-4 py-5 text-center">
+        <div className="mt-5 rounded-card border-2 border-dashed border-ink px-4 py-5 text-center">
           <p className="text-[14px] text-sub">픽업할 때 보여 주세요</p>
           <p className="glyph-mid mt-1 font-display text-[52px] leading-none tracking-[0.02em] tabular-nums"><DisplayNum text={ticket(saved.seq)} /></p>
           <p className="mt-2 text-[12px] text-sub">{saved.name ? `${saved.name} 님 · ` : ''}이 화면을 캡처해 두면 편해요</p>
@@ -125,9 +125,9 @@ export function CustomerReserve({ code }: { code: string }) {
         </div>
 
         {by && (
-          <div className="mt-4 rounded-[20px] bg-soft p-4">
+          <div className="mt-4 rounded-card bg-soft p-4">
             <p className="text-[13px] text-sub">그 순간 사장님 앱에서는</p>
-            <div className="mt-2 rounded-[16px] bg-bg p-4">
+            <div className="mt-2 rounded-card bg-bg shadow-card p-4">
               <div className="flex items-center justify-between">
                 <p className="text-[15px] font-bold">채널별 예약</p>
                 <span className="text-[12px] text-sub">방금 1건 추가</span>
@@ -158,7 +158,7 @@ export function CustomerReserve({ code }: { code: string }) {
             시연용 · 다른 손님으로 한 번 더 예약하기
           </button>
         )}
-        <p className="mt-auto pt-10 text-center text-[11px] text-sub">MACO 시연용 예약 화면 · 실제 주문·결제는 되지 않아요</p>
+        <p className="mt-auto pt-10 text-center text-micro text-sub">MACO 시연용 예약 화면 · 실제 주문·결제는 되지 않아요</p>
       </main>
     );
   }
@@ -182,11 +182,11 @@ export function CustomerReserve({ code }: { code: string }) {
     <main className="flex min-h-dvh flex-col pb-[calc(env(safe-area-inset-bottom)+104px)]">
       <Strip text={`손님 휴대폰 · ${CHANNELS[channel].label} QR로 들어옴`} />
 
-      <div className="mt-4 flex aspect-[16/9] items-center justify-center gap-4 rounded-[20px] bg-highlight-soft">
+      <div className="mt-4 flex aspect-[16/9] items-center justify-center gap-4 rounded-card bg-highlight-soft">
         <Pic name="cake" className="coach-pop size-24" />
         <div className="text-left">
           <p className="text-[13px] font-bold text-sub">{STORE.name} 시그니처</p>
-          <p className="mt-0.5 text-[18px] leading-tight font-bold">딸기 생크림<br />케이크</p>
+          <p className="mt-0.5 text-heading leading-tight font-bold">딸기 생크림<br />케이크</p>
           <p className="mt-1 text-[13px] text-body">1호 · 한정 {XMAS.limit}개</p>
         </div>
       </div>
@@ -195,16 +195,16 @@ export function CustomerReserve({ code }: { code: string }) {
       <Display className="mt-1 text-[26px]">크리스마스 케이크 사전예약</Display>
       <p className="mt-1.5 text-[15px] leading-relaxed text-body">12월 21일까지 예약하면 24일에 준비해 둘게요. 결제는 매장에서 받아요.</p>
 
-      <div className="mt-4 flex items-center justify-between rounded-[16px] bg-highlight-soft px-4 py-3.5">
+      <div className="mt-4 flex items-center justify-between rounded-card bg-highlight-soft px-4 py-3.5">
         <span className="text-[16px] font-bold">{left === null ? `한정 ${XMAS.limit}개 · ${XMAS.deadlineLabel}` : soldOut ? '모두 예약됐어요' : `${XMAS.limit}개 중 ${left}개 남았어요`}</span>
       </div>
 
       <section className="mt-5">
         <h2 className="text-[16px] font-bold">수량</h2>
         <div className="mt-2 flex items-center gap-3">
-          <button type="button" aria-label="하나 빼기" disabled={qty <= 1} onClick={() => setQty(qty - 1)} className="flex size-12 items-center justify-center rounded-[12px] border-[1.5px] border-off bg-bg text-[22px] font-bold disabled:opacity-40">−</button>
+          <button type="button" aria-label="하나 빼기" disabled={qty <= 1} onClick={() => setQty(qty - 1)} className="flex size-12 items-center justify-center rounded-input border border-off bg-bg text-title font-bold disabled:opacity-40">−</button>
           <span className="glyph-num w-8 text-center font-display text-[24px] tabular-nums" aria-live="polite">{qty}</span>
-          <button type="button" aria-label="하나 더하기" disabled={qty >= maxQty} onClick={() => setQty(qty + 1)} className="flex size-12 items-center justify-center rounded-[12px] border-[1.5px] border-off bg-bg text-[22px] font-bold disabled:opacity-40">+</button>
+          <button type="button" aria-label="하나 더하기" disabled={qty >= maxQty} onClick={() => setQty(qty + 1)} className="flex size-12 items-center justify-center rounded-input border border-off bg-bg text-title font-bold disabled:opacity-40">+</button>
           <span className="text-[13px] text-sub">한 번에 {XMAS.maxQty}개까지</span>
         </div>
         <p className="mt-2 text-[13px] text-sub">{(XMAS.price * qty).toLocaleString()}원 · 픽업 때 매장에서 결제</p>
@@ -215,7 +215,7 @@ export function CustomerReserve({ code }: { code: string }) {
         <div className="mt-2 grid grid-cols-3 gap-2">
           {XMAS.pickups.map((d) => (
             <button key={d} type="button" onClick={() => setPickup(d)} aria-pressed={pickup === d}
-              className={`min-h-12 rounded-[12px] border-[1.5px] text-[15px] font-bold transition ${pickup === d ? 'border-accent bg-accent text-bg' : 'border-off bg-bg'}`}>
+              className={`min-h-12 rounded-input border text-[15px] font-bold transition ${pickup === d ? 'border-accent bg-accent text-bg' : 'border-off bg-bg'}`}>
               {d}
             </button>
           ))}
@@ -226,9 +226,9 @@ export function CustomerReserve({ code }: { code: string }) {
         <label htmlFor="reserve-phone" className="text-[16px] font-bold">휴대폰 번호 <span className="text-[13px] font-semibold text-accent">필수</span></label>
         <input id="reserve-phone" value={phone} inputMode="tel" autoComplete="tel" maxLength={13} onChange={(e) => setPhone(formatPhone(e.target.value))} placeholder="010-0000-0000"
           aria-invalid={phone.length > 0 && !phoneOk(phone)}
-          className={`mt-2 min-h-13 w-full min-w-0 rounded-[12px] border-[1.5px] bg-bg px-4 text-[16px] tabular-nums outline-none focus:border-accent ${phone.length >= 12 && !phoneOk(phone) ? 'border-bad' : 'border-off'}`} />
+          className={`mt-2 min-h-13 w-full min-w-0 rounded-input border bg-bg px-4 text-[16px] tabular-nums outline-none focus:border-accent ${phone.length >= 12 && !phoneOk(phone) ? 'border-bad' : 'border-off'}`} />
         {phone.length >= 12 && !phoneOk(phone) && <p className="mt-1.5 text-[13px] font-semibold text-bad">휴대폰 번호를 다시 확인해 주세요</p>}
-        <label className="mt-2.5 flex items-start gap-2.5 rounded-[12px] bg-soft px-3.5 py-3">
+        <label className="mt-2.5 flex items-start gap-2.5 rounded-input bg-soft px-3.5 py-3">
           <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-accent" />
           <span className="text-[13px] leading-relaxed text-body"><b className="text-ink">(필수) 예약 확인 연락에 번호를 써요.</b> 픽업 전날 확인 문자를 드리고, 예약 확인·노쇼 방지에만 써요.</span>
         </label>
@@ -237,7 +237,7 @@ export function CustomerReserve({ code }: { code: string }) {
       <section className="mt-5">
         <label htmlFor="reserve-name" className="text-[16px] font-bold">예약자 이름 또는 별명 <span className="text-[13px] font-normal text-sub">(선택)</span></label>
         <input id="reserve-name" value={name} maxLength={10} onChange={(e) => setName(e.target.value)} placeholder="픽업할 때 말씀해 주실 이름" autoComplete="off"
-          className="mt-2 min-h-13 w-full min-w-0 rounded-[12px] border-[1.5px] border-off bg-bg px-4 text-[16px] outline-none focus:border-accent" />
+          className="mt-2 min-h-13 w-full min-w-0 rounded-input border border-off bg-bg px-4 text-[16px] outline-none focus:border-accent" />
         <p className="mt-2 text-[13px] leading-relaxed text-sub">결제는 픽업할 때 매장에서 해요. 같은 휴대폰에서는 한 번만 예약돼요.</p>
       </section>
 

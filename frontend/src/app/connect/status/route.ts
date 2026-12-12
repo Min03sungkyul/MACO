@@ -1,6 +1,6 @@
 import { testClaude, testGemini } from '@/lib/connect/server/ai';
 import { igMe } from '@/lib/connect/server/instagram';
-import { envHas, fail, keyOf, ok, reasonOf } from '@/lib/connect/server/keys';
+import { envHas, fail, keyOf, ok, reasonOf, type Svc } from '@/lib/connect/server/keys';
 import { blobOn } from '@/lib/connect/server/media';
 import { localSearch } from '@/lib/connect/server/naver';
 import { radarAround } from '@/lib/connect/server/radar';
@@ -71,6 +71,6 @@ export async function POST(req: Request) {
         return fail(400, 'BAD_ID', '알 수 없는 연결이에요');
     }
   } catch (e) {
-    return ok({ ok: false, message: reasonOf(e) }, 'api');
+    return ok({ ok: false, message: reasonOf(e, id === 'naverMap' || id === 'blob' ? undefined : (id as Svc)) }, 'api');
   }
 }

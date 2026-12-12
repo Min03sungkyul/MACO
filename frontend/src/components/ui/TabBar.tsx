@@ -29,13 +29,13 @@ export function TabBar({ badge }: { badge?: Partial<Record<string, boolean>> }) 
               <span className={`absolute -top-6 flex size-12 items-center justify-center rounded-full shadow-[0_6px_16px_rgb(0_0_0/0.18)] ring-4 ring-bg transition ${on ? 'bg-accent text-bg' : 'bg-ink text-bg'}`}>
                 <Icon on />
               </span>
-              <span className={on ? 'font-bold text-accent' : 'text-sub'}>{label}</span>
+              <span className={on ? 'font-bold text-ink' : 'text-sub'}>{label}</span>
             </Link>
           );
         }
         return (
           <Link key={href} href={href} aria-current={on ? 'page' : undefined}
-            className={`relative flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] transition ${on ? 'font-bold text-accent' : 'text-sub'}`}>
+            className={`relative flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] transition ${on ? 'font-bold text-ink' : 'text-sub'}`}>
             <Icon on={on} />
             {label}
             {badge?.[href] && <span className="absolute top-2 left-[calc(50%+8px)] size-2 rounded-full bg-achieve" aria-label="새 소식" />}

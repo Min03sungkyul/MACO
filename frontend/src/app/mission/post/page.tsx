@@ -68,7 +68,7 @@ export default function PostPage() {
       <button type="button" onClick={() => router.push('/mission')} className="-ml-1 flex min-h-8 items-center gap-1 self-start text-[14px] text-sub">‹ 미션</button>
       <header>
         <p className="text-[14px] text-sub">인스타 사진 게시물</p>
-        <Display className="mt-1.5 text-[26px]">사진 한 장이면<br />문구 얹은 게시물로</Display>
+        <Display className="mt-1.5 text-[26px]"><span className="text-accent">사진 한 장</span>이면<br />문구 얹은 게시물로</Display>
       </header>
 
       <Panel className="coach-rise">
@@ -76,7 +76,7 @@ export default function PostPage() {
         <input ref={fileRef} type="file" accept="image/*" className="sr-only" aria-label="사진 고르기" onChange={(e) => { const f = e.target.files?.[0]; if (f) { setPhoto(URL.createObjectURL(f)); setPlan(null); setImg(null); } }} />
         {photo && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={photo} alt="넣은 사진" className="mt-3 aspect-[4/5] w-full max-w-[220px] rounded-[12px] object-cover" />
+          <img src={photo} alt="넣은 사진" className="mt-3 aspect-[4/5] w-full max-w-[220px] rounded-input object-cover" />
         )}
         <div className="mt-3 grid grid-cols-[1.4fr_1fr] gap-2">
           <button type="button" onClick={() => fileRef.current?.click()} className={`${BTN.dark} min-h-13 px-3 text-[16px]`}>{photo ? '사진 바꾸기' : '사진 넣기'}</button>
@@ -104,16 +104,16 @@ export default function PostPage() {
           </div>
           {img ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={img.url} alt="문구를 얹은 게시물" className="mx-auto mt-3 aspect-[4/5] w-full max-w-[280px] rounded-[12px]" />
-          ) : <div className="mx-auto mt-3 aspect-[4/5] w-full max-w-[280px] animate-pulse rounded-[12px] bg-soft" />}
+            <img src={img.url} alt="문구를 얹은 게시물" className="mx-auto mt-3 aspect-[4/5] w-full max-w-[280px] rounded-input" />
+          ) : <div className="mx-auto mt-3 aspect-[4/5] w-full max-w-[280px] animate-pulse rounded-input bg-soft" />}
           <SourceNote source={src?.source} note={src?.note} className="mt-1 text-center text-[12px] text-sub" />
           <div className="mt-3 grid grid-cols-2 gap-2">
-            <label className="flex flex-col gap-1 text-[12px] font-semibold text-sub">큰 문구<input value={plan.headline} maxLength={16} onChange={(e) => setPlan({ ...plan, headline: e.target.value })} className="min-h-11 rounded-[10px] border-[1.5px] border-line bg-bg px-2.5 text-[15px] font-normal text-ink" /></label>
-            <label className="flex flex-col gap-1 text-[12px] font-semibold text-sub">작은 문구<input value={plan.sub} maxLength={24} onChange={(e) => setPlan({ ...plan, sub: e.target.value })} className="min-h-11 rounded-[10px] border-[1.5px] border-line bg-bg px-2.5 text-[15px] font-normal text-ink" /></label>
+            <label className="flex flex-col gap-1 text-[12px] font-semibold text-sub">큰 문구<input value={plan.headline} maxLength={16} onChange={(e) => setPlan({ ...plan, headline: e.target.value })} className="min-h-11 rounded-[10px] border border-line bg-bg px-2.5 text-[15px] font-normal text-ink" /></label>
+            <label className="flex flex-col gap-1 text-[12px] font-semibold text-sub">작은 문구<input value={plan.sub} maxLength={24} onChange={(e) => setPlan({ ...plan, sub: e.target.value })} className="min-h-11 rounded-[10px] border border-line bg-bg px-2.5 text-[15px] font-normal text-ink" /></label>
           </div>
           <label className="mt-3 flex flex-col gap-1 text-[13px] font-bold">
             캡션과 해시태그
-            <textarea value={caption} onChange={(e) => setCaption(e.target.value.slice(0, 2200))} rows={4} className="rounded-[12px] border-[1.5px] border-line bg-bg p-3 text-[14px] font-normal leading-relaxed" />
+            <textarea value={caption} onChange={(e) => setCaption(e.target.value.slice(0, 2200))} rows={4} className="rounded-input border border-line bg-bg p-3 text-[14px] font-normal leading-relaxed" />
           </label>
           <p className="mt-1 text-[12px] text-sub">올리기 좋은 시간: {plan.postTime}</p>
           {img && (

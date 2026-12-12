@@ -10,10 +10,10 @@ import Anthropic from '@anthropic-ai/sdk';
 import { buildPlan, mergePlan } from '@/lib/coach/planRules';
 import { aiExample } from '../examples';
 import type { AiOutput, AiTask, CaptureRead, InstaRead, PlanItem, ReelsPlan } from '../types';
-import { ConnError, errorText } from './keys';
+import { ConnError, errorText, scrub } from './keys';
 
 export const CLAUDE_MODEL = 'claude-opus-5-5';
-export const GEMINI_DEFAULT_MODEL = 'gemini-2.5-flash';
+export const GEMINI_DEFAULT_MODEL = 'gemini-3.5-flash-lite';
 
 const SYSTEM = [
   '너는 동네 가게(빵집·카페·식당) 사장님을 돕는 마케팅 코치 MACO다.',
@@ -225,7 +225,7 @@ async function callClaude(apiKey: string, task: AiTask, input: Record<string, un
     return parseJson(text);
   } catch (e) {
     if (e instanceof ConnError) throw e;
-    if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) throw new ConnError(401, 'Claude 키가 올바르지 않아요');
+    if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) throw new ConnError(e.status ?? 401, claudeWhy(e));
     if (e instanceof Anthropic.RateLimitError) throw new ConnError(429, 'Claude 호출 한도');
     if (e instanceof Anthropic.BadRequestError) throw new ConnError(400, `Claude 요청 오류: ${e.message.slice(0, 80)}`);
     if (e instanceof Anthropic.APIError) throw new ConnError(e.status ?? 500, 'Claude 오류');
@@ -236,7 +236,7 @@ async function callClaude(apiKey: string, task: AiTask, input: Record<string, un
 
 async function callGemini(apiKey: string, model: string, task: AiTask, input: Record<string, unknown>, images: string[]): Promise<unknown> {
   const labels = (input.frameLabels as string[] | undefined) ?? [];
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model || GEMINI_DEFAULT_MODEL)}:generateContent`, {
+  const send = () => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model || GEMINI_DEFAULT_MODEL)}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
     body: JSON.stringify({
@@ -251,9 +251,16 @@ async function callGemini(apiKey: string, model: string, task: AiTask, input: Re
       generationConfig: { responseMimeType: 'application/json', temperature: 0.6 },
     }),
     cache: 'no-store',
-    signal: AbortSignal.timeout(55_000),
+    signal: AbortSignal.timeout(40_000),
   });
-  if (!r.ok) throw new ConnError(r.status, `Gemini: ${await errorText(r)}`);
+  // 붐빔(503)·한도(429)·일시 오류(500)는 금방 풀리는 경우가 많아 잠깐 쉬고 두 번까지 다시 묻는다
+  let r = await send();
+  for (const wait of [1200, 3000]) {
+    if (r.ok || ![429, 500, 503].includes(r.status)) break;
+    await new Promise((ok) => setTimeout(ok, wait));
+    r = await send();
+  }
+  if (!r.ok) throw new ConnError(r.status, await errorText(r));
   const j = (await r.json()) as { candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[] };
   const text = j.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
   if (!text) throw new ConnError(422, 'Gemini가 답을 주지 않았어요');
@@ -281,9 +288,20 @@ export async function runAi<T extends AiTask>(
   const order: Provider[] = keys.prefer === 'gemini' ? ['gemini', 'claude'] : ['claude', 'gemini'];
   const usable = order.filter((p) => (p === 'claude' ? keys.claude : keys.gemini));
   if (!usable.length) return { data: aiExample(task, input), source: 'example', note: 'AI 키가 없어 기본 문안으로 만들었어요. 설정 탭에서 Claude 또는 Gemini를 연결하세요.' };
-  const p = usable[0];
-  const raw = p === 'claude' ? await callClaude(keys.claude, task, input, images) : await callGemini(keys.gemini, keys.geminiModel, task, input, images);
-  return { data: shape(task, raw, input), source: p };
+  const call = (p: Provider) => (p === 'claude' ? callClaude(keys.claude, task, input, images) : callGemini(keys.gemini, keys.geminiModel, task, input, images));
+  try {
+    return { data: shape(task, await call(usable[0]), input), source: usable[0] };
+  } catch (e) {
+    // 키가 둘 다 있으면 한쪽이 붐비거나 실패해도 다른 쪽으로 한 번 더 만든다
+    if (!usable[1]) throw e;
+    return { data: shape(task, await call(usable[1]), input), source: usable[1] };
+  }
+}
+
+/** Anthropic 오류에서 서비스가 준 이유만 꺼낸다 (예: invalid x-api-key) */
+function claudeWhy(e: InstanceType<typeof Anthropic.APIError>) {
+  const body = e.error as { error?: { message?: string } } | undefined;
+  return scrub(body?.error?.message ?? 'Claude 인증 실패').slice(0, 160);
 }
 
 /** 연결 확인: 토큰을 쓰지 않는 모델 조회로 키만 확인한다 */
@@ -293,7 +311,7 @@ export async function testClaude(apiKey: string) {
     const m = await client.models.retrieve(CLAUDE_MODEL);
     return m.display_name ?? CLAUDE_MODEL;
   } catch (e) {
-    if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) throw new ConnError(401, 'Claude 키가 올바르지 않아요');
+    if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) throw new ConnError(e.status ?? 401, claudeWhy(e));
     if (e instanceof Anthropic.APIError) throw new ConnError(e.status ?? 500, 'Claude 오류');
     throw e;
   }
@@ -305,7 +323,7 @@ export async function testGemini(apiKey: string, model: string) {
     cache: 'no-store',
     signal: AbortSignal.timeout(10_000),
   });
-  if (!r.ok) throw new ConnError(r.status, `Gemini: ${await errorText(r)}`);
+  if (!r.ok) throw new ConnError(r.status, await errorText(r));
   const j = (await r.json()) as { displayName?: string };
   return j.displayName ?? model;
 }

@@ -53,7 +53,7 @@ export function StorePicker() {
   const p = s.place;
   if (!open && p) {
     return (
-      <div className="coach-rise flex items-center gap-2 rounded-card bg-bg px-4 py-3">
+      <div className="coach-rise flex items-center gap-2 rounded-card bg-bg shadow-card px-4 py-3">
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-1.5 truncate text-[16px] font-bold">{p.name} <SourceTag source={p.source} /></p>
           <p className="truncate text-[12px] text-sub">{p.category || '업종 없음'} · {p.roadAddress || p.address}</p>
@@ -71,8 +71,8 @@ export function StorePicker() {
       <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); void search(q); }}>
         <label htmlFor="place-q" className="sr-only">가게 이름</label>
         <input id="place-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="예: 안양 카페" maxLength={40}
-          className="min-h-12 min-w-0 flex-1 rounded-[12px] border-[1.5px] border-line bg-bg px-3 text-[15px] outline-none focus:border-accent" />
-        <button type="submit" disabled={busy} className="min-h-12 shrink-0 rounded-[12px] bg-ink px-4 text-[15px] font-bold text-bg disabled:bg-off">{busy ? '찾는 중' : '찾기'}</button>
+          className="min-h-12 min-w-0 flex-1 rounded-input border border-line bg-bg px-3 text-[15px] outline-none focus:border-accent" />
+        <button type="submit" disabled={busy} className="min-h-12 shrink-0 rounded-input bg-ink px-4 text-[15px] font-bold text-bg disabled:bg-off">{busy ? '찾는 중' : '찾기'}</button>
       </form>
       {res && (
         <div className="coach-fade mt-3 flex flex-col gap-2">
@@ -93,7 +93,7 @@ export function StorePicker() {
               return (
                 <li key={it.id}>
                   <button type="button" onClick={() => setTentative(it)} aria-pressed={on}
-                    className={`flex w-full items-start gap-3 rounded-[14px] border-[1.5px] p-3 text-left ${on ? 'border-accent bg-accent-soft' : 'border-line bg-bg'}`}>
+                    className={`flex w-full items-start gap-3 rounded-input border p-3 text-left ${on ? 'border-accent bg-accent-soft' : 'border-line bg-bg'}`}>
                     <span className={`flex size-6 shrink-0 items-center justify-center rounded-full text-[12px] font-bold ${on ? 'bg-accent text-bg' : 'bg-soft text-sub'}`}>{i + 1}</span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-[15px] font-bold">{it.name}</span>
@@ -104,7 +104,7 @@ export function StorePicker() {
               );
             })}
           </ul>
-          <button type="button" disabled={!tentative} onClick={() => tentative && pick(tentative)} className="mt-1 min-h-14 w-full rounded-button bg-accent text-[17px] font-bold text-bg disabled:bg-off">
+          <button type="button" disabled={!tentative} onClick={() => tentative && pick(tentative)} className="mt-1 min-h-13 w-full rounded-button bg-accent text-[17px] font-bold text-bg disabled:bg-off">
             {tentative ? `${tentative.name}, 우리 가게예요` : '가게를 골라 주세요'}
           </button>
           {p && <button type="button" onClick={() => setOpen(false)} className="min-h-11 text-[14px] font-semibold text-sub">그대로 두기</button>}

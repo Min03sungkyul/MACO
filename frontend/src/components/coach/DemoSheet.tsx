@@ -11,7 +11,7 @@ export function DemoSheet({ open, onClose }: { open: boolean; onClose: () => voi
   const s = useCoach();
   const router = useRouter();
   const [confirm, setConfirm] = useState(false);
-  const row = 'flex min-h-13 w-full items-center justify-between rounded-[14px] border border-line px-4 text-left text-[15px] font-semibold';
+  const row = 'flex min-h-13 w-full items-center justify-between rounded-input border border-line px-4 text-left text-[15px] font-semibold';
   return (
     <Sheet open={open} onClose={() => { setConfirm(false); onClose(); }} title="시연 도구">
       <p className="mb-3 text-[13px] text-sub">발표 영상을 찍을 때 쓰는 도구예요. 실제 서비스에는 없어요.</p>
@@ -28,7 +28,7 @@ export function DemoSheet({ open, onClose }: { open: boolean; onClose: () => voi
         {!confirm ? (
           <button type="button" className={`${row} text-bad`} onClick={() => setConfirm(true)}>처음부터 다시 (초기화)<span>↺</span></button>
         ) : (
-          <div className="rounded-[14px] bg-bad-soft p-4">
+          <div className="rounded-input bg-bad-soft p-4">
             <p className="text-[14px] font-semibold text-bad">이 기기의 시연 기록을 모두 지울까요?</p>
             <div className="mt-3 flex gap-2">
               <button type="button" className="min-h-11 flex-1 rounded-button border border-line bg-bg font-semibold" onClick={() => setConfirm(false)}>취소</button>

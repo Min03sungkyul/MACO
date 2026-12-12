@@ -46,7 +46,7 @@ export default function MissionPage() {
   const plan = useWeekPlan(s, mounted);
   const level2 = canLevelUp(s);
 
-  if (!mounted) return <main className="pt-5"><div className="h-60 animate-pulse rounded-card bg-bg" /></main>;
+  if (!mounted) return <main className="pt-5"><div className="h-60 animate-pulse rounded-card bg-bg shadow-card" /></main>;
   const ti = todayIndex(s);
   const d = dDay(s, XMAS.deadline);
   const statuses = plan.items.map((it) => planStatus(s, it, plan.gaps));
@@ -65,7 +65,7 @@ export default function MissionPage() {
       <header className="flex items-end justify-between gap-2">
         <div>
           <p className="text-[14px] font-bold text-accent">이번 주 미션</p>
-          <Display className="mt-1 text-[26px]">이 {plan.items.length}개만<br />하면 돼요</Display>
+          <Display className="mt-1 text-[26px]">이 <span className="text-accent">{plan.items.length}개</span>만<br />하면 돼요</Display>
         </div>
         <Link href="/settings" className="mb-1 flex shrink-0 items-center gap-1.5 rounded-full bg-bg px-3 py-1.5 text-[13px] font-bold">
           <span className="size-2 rounded-full bg-accent" />{SKILL_LABEL[skill]} 미션
@@ -78,9 +78,9 @@ export default function MissionPage() {
         <div className="flex items-center gap-3">
           <span className="min-w-0 flex-1"><Bar value={plan.items.length ? doneN / plan.items.length : 0} tone="good" /></span>
           <span className="shrink-0 text-[14px] font-bold tabular-nums"><span className="text-good">{doneN}</span>/{plan.items.length} 완료</span>
-          {plan.source === 'claude' || plan.source === 'gemini' ? <span className="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-bold text-accent">AI 코치</span> : plan.source === 'rule' ? <span className="shrink-0 text-[11px] text-sub">코치가 짜는 중…</span> : null}
+          {plan.source === 'claude' || plan.source === 'gemini' ? <span className="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-micro font-bold text-accent">AI 코치</span> : plan.source === 'rule' ? <span className="shrink-0 text-micro text-sub">코치가 짜는 중…</span> : null}
         </div>
-        <ol className="mt-3 flex flex-col gap-2">
+        <ol className="mt-2 flex flex-col">
           {plan.items.map((it, i) => {
             const st = statuses[i];
             const k = KIND_ICON[it.kind] ?? KIND_ICON.fix;
@@ -88,9 +88,9 @@ export default function MissionPage() {
             const today = DAYS.indexOf(it.day) === ti;
             const hot = st !== 'posted' && (today || (i === 0 && st === 'todo'));
             return (
-              <li key={it.id}>
+              <li key={it.id} className="border-b border-line last:border-0">
                 <button type="button" onClick={() => start(it)}
-                  className={`flex w-full items-center gap-3 rounded-[16px] border-[1.5px] p-3 text-left transition active:scale-[.99] ${st === 'posted' ? 'border-transparent bg-soft' : hot ? 'border-accent bg-accent-soft' : 'border-line bg-bg'}`}>
+                  className="flex min-h-16 w-full items-center gap-3 py-3 text-left transition active:opacity-70">
                   <Pic name={st === 'posted' ? 'done' : picOf(it)} className="size-11" />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1.5 text-[12px] font-bold">
@@ -101,8 +101,8 @@ export default function MissionPage() {
                     <span className={`mt-0.5 block text-[16px] leading-snug font-bold ${st === 'posted' ? 'text-sub line-through' : ''}`}>{it.title}</span>
                     <span className="mt-0.5 block truncate text-[12px] text-sub">{it.why}</span>
                   </span>
-                  <span className={`shrink-0 rounded-full px-3 py-1.5 text-[13px] font-bold ${st === 'posted' ? 'text-good' : hot ? 'bg-accent text-bg' : 'bg-soft text-ink'}`}>
-                    {st === 'posted' ? '완료' : st === 'made' ? statusText(it, st) : '시작'}
+                  <span className={`shrink-0 ${st === 'posted' ? BTN.pill.replace('text-ink', 'text-good') : hot ? BTN.pill.replace('bg-soft text-ink', 'bg-accent text-bg') : BTN.pill}`}>
+                    {st === 'posted' ? '완료' : st === 'made' ? statusText(it, st) : '하기'}
                   </span>
                 </button>
               </li>
@@ -122,7 +122,7 @@ export default function MissionPage() {
       )}
 
       <div className="mt-2 flex items-end justify-between px-1">
-        <h2 className="text-[18px] font-bold">직접 만들기</h2>
+        <h2 className="text-heading font-bold">직접 만들기</h2>
         <span className="text-[12px] font-semibold text-sub">코치가 자동으로 만들어요</span>
       </div>
       <div className="coach-rise grid grid-cols-2 gap-2">
@@ -130,14 +130,14 @@ export default function MissionPage() {
           const w = WHERE[m.where];
           return (
             <Link key={m.href} href={m.href}
-              className={`relative flex flex-col gap-2.5 overflow-hidden rounded-card bg-bg p-4 transition active:scale-[.97] ${i === 0 ? 'col-span-2 flex-row items-center' : ''}`}>
+              className={`relative flex flex-col gap-2.5 overflow-hidden rounded-card bg-bg shadow-card p-4 transition active:scale-[.97] ${i === 0 ? 'col-span-2 flex-row items-center' : ''}`}>
               <Pic name={m.kind} className={i === 0 ? 'size-14' : 'size-11'} />
               <span className="min-w-0 flex-1">
-                <span className={`flex items-center gap-1 text-[11px] font-bold ${w.cls}`}><Icon name={w.icon} className="size-3.5" />{w.label}</span>
+                <span className={`flex items-center gap-1 text-micro font-bold ${w.cls}`}><Icon name={w.icon} className="size-3.5" />{w.label}</span>
                 <span className="mt-0.5 block text-[17px] font-bold">{m.label}</span>
                 <span className="mt-0.5 block text-[12px] leading-snug text-sub">{m.sub}</span>
               </span>
-              {i === 0 && <span className="shrink-0 rounded-full bg-accent px-3.5 py-2 text-[13px] font-bold text-bg">만들기</span>}
+              {i === 0 && <span className={`shrink-0 ${BTN.pill.replace('bg-soft text-ink', 'bg-accent text-bg')}`}>만들기</span>}
             </Link>
           );
         })}
@@ -154,11 +154,11 @@ function Level2() {
   return (
     <Panel className="coach-pop ring-2 ring-accent">
       <p className="text-[12px] font-bold text-accent">2단계 열림 · 핵심 조건 직접 고르기</p>
-      <h3 className="mt-2 text-[18px] leading-snug font-bold">새해 첫 미션: 비는 시간을 채우는 <Term t="타임 오퍼" /></h3>
+      <h3 className="mt-2 text-heading leading-snug font-bold">새해 첫 미션: 비는 시간을 채우는 <Term t="타임 오퍼" /></h3>
       <p className="mt-1 text-[14px] text-sub">매출 기록에서 평일 오후 2~5시가 비었어요. 혜택은 사장님이 골라 주세요.</p>
       {confirmed && chosen ? (
         <div className="coach-fade mt-3">
-          <div className="rounded-[14px] border-[1.5px] border-accent bg-accent-soft p-3.5">
+          <div className="rounded-input border border-accent bg-accent-soft p-3.5">
             <p className="text-[12px] font-bold text-accent">사장님이 고른 조건</p>
             <p className="mt-1 font-bold">{chosen.label}</p>
             <p className="mt-1 text-[13px] text-body">코치: {chosen.coach}</p>
@@ -171,7 +171,7 @@ function Level2() {
           <div className="mt-3 flex flex-col gap-2">
             {LEVEL2_OPTIONS.map((o) => (
               <button key={o.id} type="button" onClick={() => setPick(o.id)} aria-pressed={pick === o.id}
-                className={`rounded-[14px] border-[1.5px] p-3.5 text-left transition ${pick === o.id ? 'border-accent bg-accent-soft' : 'border-line bg-bg'}`}>
+                className={`rounded-input border p-3.5 text-left transition ${pick === o.id ? 'border-accent bg-accent-soft' : 'border-line bg-bg'}`}>
                 <p className="font-bold">{o.label}</p>
                 {pick === o.id && <p className="coach-fade mt-1 text-[13px] text-body">코치: {o.coach}</p>}
               </button>

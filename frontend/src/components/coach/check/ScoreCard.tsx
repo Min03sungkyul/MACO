@@ -51,7 +51,7 @@ function Row({ onClick, icon, label, pct, note, warn }: { onClick: () => void; i
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline justify-between gap-2">
             <span className="text-[15px] font-bold">{label}</span>
-            {pct != null && <span className="font-display text-[18px] leading-none tabular-nums">{pct}<span className="ml-0.5 font-sans text-[11px] font-bold text-sub">점</span></span>}
+            {pct != null && <span className="font-display text-heading leading-none tabular-nums">{pct}<span className="ml-0.5 font-sans text-micro font-bold text-sub">점</span></span>}
           </span>
           {pct != null && <span className="mt-1.5 block"><Bar value={pct / 100} tone={pct >= 70 ? 'good' : 'accent'} /></span>}
           <span className={`mt-1 block text-[12px] font-semibold ${warn ? 'text-accent' : 'text-sub'}`}>{note}</span>

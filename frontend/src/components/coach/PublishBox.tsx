@@ -56,7 +56,7 @@ export function PublishBox({ blob, kind, caption, filename, onDone }: {
         <Link href="/settings" className="flex min-h-12 items-center justify-center rounded-button border-2 border-dashed border-off px-4 text-center text-[14px] font-semibold text-sub">인스타를 연결하면 여기서 바로 올려요 · 설정 ›</Link>
       )}
       {msg && (
-        <p className={`coach-fade rounded-[12px] px-3 py-2.5 text-[13px] font-semibold ${msg.ok ? 'bg-good-soft text-good' : 'bg-bad-soft text-bad'}`}>
+        <p className={`coach-fade rounded-input px-3 py-2.5 text-[13px] font-semibold ${msg.ok ? 'bg-good-soft text-good' : 'bg-bad-soft text-bad'}`}>
           {msg.text} {msg.link && <a href={msg.link} target="_blank" rel="noreferrer" className="underline">게시물 보기 ↗</a>}
         </p>
       )}
@@ -65,7 +65,7 @@ export function PublishBox({ blob, kind, caption, filename, onDone }: {
         <button type="button" onClick={async () => { await copyText(caption); const r = await saveOrShare(blob, filename, true); onDone(r); }} className={BTN.outline}>공유하기</button>
       </div>
       <button type="button" onClick={async () => { if (await copyText(caption)) onDone('copied'); }} className="min-h-11 text-[14px] font-bold text-accent">캡션만 복사</button>
-      <p className="text-center text-[11px] text-sub">공유하기를 누르면 캡션이 복사돼요. 인스타 앱에서 붙여 넣으세요.</p>
+      <p className="text-center text-micro text-sub">공유하기를 누르면 캡션이 복사돼요. 인스타 앱에서 붙여 넣으세요.</p>
     </div>
   );
 }

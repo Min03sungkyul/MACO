@@ -18,7 +18,7 @@ export function MissionBib({ head, week, big, title, sub, steps, note, tone = 'a
 }) {
   const headBg = tone === 'rest' ? 'bg-sub' : tone === 'done' ? 'bg-good' : 'bg-accent';
   return (
-    <div className={`relative overflow-hidden rounded-[18px] border-[3px] border-ink bg-bg ${tone === 'rest' ? 'opacity-80' : ''}`}>
+    <div className={`relative overflow-hidden rounded-card border-[3px] border-ink bg-bg ${tone === 'rest' ? 'opacity-80' : ''}`}>
       <div className={`flex h-11 items-center justify-between px-9 text-[15px] font-bold text-bg ${headBg}`}>
         <span>{head}</span>
         <span>{week}</span>
@@ -50,7 +50,7 @@ export function MissionBib({ head, week, big, title, sub, steps, note, tone = 'a
 export function LevelDots({ n, total }: { n: number; total: number }) {
   return (
     <span className="flex gap-1" aria-hidden>
-      {Array.from({ length: total }, (_, i) => <span key={i} className={`size-3 rounded-full ${i < n ? 'bg-accent' : 'border-[1.5px] border-dashed border-sub'}`} />)}
+      {Array.from({ length: total }, (_, i) => <span key={i} className={`size-3 rounded-full ${i < n ? 'bg-accent' : 'border border-dashed border-sub'}`} />)}
     </span>
   );
 }

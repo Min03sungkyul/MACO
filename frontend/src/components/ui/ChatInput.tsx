@@ -12,10 +12,12 @@ export function ChatInput({ onSend, disabled, placeholder = '사장님 답을 �
     setText('');
   };
   return (
-    <div className="flex gap-2 border-t border-line bg-bg p-3">
+    <div className="flex items-end gap-2 border-t border-line bg-bg p-3">
       <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={500} disabled={disabled} placeholder={placeholder}
-        aria-label="답 쓰기" className="flex-1 resize-none rounded-option border border-line px-3 py-2 outline-none focus:border-accent" />
-      <button type="button" onClick={send} disabled={disabled || !text.trim()} className="rounded-option bg-accent px-4 font-semibold text-bg disabled:bg-off">보내기</button>
+        aria-label="답 쓰기" className="flex-1 resize-none rounded-input border border-line bg-soft px-3 py-2 text-[15px] outline-none focus:border-accent focus:bg-bg" />
+      <button type="button" onClick={send} disabled={disabled || !text.trim()} aria-label="보내기" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-bg transition active:scale-95 disabled:bg-off">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 19V5" /><path d="m5 12 7-7 7 7" /></svg>
+      </button>
     </div>
   );
 }

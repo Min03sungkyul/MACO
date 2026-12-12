@@ -2,11 +2,13 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { markSignedIn } from '@/lib/coach/signin';
 import { Bar, BrandLogo, Icon, IconBadge, Pic, ScoreRing, type IconName, type PicName } from '@/components/coach/glyphs';
 import { MacoLogo } from '@/components/coach/MacoLogo';
 import { SourceTag } from '@/components/coach/SourceTag';
 import { StoreFind } from '@/components/coach/start/StoreFind';
-import { BTN, Display, Panel } from '@/components/coach/ui';
+import { BTN, Display, Panel, Stat } from '@/components/coach/ui';
+import { STICKY_CTA } from '@/components/ui/Button';
 import { DIAG, SKILL_INFO, scoreDiag } from '@/lib/coach/diag';
 import type { Skill } from '@/lib/coach/planRules';
 import { realToday, update, useCoach, useMounted } from '@/lib/coach/state';
@@ -39,7 +41,12 @@ export default function StartPage() {
   const hashRead = useRef(false);
 
   const goLogin = (m: 'start' | 'login') => { setMode(m); setScreen('login'); };
-  const afterLogin = () => (mode === 'login' && s.onboarded ? router.replace('/') : setScreen('store'));
+  const afterLogin = () => {
+    markSignedIn();
+    // 기록이 있는 사장님은 '시작하기'로 들어와도 처음부터 다시 하지 않고 홈으로 이어 간다
+    if (s.onboarded) router.replace('/');
+    else setScreen('store');
+  };
 
   // 설정의 [다시 진단하기] (/start#diag): 고른 가게 그대로 진단 질문부터
   useEffect(() => {
@@ -97,6 +104,7 @@ export default function StartPage() {
         diag: { answers, score: result.score, day },
       },
     }));
+    markSignedIn();
     router.replace('/');
   };
 
@@ -131,33 +139,33 @@ export default function StartPage() {
             </span>
           ))}
         </div>
-        <span className="w-14 text-right text-[13px] font-bold text-sub tabular-nums">{screen === 'diag' ? `${qi + 1} / ${DIAG.length}` : '가게'}</span>
+        <span className="w-14 text-right text-caption font-bold text-sub tabular-nums">{screen === 'diag' ? <><b className="text-accent">{qi + 1}</b> / {DIAG.length}</> : '가게'}</span>
       </div>
 
       {screen === 'store' && (
         <div className="coach-rise mt-6 flex flex-1 flex-col">
-          <Display className="text-[28px]">운영하는 가게가<br />있으신가요?</Display>
-          <p className="mt-2.5 text-[15px] text-body">가게에 맞춰 점검하고 이번 주 할 일을 골라 드려요.</p>
-          <div className="mt-7 flex flex-col gap-3">
-            <BigChoice pic="pin" tone="accent" title="네, 우리 가게가 있어요" sub="네이버 지도에서 바로 찾아요" onClick={() => setScreen('find')} />
-            <BigChoice pic="cafe" tone="plain" title="안양 카페로 둘러보기" sub="동네 카페 사장님이 되어 체험해요" onClick={pickExample} />
+          <Display className="text-[28px]">운영하는 <span className="text-accent">가게</span>가<br />있으신가요?</Display>
+          <p className="mt-2.5 text-copy text-body">가게에 맞춰 점검하고 이번 주 할 일을 골라 드려요.</p>
+          <div className="mt-8 flex flex-col gap-3">
+            <BigChoice pic="pin" title="네, 우리 가게가 있어요" sub="네이버 지도에서 바로 찾아요" badge="추천" onClick={() => setScreen('find')} />
+            <BigChoice pic="cafe" title="안양 카페로 둘러보기" sub="동네 카페 사장님이 되어 체험해요" onClick={pickExample} />
           </div>
-          <p className="mt-auto flex items-center justify-center gap-1.5 pt-8 text-[12px] text-sub"><Icon name="shield" className="size-4" />가게 공개 정보만 읽어요. 비밀번호는 받지 않아요.</p>
+          <p className="mt-auto flex items-center justify-center gap-1.5 pt-8 text-caption text-sub"><Icon name="shield" className="size-4" />가게 공개 정보만 읽어요. 비밀번호는 받지 않아요.</p>
         </div>
       )}
 
       {screen === 'find' && (
         <div className="coach-rise mt-6 flex flex-col">
-          <Display className="text-[28px]">우리 가게를 찾아 주세요</Display>
-          <p className="mt-2.5 mb-5 text-[15px] text-body">이름을 치고 지도에서 골라요.</p>
+          <Display className="text-[28px]">우리 가게를<br /><span className="text-accent">지도에서</span> 찾아 주세요</Display>
+          <p className="mt-2.5 mb-6 text-copy text-body">이름을 치고 목록에서 골라요.</p>
           <StoreFind onPick={(p) => { if (p.id === 'example') pickExample(); else { setPlace(p); setSignature(''); setScreen('confirm'); } }} onDemo={pickExample} />
         </div>
       )}
 
       {screen === 'confirm' && place && (
         <div className="coach-rise mt-6 flex flex-1 flex-col">
-          <Display className="text-[28px]">이 가게로<br />시작할게요</Display>
-          <Panel className="mt-6 flex flex-col gap-4">
+          <Display className="text-[28px]"><span className="text-accent">이 가게</span>로<br />시작할게요</Display>
+          <Panel className="mt-7 flex flex-col gap-4">
             <div className="flex items-center gap-3.5">
               <Pic name={place.id === 'example' ? 'cafe' : 'pin'} className="size-14" />
               <div className="min-w-0 flex-1">
@@ -165,17 +173,24 @@ export default function StartPage() {
                 <p className="mt-0.5 truncate text-[13px] text-sub">{place.category || '업종 없음'}</p>
               </div>
             </div>
-            <p className="flex items-center gap-2 rounded-[12px] bg-soft px-3 py-2.5 text-[14px] text-body"><Icon name="pin" className="size-5 shrink-0 text-sub" /><span className="truncate">{place.roadAddress || place.address}</span></p>
-            <label className="flex flex-col gap-1.5">
-              <span className="text-[14px] font-bold">대표 메뉴 한 가지 <span className="font-normal text-sub">(선택)</span></span>
-              <input value={signature} onChange={(e) => setSignature(e.target.value)} maxLength={20} placeholder="예: 딸기 케이크"
-                className="min-h-13 rounded-[14px] border-[1.5px] border-line bg-bg px-4 text-[16px] outline-none focus:border-accent" />
-              <span className="text-[12px] text-sub">글과 영상 주제에 이 메뉴를 써요.</span>
-            </label>
+            <p className="flex items-center gap-2 rounded-input bg-soft px-3 py-2.5 text-[14px] text-body"><Icon name="pin" className="size-5 shrink-0 text-sub" /><span className="truncate">{place.roadAddress || place.address}</span></p>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="start-menu" className="text-[14px] font-bold">대표 메뉴 한 가지 <span className="font-normal text-sub">(선택)</span></label>
+              <div className="flex min-h-13 items-center rounded-input bg-soft pr-1.5 pl-4 focus-within:ring-2 focus-within:ring-accent">
+                <input id="start-menu" value={signature} onChange={(e) => setSignature(e.target.value)} maxLength={20} placeholder="예: 딸기 케이크"
+                  className="min-w-0 flex-1 bg-transparent text-[16px] outline-none" />
+                {signature && (
+                  <button type="button" aria-label="메뉴 지우기" onClick={() => setSignature('')} className="flex size-10 shrink-0 items-center justify-center text-sub">
+                    <span className="flex size-5 items-center justify-center rounded-full bg-off text-bg"><Icon name="close" className="size-3" strokeWidth={3} /></span>
+                  </button>
+                )}
+              </div>
+              <span className="flex justify-between text-caption text-sub"><span>글과 영상 주제에 이 메뉴를 써요.</span><span className="tabular-nums">{signature.length}/20</span></span>
+            </div>
           </Panel>
-          <div className="mt-auto pt-6">
+          <div className={`mt-auto ${STICKY_CTA} -mb-6`}>
             <button type="button" onClick={() => { setQi(0); setScreen('diag'); }} className={`${BTN.primary} w-full`}>다음: 마케팅 수준 진단</button>
-            <p className="mt-2.5 text-center text-[13px] text-sub">질문 6개 · 1분이면 끝나요</p>
+            <p className="mt-2 text-center text-caption text-sub">질문 6개 · 1분이면 끝나요</p>
           </div>
         </div>
       )}
@@ -197,11 +212,11 @@ function Splash({ onStart, onLogin }: { onStart: () => void; onLogin: () => void
     <main className="-mx-4 -mb-10 flex min-h-dvh flex-col bg-accent px-6 pt-[16dvh] pb-[calc(env(safe-area-inset-bottom)+28px)] text-bg">
       <div className="flex flex-1 flex-col items-center text-center">
         <div className="coach-pop"><MacoLogo className="h-[52px] w-auto" /></div>
-        <p className="coach-rise mt-6 text-[18px] font-bold" style={{ animationDelay: '150ms' }}>매일 10분, 우리 가게 마케팅 코치</p>
-        <p className="coach-rise mt-2 text-[14px] opacity-80" style={{ animationDelay: '250ms' }}>점검하고, 만들고, 결과를 봐요</p>
+        <p className="coach-rise mt-7 font-display text-[26px] leading-[1.3]" style={{ animationDelay: '150ms' }}>매일 10분,<br /><span className="text-highlight">우리 가게 마케팅 코치</span></p>
+        <p className="coach-rise mt-3 text-copy opacity-80" style={{ animationDelay: '250ms' }}>점검하고, 만들고, 결과를 봐요</p>
         <div className="mt-12 flex gap-3">
           {tiles.map((t, i) => (
-            <span key={t.label} className="coach-rise flex w-[84px] flex-col items-center gap-2 rounded-[20px] bg-bg/15 py-4" style={{ animationDelay: `${350 + i * 110}ms` }}>
+            <span key={t.label} className="coach-rise flex w-[84px] flex-col items-center gap-2 rounded-card bg-bg/15 py-4" style={{ animationDelay: `${350 + i * 110}ms` }}>
               <span className="flex size-11 items-center justify-center rounded-full bg-bg text-accent"><Icon name={t.icon} className="size-6" /></span>
               <span className="text-[14px] font-bold">{t.label}</span>
             </span>
@@ -209,9 +224,9 @@ function Splash({ onStart, onLogin }: { onStart: () => void; onLogin: () => void
         </div>
       </div>
       <div className="coach-rise flex flex-col gap-3" style={{ animationDelay: '600ms' }}>
-        <button type="button" onClick={onStart} className="min-h-14 w-full rounded-button bg-bg text-[17px] font-bold text-accent transition active:scale-[.98]">시작하기</button>
-        <button type="button" onClick={onLogin} className="min-h-14 w-full rounded-button border-[1.5px] border-bg/60 text-[17px] font-bold text-bg transition active:scale-[.98]">로그인하기</button>
-        <p className="mt-2 text-center text-[12px] opacity-70">같이하는 가치성장 · 팀 레디셋</p>
+        <button type="button" onClick={onStart} className="min-h-13 w-full rounded-button bg-bg text-[16px] font-bold text-accent shadow-float transition active:scale-[.98]">시작하기</button>
+        <button type="button" onClick={onLogin} className="min-h-11 w-full text-[15px] font-semibold text-bg/85 transition active:opacity-70">이미 계정이 있어요 · <span className="underline underline-offset-4">로그인하기</span></button>
+        <p className="mt-1 text-center text-micro opacity-60">같이하는 가치성장 · 팀 레디셋</p>
       </div>
     </main>
   );
@@ -232,23 +247,23 @@ function Login({ mode, onBack, onDone }: { mode: 'start' | 'login'; onBack: () =
     <main className="flex min-h-dvh flex-col pt-4 pb-[calc(env(safe-area-inset-bottom)+24px)]">
       <button type="button" onClick={onBack} aria-label="이전" className="-ml-2 flex size-10 items-center justify-center rounded-full"><Icon name="chevron" className="size-6 rotate-180" /></button>
       <div className="coach-rise flex flex-1 flex-col items-center justify-center text-center">
-        <span className="flex size-20 items-center justify-center rounded-[24px] bg-accent text-bg shadow-[0_12px_28px_rgb(0_0_0/0.15)]"><MacoLogo className="h-5 w-auto" /></span>
-        <Display className="mt-6 text-[28px]">{mode === 'login' ? '다시 오셨군요!' : '3초 만에 시작해요'}</Display>
-        <p className="mt-2.5 text-[15px] text-body">가게 정보와 진단 결과를 계정에 저장해요.</p>
+        <span className="flex size-20 items-center justify-center rounded-sheet bg-accent text-bg shadow-float"><MacoLogo className="h-5 w-auto" /></span>
+        <Display className="mt-6 text-[28px]">{mode === 'login' ? <>다시 오셨군요!<br /><span className="text-accent">이어서</span> 해요</> : <><span className="text-accent">3초</span> 만에<br />시작해요</>}</Display>
+        <p className="mt-2.5 text-copy text-body">가게 정보와 진단 결과를 계정에 저장해요.</p>
       </div>
       <div className="coach-rise flex flex-col gap-3" style={{ animationDelay: '120ms' }}>
         <button type="button" onClick={() => go('kakao')} disabled={!!busy}
-          className="relative flex min-h-14 w-full items-center justify-center rounded-button bg-highlight text-[16px] font-bold text-ink transition active:scale-[.98]">
+          className="relative flex min-h-13 w-full items-center justify-center rounded-button bg-highlight text-[16px] font-bold text-ink transition active:scale-[.98] disabled:opacity-70" aria-busy={busy === 'kakao'}>
           <BrandLogo name="kakao" className="absolute left-5 size-[22px]" />
           {busy === 'kakao' ? '카카오 계정 확인 중…' : '카카오로 계속하기'}
         </button>
         <button type="button" onClick={() => go('google')} disabled={!!busy}
-          className="relative flex min-h-14 w-full items-center justify-center rounded-button border-[1.5px] border-line bg-bg text-[16px] font-bold text-ink transition active:scale-[.98]">
+          className="relative flex min-h-13 w-full items-center justify-center rounded-button border border-line bg-bg text-[16px] font-bold text-ink transition active:scale-[.98] disabled:opacity-70" aria-busy={busy === 'google'}>
           <BrandLogo name="google" className="absolute left-5 size-[22px]" />
           {busy === 'google' ? 'Google 계정 확인 중…' : 'Google로 계속하기'}
         </button>
-        <button type="button" onClick={() => go('guest')} disabled={!!busy} className="min-h-12 text-[15px] font-semibold text-sub underline underline-offset-4">로그인 없이 둘러보기</button>
-        <p className="text-center text-[12px] text-sub">시연용 로그인이에요. 실제 계정 정보는 받지 않아요.</p>
+        <button type="button" onClick={() => go('guest')} disabled={!!busy} className="min-h-11 text-[15px] font-semibold text-sub underline underline-offset-4">로그인 없이 둘러보기</button>
+        <p className="text-center text-caption text-sub">시연용 로그인이에요. 실제 계정 정보는 받지 않아요.</p>
       </div>
     </main>
   );
@@ -256,16 +271,16 @@ function Login({ mode, onBack, onDone }: { mode: 'start' | 'login'; onBack: () =
 
 // ───────── 가게 고르기 큰 카드 ─────────
 
-function BigChoice({ pic, tone, title, sub, onClick }: { pic: PicName; tone: 'accent' | 'plain'; title: string; sub: string; onClick: () => void }) {
-  const box = tone === 'accent' ? 'bg-accent text-bg' : 'bg-bg text-ink';
+function BigChoice({ pic, title, sub, badge, onClick }: { pic: PicName; title: string; sub: string; badge?: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className={`flex min-h-[112px] items-center gap-4 rounded-card p-5 text-left transition active:scale-[.98] ${box}`}>
-      {tone === 'accent' ? <span className="flex size-16 shrink-0 items-center justify-center rounded-[28%] bg-bg"><Pic name={pic} className="size-12" /></span> : <Pic name={pic} className="size-16" />}
+    <button type="button" onClick={onClick} className="flex min-h-[96px] items-center gap-4 rounded-card bg-bg p-5 text-left shadow-card transition active:scale-[.98]">
+      <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-soft"><Pic name={pic} className="size-10" /></span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[18px] font-bold">{title}</span>
-        <span className={`mt-1 block text-[14px] ${tone === 'accent' ? 'opacity-85' : 'text-sub'}`}>{sub}</span>
+        {badge && <span className="mb-1 inline-block rounded-tag bg-accent-soft px-1.5 py-0.5 text-micro font-bold text-accent">{badge}</span>}
+        <span className="block text-heading font-bold">{title}</span>
+        <span className="mt-0.5 block text-[14px] text-sub">{sub}</span>
       </span>
-      <Icon name="chevron" className="size-6 shrink-0 opacity-70" />
+      <Icon name="chevron" className="size-5 shrink-0 text-off" />
     </button>
   );
 }
@@ -287,19 +302,19 @@ function DiagStep({ qi, picked, onPick }: { qi: number; picked?: number; onPick:
           return (
             <li key={o.label}>
               <button type="button" onClick={() => onPick(i)} aria-pressed={on}
-                className={`flex min-h-[68px] w-full items-center gap-3.5 rounded-[18px] border-[1.5px] bg-bg px-4 py-3 text-left transition active:scale-[.99] ${on ? 'border-accent bg-accent-soft' : 'border-transparent'}`}>
-                <span className={`flex size-11 shrink-0 items-center justify-center rounded-[14px] ${on ? 'bg-accent text-bg' : 'bg-soft text-ink'}`}><Icon name={o.icon} className="size-6" /></span>
+                className={`flex min-h-[68px] w-full items-center gap-3.5 rounded-card border bg-bg px-4 py-3 text-left transition active:scale-[.99] ${on ? 'border-accent bg-accent-soft ring-1 ring-accent' : 'border-transparent shadow-card'}`}>
+                <span className={`flex size-11 shrink-0 items-center justify-center rounded-full ${on ? 'bg-accent text-bg' : 'bg-soft text-ink'}`}><Icon name={o.icon} className="size-6" /></span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[16px] font-bold leading-snug">{o.label}</span>
                   {o.sub && <span className="mt-0.5 block text-[13px] text-sub">{o.sub}</span>}
                 </span>
-                <span className={`flex size-6 shrink-0 items-center justify-center rounded-full border-[1.5px] ${on ? 'border-accent bg-accent text-bg' : 'border-off'}`}>{on && <Icon name="done" className="size-4" strokeWidth={3} />}</span>
+                <span className={`flex size-6 shrink-0 items-center justify-center rounded-full ${on ? 'bg-accent text-bg' : 'bg-soft text-off'}`}>{on && <Icon name="done" className="size-4" strokeWidth={3} />}</span>
               </button>
             </li>
           );
         })}
       </ul>
-      {qi === 0 && <p className="mt-4 text-center text-[13px] text-sub">이 답은 점수에 들어가지 않아요. 코치가 거기부터 도와요.</p>}
+      {qi === 0 && <p className="mt-4 text-center text-caption text-sub">이 답은 점수에 들어가지 않아요. 코치가 거기부터 도와요.</p>}
     </div>
   );
 }
@@ -347,28 +362,30 @@ function Result({ name, skill, score, areas, onDone, onRetry }: {
   return (
     <main className="flex min-h-dvh flex-col gap-3 pt-8 pb-6">
       <div className="coach-rise">
-        <p className="text-[14px] font-bold text-accent">진단 결과</p>
+        <p className="text-caption font-bold text-accent">진단 결과</p>
         <div className="mt-1.5 flex items-end justify-between gap-3">
           <Display className="text-[27px]">{name} 사장님은<br /><span className="text-accent">{info.label}</span>이에요</Display>
           <Pic name={LEVEL_PIC[skill]} className="coach-pop size-[72px]" />
         </div>
       </div>
 
-      <Panel className="coach-rise flex items-center gap-5" as="div">
-        <ScoreRing value={score} size={108} sub="100점 만점" />
-        <div className="min-w-0 flex-1">
-          <p className="text-[17px] font-bold">{info.title}</p>
-          <p className="mt-1 text-[14px] leading-relaxed text-body">{info.text}</p>
+      <Panel className="coach-rise" as="div">
+        <div className="flex items-center gap-5">
+          <Stat label="진단 점수" value={score} unit="/ 100점" size="lg" className="flex-1" />
+          <ScoreRing value={score} size={84} />
         </div>
+        <div className="mt-4 grid grid-cols-3 gap-1 rounded-chip bg-soft p-1" aria-label={`수준 ${info.label}`}>
+          {steps.map((k) => (
+            <span key={k} className={`flex h-9 items-center justify-center rounded-chip text-[14px] font-bold ${k === skill ? 'bg-accent text-bg' : 'text-sub'}`}>{SKILL_INFO[k].label}</span>
+          ))}
+        </div>
+        <p className="mt-4 text-[16px] font-bold">{info.title}</p>
+        <p className="mt-1 text-[14px] leading-relaxed text-body">{info.text}</p>
       </Panel>
 
       <Panel className="coach-rise" as="div">
-        <div className="grid grid-cols-3 gap-1.5" aria-label={`수준 ${info.label}`}>
-          {steps.map((k) => (
-            <span key={k} className={`flex h-10 items-center justify-center rounded-[12px] text-[15px] font-bold ${k === skill ? 'bg-accent text-bg' : 'bg-soft text-sub'}`}>{SKILL_INFO[k].label}</span>
-          ))}
-        </div>
-        <ul className="mt-5 flex flex-col gap-3.5">
+        <p className="text-[15px] font-bold">영역별 수준</p>
+        <ul className="mt-3.5 flex flex-col gap-3.5">
           {areas.map((a) => (
             <li key={a.label} className="flex items-center gap-3">
               <Icon name={a.icon} className="size-5 shrink-0 text-sub" />
@@ -389,7 +406,7 @@ function Result({ name, skill, score, areas, onDone, onRetry }: {
         </ul>
       </Panel>
 
-      <div className="mt-auto pt-3">
+      <div className={`mt-auto ${STICKY_CTA} -mb-6`}>
         <button type="button" onClick={onDone} className={`${BTN.primary} w-full`}>홈으로 시작하기</button>
         <button type="button" onClick={onRetry} className="mt-1 min-h-11 w-full text-[14px] font-semibold text-sub">다시 진단하기</button>
       </div>

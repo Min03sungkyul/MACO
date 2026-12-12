@@ -69,7 +69,7 @@ function P5Course({ course }: { course: Course }) {
       <Head course={course} onBack={back} right={<StuckButton step="post" small />} />
 
       <p className="text-[14px] leading-relaxed text-body">처음 하는 일은 <b className="text-ink">레디</b>(1분 설명) → <b className="text-ink">셋</b>(화면 보며 같이 하기) → <b className="text-ink">고</b>(다음엔 혼자) 순서로 익혀요.</p>
-      <div className="grid grid-cols-3 gap-2 rounded-[20px] bg-deep p-3" role="tablist" aria-label="코스 단계">
+      <div className="grid grid-cols-3 gap-2 rounded-card bg-deep p-3" role="tablist" aria-label="코스 단계">
         {STAGES.map((st, i) => {
           const on = st.id === stage;
           const done = i < stageIdx || (st.id === 'solo' && c.soloDone);
@@ -77,7 +77,7 @@ function P5Course({ course }: { course: Course }) {
           const tone = on ? 'bg-highlight text-ink' : done ? 'bg-accent text-bg' : 'bg-bg/10 text-deep-sub';
           return (
             <button key={st.id} type="button" role="tab" aria-selected={on} disabled={!open} onClick={() => goTo(st.id)}
-              className={`flex min-h-[72px] flex-col items-center justify-center rounded-[14px] transition ${tone}`}>
+              className={`flex min-h-[72px] flex-col items-center justify-center rounded-input transition ${tone}`}>
               <span className="glyph-mid font-display text-[26px] leading-none">{st.ready}</span>
               <span className="mt-1.5 text-[12px] font-semibold">{st.label}</span>
             </button>
@@ -108,7 +108,7 @@ function Learn({ onNext, onSkip }: { onNext: () => void; onSkip: () => void }) {
 
       <Panel key={i} className="coach-fade">
         <p className="text-[13px] text-sub">{card.kicker}</p>
-        <h2 className="mt-2 text-[22px] leading-snug font-extrabold">{card.title}</h2>
+        <h2 className="mt-2 text-title leading-snug font-extrabold">{card.title}</h2>
         <p className="mt-2 text-[15px] leading-relaxed text-body">{card.body}</p>
 
         {card.kind === 'journey' && (
@@ -120,14 +120,14 @@ function Learn({ onNext, onSkip }: { onNext: () => void; onSkip: () => void }) {
             <ul className="mt-2 flex flex-col gap-1 text-[13px] leading-relaxed text-body">
               {JOURNEY_PILLS.map((p) => <li key={p.label} className={p.label === '결정' ? 'font-bold text-accent' : ''}><b className={p.label === '결정' ? '' : 'text-ink'}>{p.label}</b> · {p.say}</li>)}
             </ul>
-            <p className="mt-2 rounded-[12px] bg-accent-soft px-3.5 py-2.5 text-[13px] leading-relaxed text-ink">소식은 이 중 <b>결정</b> 칸을 채워요. 우리 가게를 보던 손님이 &ldquo;지금 예약할까?&rdquo; 마음먹게 만들어요.</p>
+            <p className="mt-2 rounded-input bg-accent-soft px-3.5 py-2.5 text-[13px] leading-relaxed text-ink">소식은 이 중 <b>결정</b> 칸을 채워요. 우리 가게를 보던 손님이 &ldquo;지금 예약할까?&rdquo; 마음먹게 만들어요.</p>
           </>
         )}
 
         {!card.kind && (
           <ol className="mt-4 flex flex-col gap-1.5">
             {P5_TOGETHER.map((t, k) => (
-              <li key={t.title} className="flex items-center gap-2.5 rounded-[12px] bg-soft px-3 py-2.5 text-[14px]">
+              <li key={t.title} className="flex items-center gap-2.5 rounded-input bg-soft px-3 py-2.5 text-[14px]">
                 <span className="flex size-6 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-highlight text-[12px] font-bold">{k + 1}</span>{t.title}
               </li>
             ))}
@@ -140,18 +140,18 @@ function Learn({ onNext, onSkip }: { onNext: () => void; onSkip: () => void }) {
               const ex = P5_EXAMPLES[k];
               const good = 'hit' in ex;
               return (
-                <div key={k} className={`rounded-[14px] border-[1.5px] p-4 ${good ? 'border-accent bg-accent-soft' : 'border-line bg-bg'}`}>
+                <div key={k} className={`rounded-input border p-4 ${good ? 'border-accent bg-accent-soft' : 'border-line bg-bg'}`}>
                   <p className="text-[12px] font-bold text-sub">{ex.label} · {good ? '잘된 예' : '아쉬운 예'}</p>
                   <p className="mt-1 text-[15px] leading-snug font-semibold">&ldquo;{ex.text}&rdquo;</p>
                   <ul className="mt-2 flex flex-wrap gap-1">
                     {(good ? ex.hit : ex.miss).map((t) => (
-                      <li key={t} className={`rounded-full bg-bg px-2 py-0.5 text-[11px] font-bold ${good ? 'text-accent' : 'text-bad'}`}>{good ? '✓' : '✕'} {t}</li>
+                      <li key={t} className={`rounded-full bg-bg px-2 py-0.5 text-micro font-bold ${good ? 'text-accent' : 'text-bad'}`}>{good ? '✓' : '✕'} {t}</li>
                     ))}
                   </ul>
                 </div>
               );
             })}
-            <p className="rounded-[14px] bg-soft p-4 text-[14px] leading-relaxed text-body">{P5_EXAMPLES.explain}</p>
+            <p className="rounded-input bg-soft p-4 text-[14px] leading-relaxed text-body">{P5_EXAMPLES.explain}</p>
           </div>
         )}
       </Panel>
@@ -196,7 +196,7 @@ function SkipQuiz({ onPass }: { onPass: () => void }) {
           <div className="mt-2 flex flex-col gap-1.5">
             {P5_SKIP_QUIZ.options.map((o, k) => (
               <button key={o} type="button" onClick={() => setAns(k)} aria-pressed={ans === k}
-                className={`rounded-[12px] border-[1.5px] px-3.5 py-3 text-left text-[14px] ${ans === k ? (right ? 'border-good bg-good-soft font-bold' : 'border-bad bg-bad-soft') : 'border-line'}`}>
+                className={`rounded-input border px-3.5 py-3 text-left text-[14px] ${ans === k ? (right ? 'border-good bg-good-soft font-bold' : 'border-bad bg-bad-soft') : 'border-line'}`}>
                 {o}
               </button>
             ))}
@@ -204,7 +204,7 @@ function SkipQuiz({ onPass }: { onPass: () => void }) {
           {ans !== null && (right ? (
             <button type="button" onClick={onPass} className={`${BTN.primary} coach-pop mt-3 w-full`}>맞아요! 혼자 해 보기로</button>
           ) : (
-            <p className="coach-fade mt-3 rounded-[12px] bg-soft px-3.5 py-3 text-[14px] text-body">아쉬워요. 카드 3장을 같이 보고 가요. 금방 끝나요.</p>
+            <p className="coach-fade mt-3 rounded-input bg-soft px-3.5 py-3 text-[14px] text-body">아쉬워요. 카드 3장을 같이 보고 가요. 금방 끝나요.</p>
           ))}
         </div>
       )}
@@ -242,21 +242,21 @@ function Together({ room, onNext }: { room: string; onNext: () => void }) {
     <>
       <Panel key={step} className="coach-fade">
         <p className="text-[14px] font-bold text-accent">{step + 1} / {total} 단계</p>
-        <h2 className="mt-2 text-[22px] leading-snug font-extrabold">{cur.title}</h2>
+        <h2 className="mt-2 text-title leading-snug font-extrabold">{cur.title}</h2>
         <p className="mt-1.5 text-[15px] leading-relaxed text-body">{cur.hint}</p>
         <GuideSketch screen={cur.screen} store={STORE.name} />
         <p className="mt-2 text-[12px] text-sub">2026.12 화면 기준</p>
 
         {cur.screen === 'menu' && (
           <>
-            <p className="mt-3 rounded-[14px] bg-soft p-4 text-[15px] leading-relaxed">{XMAS_POST[s.profile.tone]}</p>
+            <p className="mt-3 rounded-input bg-soft p-4 text-[15px] leading-relaxed">{XMAS_POST[s.profile.tone]}</p>
             <div className="mt-3"><CopyButton text={post} label="초안 복사하기" variant="dashed" onCopied={() => patch.mission({ copied: true, accepted: true })} /></div>
           </>
         )}
 
         {last && (
           checked ? (
-            <p className="coach-pop mt-4 flex items-center gap-2 rounded-[14px] bg-good-soft px-4 py-3.5 text-[15px] font-bold text-good">
+            <p className="coach-pop mt-4 flex items-center gap-2 rounded-input bg-good-soft px-4 py-3.5 text-[15px] font-bold text-good">
               <span aria-hidden>✓</span>{checked === 'capture' ? '코치가 확인했어요. 소식이 잘 올라갔어요.' : '올렸다고 체크했어요.'}
             </p>
           ) : (
@@ -283,9 +283,9 @@ function Together({ room, onNext }: { room: string; onNext: () => void }) {
       <Sheet open={diff} onClose={() => setDiff(false)} title="화면이 그림과 다른가요?">
         <p className="text-[15px] leading-relaxed text-body">네이버가 메뉴 이름이나 위치를 바꿨을 수 있어요. 이렇게 해 보세요.</p>
         <ul className="mt-3 flex flex-col gap-2 text-[14px]">
-          <li className="rounded-[12px] bg-soft p-3">&lsquo;소식&rsquo; 대신 <b>&lsquo;알림&rsquo;·&lsquo;새소식&rsquo;</b> 메뉴를 찾아보세요.</li>
-          <li className="rounded-[12px] bg-soft p-3">앱 대신 <b>스마트플레이스 웹</b>에서 해도 순서는 같아요.</li>
-          <li className="rounded-[12px] bg-soft p-3">그래도 다르면 지금 화면을 캡처해 주세요. 제보가 모이면 그림을 고쳐요.</li>
+          <li className="rounded-input bg-soft p-3">&lsquo;소식&rsquo; 대신 <b>&lsquo;알림&rsquo;·&lsquo;새소식&rsquo;</b> 메뉴를 찾아보세요.</li>
+          <li className="rounded-input bg-soft p-3">앱 대신 <b>스마트플레이스 웹</b>에서 해도 순서는 같아요.</li>
+          <li className="rounded-input bg-soft p-3">그래도 다르면 지금 화면을 캡처해 주세요. 제보가 모이면 그림을 고쳐요.</li>
         </ul>
         <button type="button" onClick={() => setDiff(false)} className={`${BTN.dark} mt-4 w-full`}>알겠어요</button>
       </Sheet>
@@ -294,14 +294,14 @@ function Together({ room, onNext }: { room: string; onNext: () => void }) {
 }
 
 function Num({ n }: { n: number }) {
-  return <span className="mr-1 inline-flex size-5 items-center justify-center rounded-full border-[1.5px] border-ink text-[11px] font-bold">{n}</span>;
+  return <span className="mr-1 inline-flex size-5 items-center justify-center rounded-full border border-ink text-micro font-bold">{n}</span>;
 }
 
 /** 같이 해 보기 화면 그림 (실제 앱 캡처 대신 번호를 붙인 간단한 그림. 메뉴 이름은 [확인 필요]) */
 function GuideSketch({ screen, store }: { screen: (typeof P5_TOGETHER)[number]['screen']; store: string }) {
   const hot = 'border-2 border-ink bg-highlight font-bold';
   return (
-    <div className="mt-4 rounded-[16px] bg-soft p-3.5" aria-label="스마트플레이스 화면 그림">
+    <div className="mt-4 rounded-card bg-soft p-3.5" aria-label="스마트플레이스 화면 그림">
       <div className="mb-3 h-2.5 w-2/3 rounded-full bg-off" />
       {screen === 'home' && (
         <div className="flex flex-col gap-2">
@@ -321,7 +321,7 @@ function GuideSketch({ screen, store }: { screen: (typeof P5_TOGETHER)[number]['
         <div className="flex flex-col gap-2">
           <div className="flex flex-col gap-1.5 rounded-[10px] bg-bg p-3">{[90, 100, 70].map((w) => <span key={w} className="h-2 rounded-full bg-off" style={{ width: `${w}%` }} />)}</div>
           <div className="grid grid-cols-[1fr_auto] gap-2">
-            <span className="flex min-h-11 items-center justify-center rounded-[10px] border-[1.5px] border-dashed border-sub bg-bg text-[13px] text-sub">+ 케이크 사진</span>
+            <span className="flex min-h-11 items-center justify-center rounded-[10px] border border-dashed border-sub bg-bg text-[13px] text-sub">+ 케이크 사진</span>
             <span className={`flex min-h-11 items-center rounded-[10px] px-4 text-[14px] ${hot}`}><Num n={3} />등록</span>
           </div>
         </div>
@@ -356,7 +356,7 @@ function Solo({ onBack }: { onBack: () => void }) {
         <p className="mt-2 text-[15px] leading-relaxed">{s.mission.posted ? '이번 주 크리스마스 소식은 올렸어요. 다음 소식은' : '이미 해 보셨군요. 이번 주 크리스마스 소식은 체크리스트의 초안으로 올리고, 그다음 소식은'} 초안 없이 사장님이 직접 써서 올려 보세요. 막히면 힌트를 하나씩 열 수 있어요.</p>
       </section>
       {s.mission.posted && !done && (
-        <p className="flex items-center gap-2 rounded-[14px] bg-good-soft px-4 py-3 text-[14px] font-bold text-good"><span aria-hidden>✓</span>이번 주 미션의 &lsquo;소식 올리기&rsquo;는 끝났어요</p>
+        <p className="flex items-center gap-2 rounded-input bg-good-soft px-4 py-3 text-[14px] font-bold text-good"><span aria-hidden>✓</span>이번 주 미션의 &lsquo;소식 올리기&rsquo;는 끝났어요</p>
       )}
 
       <Panel>

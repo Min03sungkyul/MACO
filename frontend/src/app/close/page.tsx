@@ -7,7 +7,9 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { Panel } from '@/components/coach/ui';
+import { Icon } from '@/components/coach/glyphs';
+import { BTN, Panel } from '@/components/coach/ui';
+import { STICKY_CTA } from '@/components/ui/Button';
 import { CLOSE_CHIPS } from '@/lib/coach/seed';
 import { dateLabel, demoToday, recordWeeks, update, useCoach, useMounted, type CloseLog } from '@/lib/coach/state';
 
@@ -50,14 +52,14 @@ export default function ClosePage() {
     return (
       <main className="coach-fade flex min-h-[80dvh] flex-col items-center justify-center px-2 text-center">
         <div className="coach-pop flex size-20 items-center justify-center rounded-full bg-good text-[34px] text-bg">✓</div>
-        <h1 className="mt-5 text-[24px] font-bold">오늘 기록 끝!</h1>
-        <p className="mt-1.5 text-[15px] text-body">{days}일째 기록이에요. 고생 많으셨어요.</p>
+        <h1 className="mt-5 font-display text-[28px] leading-[1.25]">오늘 기록 <span className="text-accent">끝!</span></h1>
+        <p className="mt-2 text-copy text-body"><b className="text-[20px] text-ink tabular-nums">{days}</b>일째 기록이에요. 고생 많으셨어요.</p>
         <Panel className="mt-6 w-full text-left">
           <p className="text-[14px] font-bold">매출 주기 기록 {Math.min(recordWeeks(s), 4)}/4주</p>
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-soft"><div className="h-full rounded-full bg-accent" style={{ width: `${Math.max(6, (Math.min(recordWeeks(s), 4) / 4) * 100)}%` }} /></div>
           <p className="mt-2 text-[13px] text-sub">4주가 쌓이면 &ldquo;어느 요일·시간이 비는지&rdquo; 1차 요약을 드려요. 빠진 날은 포스 파일로 채워져요.</p>
         </Panel>
-        <Link href="/" className="mt-6 flex min-h-13 w-full items-center justify-center rounded-button bg-ink font-bold text-bg">홈으로</Link>
+        <Link href="/" className={`${BTN.primary} mt-6 w-full`}>홈으로</Link>
       </main>
     );
   }
@@ -65,7 +67,7 @@ export default function ClosePage() {
   return (
     <main className="flex flex-col gap-3 pb-6">
       <header className="sticky top-0 z-20 -mx-4 flex h-14 items-center gap-2 bg-page/95 px-4 backdrop-blur">
-        <button type="button" aria-label="뒤로" onClick={() => router.push('/')} className="-ml-2 flex size-10 items-center justify-center text-2xl">‹</button>
+        <button type="button" aria-label="뒤로" onClick={() => router.push('/')} className="-ml-2 flex size-11 items-center justify-center"><Icon name="chevron" className="size-6 rotate-180" /></button>
         <h1 className="flex-1 text-[16px] font-bold">30초 마감 기록</h1>
         <span className="text-[13px] text-sub">{dateLabel(today)}</span>
       </header>
@@ -82,14 +84,14 @@ export default function ClosePage() {
             <li key={slot.id} className="flex items-center gap-3">
               <div className="w-16 shrink-0">
                 <p className="text-[15px] font-bold">{slot.label}</p>
-                <p className="text-[11px] text-sub">{slot.sub}</p>
+                <p className="text-micro text-sub">{slot.sub}</p>
               </div>
               <div className="flex flex-1 gap-1.5" role="radiogroup" aria-label={`${slot.label} 손님`}>
                 {LEVELS.map((lv, i) => {
                   const on = busy[slot.id] === i;
                   return (
                     <button key={lv} type="button" role="radio" aria-checked={on} onClick={() => setBusy({ ...busy, [slot.id]: i as 0 | 1 | 2 })}
-                      className={`min-h-11 flex-1 rounded-[12px] text-[13px] font-semibold transition active:scale-[.97] ${on ? LEVEL_TONE[i] : 'border border-line bg-bg text-sub'}`}>
+                      className={`min-h-11 flex-1 rounded-input text-[13px] font-semibold transition active:scale-[.97] ${on ? LEVEL_TONE[i] : 'border border-line bg-bg text-sub'}`}>
                       {lv}
                     </button>
                   );
@@ -105,7 +107,7 @@ export default function ClosePage() {
           <span className="text-[15px] font-bold">오늘 매출</span>
           <span className="text-[12px] text-sub">선택 · 포스 파일로 대신해도 돼요</span>
         </label>
-        <div className="mt-2 flex items-center gap-2 rounded-[12px] border border-line px-4 focus-within:border-accent">
+        <div className="mt-2 flex items-center gap-2 rounded-input border border-line px-4 focus-within:border-accent">
           <input id="sales" inputMode="numeric" value={sales} onChange={(e) => setSales(e.target.value.replace(/[^0-9]/g, '').slice(0, 9))} placeholder="예: 520000"
             className="min-h-12 w-full min-w-0 flex-1 bg-transparent text-[17px] font-semibold outline-none placeholder:text-off" />
           <span className="text-sub">원</span>
@@ -131,13 +133,13 @@ export default function ClosePage() {
         </div>
         {memoOpen && (
           <input value={memo} maxLength={40} onChange={(e) => setMemo(e.target.value)} placeholder="예: 오후에 근처 학교 행사" aria-label="메모 직접 쓰기"
-            className="coach-rise mt-2 min-h-12 w-full min-w-0 rounded-[12px] border border-line bg-bg px-4 text-[15px] outline-none focus:border-accent" />
+            className="coach-rise mt-2 min-h-12 w-full min-w-0 rounded-input border border-line bg-bg px-4 text-[15px] outline-none focus:border-accent" />
         )}
       </Panel>
 
-      <button type="button" onClick={save} className="mt-1 min-h-14 rounded-button bg-accent text-[17px] font-bold text-bg transition active:scale-[.98]">
+      <div className={STICKY_CTA}><button type="button" onClick={save} className={`${BTN.primary} w-full`}>
         {existing ? '기록 고치기' : '기록하기'}
-      </button>
+      </button></div>
     </main>
   );
 }

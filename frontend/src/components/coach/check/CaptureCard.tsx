@@ -95,13 +95,13 @@ function DraftForm({ draft, onSave }: { draft: Draft; onSave: (d: Draft, edited:
     <label className="flex flex-col gap-1 text-[12px] font-semibold text-sub">
       {label}
       <input type="number" inputMode="numeric" min={-1} value={Number(r[k])} onChange={(e) => setR({ ...r, [k]: Math.max(-1, Math.round(Number(e.target.value) || 0)) })}
-        className="min-h-11 rounded-[10px] border-[1.5px] border-line bg-bg px-2.5 text-[15px] font-normal text-ink tabular-nums" />
+        className="min-h-11 rounded-[10px] border border-line bg-bg px-2.5 text-[15px] font-normal text-ink tabular-nums" />
       {hint && <span className="font-normal">{hint}</span>}
     </label>
   );
   const flag = (k: 'reservation' | 'order' | 'coupon' | 'talk' | 'parking', label: string) => (
     <button key={k} type="button" aria-pressed={r[k]} onClick={() => setR({ ...r, [k]: !r[k] })}
-      className={`min-h-11 rounded-full border-[1.5px] px-3.5 text-[14px] font-semibold ${r[k] ? 'border-accent bg-accent-soft text-accent' : 'border-line text-sub'}`}>
+      className={`min-h-11 rounded-full border px-3.5 text-[14px] font-semibold ${r[k] ? 'border-accent bg-accent-soft text-accent' : 'border-line text-sub'}`}>
       {r[k] ? '✓ ' : ''}{label}
     </button>
   );
@@ -127,18 +127,18 @@ function DraftForm({ draft, onSave }: { draft: Draft; onSave: (d: Draft, edited:
       </div>
       <label className="flex flex-col gap-1 text-[12px] font-semibold text-sub">
         영업시간
-        <input value={r.hours} onChange={(e) => setR({ ...r, hours: e.target.value.slice(0, 60) })} placeholder="예: 매일 08:00~22:00" className="min-h-11 rounded-[10px] border-[1.5px] border-line bg-bg px-2.5 text-[15px] font-normal text-ink" />
+        <input value={r.hours} onChange={(e) => setR({ ...r, hours: e.target.value.slice(0, 60) })} placeholder="예: 매일 08:00~22:00" className="min-h-11 rounded-[10px] border border-line bg-bg px-2.5 text-[15px] font-normal text-ink" />
       </label>
       <div className="flex flex-wrap gap-1.5">
         {flag('reservation', '예약')}{flag('order', '주문')}{flag('coupon', '쿠폰')}{flag('talk', '톡톡·채널')}{flag('parking', '주차 정보')}
       </div>
       <label className="flex flex-col gap-1 text-[12px] font-semibold text-sub">
         대표 키워드 (쉼표로)
-        <input value={r.keywords.join(', ')} onChange={(e) => setR({ ...r, keywords: e.target.value.split(',').map((t) => t.trim()).filter(Boolean).slice(0, 8) })} className="min-h-11 rounded-[10px] border-[1.5px] border-line bg-bg px-2.5 text-[15px] font-normal text-ink" />
+        <input value={r.keywords.join(', ')} onChange={(e) => setR({ ...r, keywords: e.target.value.split(',').map((t) => t.trim()).filter(Boolean).slice(0, 8) })} className="min-h-11 rounded-[10px] border border-line bg-bg px-2.5 text-[15px] font-normal text-ink" />
       </label>
       <label className="flex flex-col gap-1 text-[12px] font-semibold text-sub">
         편의 정보 (쉼표로)
-        <input value={r.amenities.join(', ')} onChange={(e) => setR({ ...r, amenities: e.target.value.split(',').map((t) => t.trim()).filter(Boolean).slice(0, 10) })} className="min-h-11 rounded-[10px] border-[1.5px] border-line bg-bg px-2.5 text-[15px] font-normal text-ink" />
+        <input value={r.amenities.join(', ')} onChange={(e) => setR({ ...r, amenities: e.target.value.split(',').map((t) => t.trim()).filter(Boolean).slice(0, 10) })} className="min-h-11 rounded-[10px] border border-line bg-bg px-2.5 text-[15px] font-normal text-ink" />
       </label>
       {r.notes && <p className="rounded-[10px] bg-soft px-3 py-2 text-[13px] text-body">AI 메모: {r.notes}</p>}
       <button type="button" onClick={() => onSave({ ...draft, read: r }, edited)} className={`${BTN.primary} w-full`}>이 값으로 판정하기</button>

@@ -26,8 +26,8 @@
   --color-deep-sub: #a9adb8;
   --color-achieve: #2340e8;
   --color-achieve-text: #2340e8;
-  --radius-card: 20px;
-  --radius-button: 14px;
+  --radius-card: 16px;
+  --radius-button: 12px;
 }
 :root[data-theme='dark'] .coach-app {
   --color-ink: #f3f4f7;

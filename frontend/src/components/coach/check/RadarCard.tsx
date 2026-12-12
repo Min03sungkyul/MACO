@@ -50,19 +50,19 @@ export function RadarCard() {
         {r && <SourceTag source={r.source} />}
       </div>
       <div className="mt-3"><Segmented items={[...RADII]} value={radius} onChange={(v) => setRadius(v)} /></div>
-      {!r || busy ? <div className="mt-3 h-48 animate-pulse rounded-[12px] bg-soft" /> : (
+      {!r || busy ? <div className="mt-3 h-48 animate-pulse rounded-input bg-soft" /> : (
         <div className="coach-fade">
           <div className="mt-4 grid grid-cols-2 gap-2">
-            <div className="rounded-[14px] bg-soft p-3">
+            <div className="rounded-input bg-soft p-3">
               <p className="text-[12px] text-sub">반경 안 전체 가게</p>
               <p className="mt-1 font-display text-[30px] leading-none tabular-nums">{r.data.total.toLocaleString()}<span className="ml-0.5 font-sans text-[14px] font-bold">곳</span></p>
             </div>
-            <div className="rounded-[14px] bg-accent-soft p-3">
+            <div className="rounded-input bg-accent-soft p-3">
               <p className="text-[12px] text-accent">같은 업종 ({r.data.sameLabel})</p>
               <p className="mt-1 font-display text-[30px] leading-none text-accent tabular-nums">{r.data.same}<span className="ml-0.5 font-sans text-[14px] font-bold">곳</span></p>
             </div>
           </div>
-          {reading && <p className={`mt-3 rounded-[12px] px-3 py-2.5 text-[13px] leading-relaxed font-semibold ${reading.tone === 'bad' ? 'bg-bad-soft text-bad' : reading.tone === 'good' ? 'bg-good-soft text-good' : 'bg-highlight-soft text-ink'}`}>{reading.text}</p>}
+          {reading && <p className={`mt-3 rounded-input px-3 py-2.5 text-[13px] leading-relaxed font-semibold ${reading.tone === 'bad' ? 'bg-bad-soft text-bad' : reading.tone === 'good' ? 'bg-good-soft text-good' : 'bg-highlight-soft text-ink'}`}>{reading.text}</p>}
           <p className="mt-4 text-[14px] font-bold">업종 구성</p>
           <ul className="mt-2 flex flex-col gap-2">
             {r.data.mix.map((m) => (
@@ -76,7 +76,7 @@ export function RadarCard() {
           {r.data.nearest.length > 0 && (
             <>
               <p className="mt-4 text-[14px] font-bold">가까운 같은 업종</p>
-              <ul className="mt-2 divide-y divide-line rounded-[12px] border border-line">
+              <ul className="mt-2 divide-y divide-line rounded-input border border-line">
                 {r.data.nearest.map((n) => (
                   <li key={`${n.name}-${n.distance}`} className="flex items-center justify-between gap-2 px-3 py-2 text-[13px]">
                     <span className="min-w-0 truncate font-semibold">{n.name}</span>
@@ -86,8 +86,8 @@ export function RadarCard() {
               </ul>
             </>
           )}
-          <p className="mt-3 text-[11px] leading-relaxed text-sub">소상공인시장진흥공단 상가(상권)정보 · 기준 {r.data.updated} · 분기마다 갱신돼요. 실시간 개업·폐업은 아니에요.</p>
-          <SourceNote source={r.source} note={r.note} className="mt-1 text-[11px] text-sub" />
+          <p className="mt-3 text-micro leading-relaxed text-sub">소상공인시장진흥공단 상가(상권)정보 · 기준 {r.data.updated} · 분기마다 갱신돼요. 실시간 개업·폐업은 아니에요.</p>
+          <SourceNote source={r.source} note={r.note} className="mt-1 text-micro text-sub" />
         </div>
       )}
     </Panel>

@@ -43,13 +43,13 @@ export default function NewsPage() {
       <button type="button" onClick={() => router.push('/mission')} className="-ml-1 flex min-h-8 items-center gap-1 self-start text-[14px] text-sub">‹ 미션</button>
       <header>
         <p className="text-[14px] text-sub">플레이스 소식</p>
-        <Display className="mt-1.5 text-[26px]">주제만 고르면<br />소식 글은 코치가</Display>
+        <Display className="mt-1.5 text-[26px]">주제만 고르면<br />소식 글은 <span className="text-accent">코치가</span></Display>
       </header>
 
       <Panel className="coach-rise">
         <p className="text-[17px] font-bold">무슨 소식을 올릴까요?</p>
         <div className="mt-3 flex flex-wrap gap-1.5">{topics.map((t) => <Chip key={t} on={!custom && topic === t} onClick={() => { setTopic(t); setCustom(''); }}>{t}</Chip>)}</div>
-        <input value={custom} onChange={(e) => setCustom(e.target.value.slice(0, 60))} placeholder="직접 쓰기 (예: 내일 오전 임시 휴무)" className="mt-2 min-h-12 w-full rounded-[12px] border-[1.5px] border-line bg-bg px-3 text-[15px]" />
+        <input value={custom} onChange={(e) => setCustom(e.target.value.slice(0, 60))} placeholder="직접 쓰기 (예: 내일 오전 임시 휴무)" className="mt-2 min-h-12 w-full rounded-input border border-line bg-bg px-3 text-[15px]" />
         <button type="button" disabled={busy} onClick={() => void make()} className={`${BTN.primary} mt-3 w-full`}>{busy ? '코치가 쓰는 중…' : plan ? '다시 쓰기' : '코치가 쓰기'}</button>
       </Panel>
 
@@ -59,10 +59,10 @@ export default function NewsPage() {
             <p className="text-[17px] font-bold">소식 글</p>
             {src && <SourceTag source={src.source} />}
           </div>
-          <input value={plan.title} maxLength={30} onChange={(e) => setPlan({ ...plan, title: e.target.value })} className="mt-3 min-h-12 w-full rounded-[12px] border-[1.5px] border-line bg-bg px-3 text-[16px] font-bold" />
-          <textarea value={plan.text} rows={6} onChange={(e) => setPlan({ ...plan, text: e.target.value.slice(0, 1000) })} className="mt-2 w-full rounded-[12px] border-[1.5px] border-line bg-bg p-3 text-[15px] leading-relaxed" />
+          <input value={plan.title} maxLength={30} onChange={(e) => setPlan({ ...plan, title: e.target.value })} className="mt-3 min-h-12 w-full rounded-input border border-line bg-bg px-3 text-[16px] font-bold" />
+          <textarea value={plan.text} rows={6} onChange={(e) => setPlan({ ...plan, text: e.target.value.slice(0, 1000) })} className="mt-2 w-full rounded-input border border-line bg-bg p-3 text-[15px] leading-relaxed" />
           <SourceNote source={src?.source} note={src?.note} />
-          <ol className="mt-3 flex flex-col gap-1.5 rounded-[12px] bg-soft p-3 text-[13px] leading-relaxed text-body">
+          <ol className="mt-3 flex flex-col gap-1.5 rounded-input bg-soft p-3 text-[13px] leading-relaxed text-body">
             <li><b className="text-ink">1.</b> [글 복사]를 눌러요.</li>
             <li><b className="text-ink">2.</b> 스마트플레이스 → 소식 → 새 소식에 붙여 넣고, 사진 1장을 골라 올려요.</li>
             <li><b className="text-ink">3.</b> 올렸으면 [올렸어요]를 눌러 기록해요.</li>
@@ -73,7 +73,7 @@ export default function NewsPage() {
           </div>
           <button type="button" onClick={() => setContentId(saveContent(contentId, { kind: 'news', title: plan.title, how: 'shared', caption: text }))} className={`${BTN.primary} mt-2 w-full`}>올렸어요</button>
           {contentId && <p className="coach-fade mt-2 text-center text-[13px] font-semibold text-good">✓ 결과 탭에 기록했어요. 점검 탭에서 캡처를 다시 올리면 &lsquo;최근 소식&rsquo; 칸이 바뀌어요</p>}
-          <p className="mt-2 text-center text-[11px] text-sub">네이버 플레이스 소식은 공개 API가 없어 앱이 대신 올릴 수 없어요.</p>
+          <p className="mt-2 text-center text-micro text-sub">네이버 플레이스 소식은 공개 API가 없어 앱이 대신 올릴 수 없어요.</p>
         </Panel>
       )}
     </main>

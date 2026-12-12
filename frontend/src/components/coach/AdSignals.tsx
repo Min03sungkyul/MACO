@@ -18,7 +18,7 @@ export function AdSignals({ text, detail = false }: { text: string; detail?: boo
       <ul className="mt-3 flex flex-col gap-2">
         {hits.map((h) => (
           <li key={h.id} className="flex gap-2.5">
-            <span aria-hidden className={`mt-[5px] size-3.5 shrink-0 rounded-full ${h.match ? 'bg-bad' : 'border-[1.5px] border-off'}`} />
+            <span aria-hidden className={`mt-[5px] size-3.5 shrink-0 rounded-full ${h.match ? 'bg-bad' : 'border border-off'}`} />
             <div className="min-w-0">
               <p className={`text-[15px] ${h.match ? 'text-ink' : 'text-sub'}`}>
                 {h.label}

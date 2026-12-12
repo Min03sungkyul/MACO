@@ -7,8 +7,8 @@
 .maco-t button,.maco-t textarea{font:inherit;color:inherit}
 .maco-t button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .maco-t button:disabled{cursor:not-allowed}
-.maco-t a{color:#a594ff}.maco-t a:hover{color:#c4b8ff}
-.maco-t :focus-visible{outline:3px solid #a594ff;outline-offset:2px}
+.maco-t a{color:var(--color-accent)}.maco-t a:hover{color:var(--color-accent-2)}
+.maco-t :focus-visible{outline:3px solid var(--color-accent);outline-offset:2px}
 .maco-scroll{scrollbar-width:none}
 .maco-scroll::-webkit-scrollbar{display:none}
 .maco-press{transition:transform .12s ease-out,background-color .12s,border-color .12s}

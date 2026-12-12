@@ -113,6 +113,6 @@ export async function POST(req: Request) {
   try {
     return respond(await streamCoach(key, messages, ctx), 'claude');
   } catch (e) {
-    return respond(textStream(exampleReply(last, ctx)), 'example', `Claude: ${reasonOf(e)} · 기본 답으로 답했어요`);
+    return respond(textStream(exampleReply(last, ctx)), 'example', `Claude: ${reasonOf(e, 'claude')} · 기본 답으로 답했어요`);
   }
 }

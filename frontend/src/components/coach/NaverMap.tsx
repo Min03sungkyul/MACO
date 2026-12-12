@@ -27,16 +27,30 @@ declare global {
 
 let loading: Promise<{ ok: boolean; reason: string }> | null = null;
 let loadingId = '';
+/** 인증 실패는 스크립트가 읽힌 뒤 늦게 올 수 있다. 그때 이미 그린 지도를 대체 그림으로 바꾸려고 알린다. */
+const AUTH_FAIL = {
+  ok: false,
+  get reason() {
+    const here = typeof window === 'undefined' ? '이 앱 주소' : window.location.origin;
+    return `지도 키 인증 실패 · NCP 콘솔 Maps Application의 Web 서비스 URL에 ${here} 를 넣어 주세요 (Dynamic Map 선택 필요)`;
+  },
+};
+let authFailed = false;
+const failSubs = new Set<() => void>();
 
 export function loadNaverMaps(keyId: string): Promise<{ ok: boolean; reason: string }> {
   if (!keyId) return Promise.resolve({ ok: false, reason: '지도 키가 없어요' });
+  if (authFailed && loadingId === keyId) return Promise.resolve(AUTH_FAIL);
   if (loading && loadingId === keyId) return loading;
+  authFailed = false;
   loadingId = keyId;
   loading = new Promise((resolve) => {
     let failed = false;
     window.navermap_authFailure = () => {
       failed = true;
-      resolve({ ok: false, reason: '지도 키 인증 실패 · NCP 콘솔의 Web 서비스 URL에 이 앱 주소가 있는지 확인해 주세요' });
+      authFailed = true;
+      resolve(AUTH_FAIL);
+      failSubs.forEach((fn) => fn());
     };
     const sc = document.createElement('script');
     sc.src = `https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=${encodeURIComponent(keyId)}`;
@@ -58,14 +72,23 @@ export function NaverMap({ places, selectedId, onSelect, keyId }: { places: Plac
   useEffect(() => {
     let alive = true;
     loadNaverMaps(keyId).then((r) => alive && setState(r));
-    return () => { alive = false; };
+    const onFail = () => alive && setState(AUTH_FAIL);
+    failSubs.add(onFail);
+    return () => { alive = false; failSubs.delete(onFail); };
   }, [keyId]);
 
   useEffect(() => {
     const maps = window.naver?.maps;
     if (!state?.ok || !maps || !el.current || !withCoords.length) return;
     const first = withCoords[0];
-    const map = new maps.Map(el.current, { center: new maps.LatLng(first.lat!, first.lng!), zoom: 16, scaleControl: false, mapDataControl: false });
+    let map: NMap;
+    try {
+      map = new maps.Map(el.current, { center: new maps.LatLng(first.lat!, first.lng!), zoom: 16, scaleControl: false, mapDataControl: false });
+    } catch {
+      // 지도 라이브러리 오류로 화면 전체가 멈추지 않게 대체 그림으로 넘어간다
+      queueMicrotask(() => setState({ ok: false, reason: '지도를 그리지 못했어요' }));
+      return;
+    }
     const markers: NMarker[] = [];
     let bounds: (object & { extend(p: LatLng): void }) | null = null;
     withCoords.forEach((p, i) => {
@@ -86,15 +109,17 @@ export function NaverMap({ places, selectedId, onSelect, keyId }: { places: Plac
     });
     if (withCoords.length > 1 && bounds) map.fitBounds(bounds, { top: 40, right: 30, bottom: 20, left: 30 });
     return () => {
-      markers.forEach((m) => m.setMap(null));
-      map.destroy?.();
+      try {
+        markers.forEach((m) => m.setMap(null));
+        map.destroy?.();
+      } catch { /* 이미 정리된 지도 */ }
     };
     // withCoords 는 places 에서 나온다
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, places, selectedId, onSelect]);
 
   if (state?.ok && withCoords.length) {
-    return <div ref={el} className="h-[220px] w-full overflow-hidden rounded-[14px] bg-soft" role="application" aria-label="네이버 지도: 핀을 눌러 가게를 고르세요" />;
+    return <div ref={el} className="h-[220px] w-full overflow-hidden rounded-input bg-soft" role="application" aria-label="네이버 지도: 핀을 눌러 가게를 고르세요" />;
   }
   return <MiniMap places={withCoords} selectedId={selectedId} onSelect={onSelect} note={state ? (keyId ? state.reason : '지도 키를 넣으면 네이버 지도로 보여요 (설정 탭)') : '지도를 불러오는 중…'} />;
 }
@@ -107,7 +132,7 @@ function escapeHtml(t: string) {
 function MiniMap({ places, selectedId, onSelect, note }: { places: Place[]; selectedId?: string; onSelect: (p: Place) => void; note: string }) {
   const W = 320;
   const H = 170;
-  if (!places.length) return <p className="rounded-[14px] bg-soft px-4 py-6 text-center text-[13px] text-sub">{note}</p>;
+  if (!places.length) return <p className="rounded-input bg-soft px-4 py-6 text-center text-[13px] text-sub">{note}</p>;
   const lats = places.map((p) => p.lat!);
   const lngs = places.map((p) => p.lng!);
   const [minLat, maxLat, minLng, maxLng] = [Math.min(...lats), Math.max(...lats), Math.min(...lngs), Math.max(...lngs)];
@@ -116,7 +141,7 @@ function MiniMap({ places, selectedId, onSelect, note }: { places: Place[]; sele
   const x = (lng: number) => 30 + ((lng - minLng) / spanLng) * (W - 60);
   const y = (lat: number) => H - 26 - ((lat - minLat) / spanLat) * (H - 52);
   return (
-    <div className="rounded-[14px] bg-soft p-2">
+    <div className="rounded-input bg-soft p-2">
       <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="검색 결과 위치 그림">
         <path d={`M0 ${H * 0.62} L${W} ${H * 0.38}`} className="stroke-off" strokeWidth="10" strokeLinecap="round" />
         <path d={`M${W * 0.35} 0 L${W * 0.42} ${H}`} className="stroke-off" strokeWidth="7" strokeLinecap="round" />
@@ -130,7 +155,7 @@ function MiniMap({ places, selectedId, onSelect, note }: { places: Place[]; sele
           );
         })}
       </svg>
-      <p className="px-1 pb-1 text-[11px] text-sub">{note}</p>
+      <p className="px-1 pb-1 text-micro text-sub">{note}</p>
     </div>
   );
 }

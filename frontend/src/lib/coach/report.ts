@@ -1,35 +1,24 @@
 /**
- * 결과 탭 계산 (담당: 강민국): 이번 주 할 일 달성률, 한 달 실행률, 주간 성장 숫자.
+ * 결과 탭 계산 (담당: 강민국): 이번 주 미션 달성, 한 달 실행률, 주간 성장 숫자.
  * 목표 숫자는 가정값이다.
  */
 import { addDays, contentsInWeek, demoToday, weekStart, type CoachState, type MetricKey } from './state';
 
-export const WEEK_GOAL = {
-  contents: 2, // 가정값: 한 주에 콘텐츠 2건
-  closeDays: 3, // 가정값: 마감 기록 3일
-};
+/** 한 주 미션 수. 미션 탭 플랜(planRules)이 주마다 3개를 짜므로 결과 탭도 3개 기준으로 센다 (가정값) */
+export const WEEK_MISSIONS = 3;
 
-export type WeekTask = { id: string; label: string; done: boolean; progress?: string; href: string };
+export type WeekRate = { done: number; total: number };
 
-/** 그 주(월요일 기준) 할 일 5개 */
-export function weekTasks(s: CoachState, monday: string): WeekTask[] {
+/** 지난 주들의 미션 달성: 그 주에 올린 콘텐츠 + 행사 실행을 세어 3개까지 (이번 주는 미션 탭 플랜 상태를 쓴다) */
+export function weekMissions(s: CoachState, monday: string): WeekRate {
   const end = addDays(monday, 6);
-  const contents = contentsInWeek(s, monday);
-  const closes = s.closeLogs.filter((l) => l.day >= monday && l.day <= end).length;
-  const events = (s.contents ?? []).filter((c) => c.kind === 'event' && c.day >= monday && c.day <= end).length;
-  const qr = s.qr.filter((e) => { const d = localDay(e.at); return d >= monday && d <= end; }).length;
-  return [
-    { id: 'check', label: '점검 판정표 받기', done: !!s.checkDay && s.checkDay <= end, href: '/check' },
-    { id: 'mission', label: '이번 주 미션 고르기', done: !!s.missionDay && s.missionDay <= end, href: '/mission' },
-    { id: 'contents', label: `콘텐츠 ${WEEK_GOAL.contents}건 올리기`, done: contents.length >= WEEK_GOAL.contents, progress: `${Math.min(contents.length, WEEK_GOAL.contents)}/${WEEK_GOAL.contents}`, href: '/mission' },
-    { id: 'event', label: '행사·QR 실행하기', done: events > 0 || qr > 0 || (!!s.doneDay && s.doneDay >= monday && s.doneDay <= end), href: '/mission/event' },
-    { id: 'close', label: `마감 기록 ${WEEK_GOAL.closeDays}일`, done: closes >= WEEK_GOAL.closeDays, progress: `${Math.min(closes, WEEK_GOAL.closeDays)}/${WEEK_GOAL.closeDays}`, href: '/close' },
-  ];
+  const posted = contentsInWeek(s, monday).length;
+  const ran = s.doneDay && s.doneDay >= monday && s.doneDay <= end ? 1 : 0;
+  return { done: Math.min(WEEK_MISSIONS, posted + ran), total: WEEK_MISSIONS };
 }
 
-export function rate(tasks: WeekTask[]) {
-  const done = tasks.filter((t) => t.done).length;
-  return { done, total: tasks.length, pct: Math.round((done / tasks.length) * 100) };
+export function rate(r: WeekRate) {
+  return { ...r, pct: r.total ? Math.round((r.done / r.total) * 100) : 0 };
 }
 
 /** 기기 시간대 기준 날짜 (QR 예약 시각 → 그날) */

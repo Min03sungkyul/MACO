@@ -13,7 +13,7 @@ export async function GET(req: Request) {
   try {
     return ok(what === 'me' ? await igMe(token) : await igMedia(token), 'api');
   } catch (e) {
-    return ok(what === 'me' ? EXAMPLE_INSTA : EXAMPLE_MEDIA, 'example', reasonOf(e));
+    return ok(what === 'me' ? EXAMPLE_INSTA : EXAMPLE_MEDIA, 'example', reasonOf(e, 'instagram'));
   }
 }
 
@@ -47,6 +47,6 @@ export async function POST(req: Request) {
     if (b.action === 'publish') return ok(await igPublish(token, userId, b.containerId), 'api');
     return fail(400, 'BAD_ACTION', '알 수 없는 작업이에요');
   } catch (e) {
-    return fail(502, 'INSTAGRAM_ERROR', reasonOf(e));
+    return fail(502, 'INSTAGRAM_ERROR', reasonOf(e, 'instagram'));
   }
 }

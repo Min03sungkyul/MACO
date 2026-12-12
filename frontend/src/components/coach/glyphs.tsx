@@ -14,11 +14,15 @@ export type IconName =
 
 /** 로고 파일로 그리는 브랜드 (선 아이콘 대신 실제 로고) */
 export type Brand = 'insta' | 'naver';
-export const BRAND_SRC: Record<Brand | 'kakao' | 'google', { src: string; label: string }> = {
+export const BRAND_SRC: Record<Brand | 'kakao' | 'google' | 'claude' | 'gemini' | 'naverMap' | 'dataGoKr', { src: string; label: string }> = {
   insta: { src: '/brand/instagram.svg', label: '인스타그램' },
   naver: { src: '/brand/naver.svg', label: '네이버' },
   kakao: { src: '/brand/kakao.svg', label: '카카오' },
   google: { src: '/brand/google.svg', label: 'Google' },
+  claude: { src: '/brand/claude.svg', label: 'Claude' },
+  gemini: { src: '/brand/gemini.svg', label: 'Gemini' },
+  naverMap: { src: '/brand/naver-map.svg', label: '네이버 지도' },
+  dataGoKr: { src: '/brand/data-go-kr.svg', label: '공공데이터포털' },
 };
 const isBrand = (n: IconName): n is Brand => n === 'insta' || n === 'naver';
 
@@ -191,5 +195,14 @@ export function Pic({ name, className = 'size-10' }: { name: PicName; className?
     <span aria-hidden="true" className={`inline-flex shrink-0 items-center justify-center rounded-[28%] ${TONE[p.tone]} ${className}`}>
       <Icon name={p.icon} className="size-[56%]" />
     </span>
+  );
+}
+
+/** AI 코치 얼굴(고양이). 코치 버튼·대화 머리·답장 옆에 쓴다. */
+export function CoachAvatar({ className = 'size-10' }: { className?: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- 정적 내보내기 대비로 next/image 대신 img
+    <img src="/coach-cat.webp" alt="" aria-hidden="true" draggable={false}
+      className={`inline-block shrink-0 rounded-full bg-soft object-cover ring-2 ring-accent/30 ${className}`} />
   );
 }
