@@ -16,6 +16,10 @@ export type CoachContext = {
   gaps?: string[];
   plan?: string[];
   scores?: { place?: string; insta?: string };
+  /** 앱 날짜 (YYYY-MM-DD, 시연은 4주 넘기기를 반영한 날짜) */
+  today?: string;
+  /** 코치 대화에서 이미 할 일에 넣은 것 */
+  added?: string[];
 };
 
 export const CHAT_LIMITS = { messages: 20, chars: 1200, total: 12_000 }; // 가정값
@@ -34,6 +38,8 @@ export function coachSystem(ctx: CoachContext) {
     `점검에서 비어 있는 곳: ${(ctx.gaps ?? []).map((g) => clean(g, 30)).filter(Boolean).slice(0, 6).join(', ') || '아직 점검 전'}`,
     `점수: 플레이스 ${clean(ctx.scores?.place, 10) || '-'}, 인스타 ${clean(ctx.scores?.insta, 10) || '-'}`,
     `이번 주 할 일: ${(ctx.plan ?? []).map((g) => clean(g, 30)).filter(Boolean).slice(0, 3).join(' / ') || '없음'}`,
+    `오늘: ${clean(ctx.today, 10) || '모름'}`,
+    `코치 대화에서 이미 할 일에 넣은 것: ${(ctx.added ?? []).map((g) => clean(g, 30)).filter(Boolean).join(', ') || '없음'}`,
   ];
   return [
     '너는 MACO의 마케팅 코치다. 동네 가게(카페·빵집·식당) 사장님이 하루 10분으로 네이버 플레이스와 인스타그램을 꾸리도록 돕는다.',
@@ -41,6 +47,8 @@ export function coachSystem(ctx: CoachContext) {
     '우리 가게 상황을 보고 구체적으로 답한다. 앱에서 할 수 있으면 어디를 누르는지 알려 준다:',
     '점검 탭(플레이스·인스타·우리 동네 점수), 미션 탭(이번 주 미션, 릴스·게시물·소식·행사 자동 만들기), 결과 탭(이번 주·한 달 성적표), 설정 탭(가게 정보, 맡기는 정도).',
     '모르는 숫자는 지어내지 않는다. "순위를 올려 준다"는 유료 광고 대행 연락은 조심하라고 알려 준다. 마케팅과 상관없는 부탁은 짧게 정중히 돌려 말한다.',
+    '이번 달 행사·이벤트·주의할 점을 물으면: 12월이고 크리스마스 전이면 크리스마스 케이크 사전 예약(한정 수량, 손님 QR 예약, 전화번호를 같이 받아 노쇼 방지)을 제안한다. 그 밖의 달은 한가한 시간대 타임 세일을 제안한다.',
+    '그때 주의할 점(예약 마감일, 재료·포장 준비)도 한 줄 덧붙이고, 아직 할 일에 넣지 않았으면 마지막 문장을 "할 일에 추가할까요?"로 끝낸다. 앱이 그 아래에 [할 일에 추가] 버튼을 보여 준다.',
     '',
     '우리 가게 상황:',
     ...facts,

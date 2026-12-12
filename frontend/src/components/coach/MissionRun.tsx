@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type ReactElement, type ReactNode } from 'react';
-import { CHANNELS, JUDGE, MISSIONS, POST_BADGES, STAFF_MESSAGE, TONES, XMAS, XMAS_POST, type Channel } from '@/lib/coach/seed';
+import { CHANNELS, JUDGE, MISSIONS, POST_BADGES, STAFF_MESSAGE, STORE, TONES, XMAS, XMAS_POST, type Channel } from '@/lib/coach/seed';
+import { Pic } from './glyphs';
 import { demoToday, patch, qrByChannel, remaining, ticket, update, useCoach, useMounted } from '@/lib/coach/state';
 import { PopPoster } from './PopPoster';
 import { BTN, CH_BG, CH_TEXT, CopyButton, Display, Panel, QrImage, Segmented, Sheet, StuckButton, Term, copyText, useHash } from './ui';
@@ -124,7 +125,7 @@ export function MissionRun({ id }: { id: string }) {
           <div className="mt-3 rounded-[14px] bg-soft p-4 text-[15px] leading-relaxed">
             {m.customPost ? <span className="whitespace-pre-line">{m.customPost}</span> : <Marked text={XMAS_POST[s.profile.tone]} />}
           </div>
-          <p className="mt-2 text-[12px] text-sub">색칠한 곳이 손님을 &ldquo;지금 예약&rdquo;하게 만드는 <Term t="오퍼" />예요. 마감일과 픽업일은 예시예요. 사장님 확인 후 바뀌어요.</p>
+          <p className="mt-2 text-[12px] text-sub">색칠한 곳이 손님을 &ldquo;지금 예약&rdquo;하게 만드는 <Term t="오퍼" />예요. 마감일·픽업일은 [조금 고치기]에서 바꿀 수 있어요.</p>
           <div className="mt-3 grid grid-cols-2 gap-2">
             <button type="button" onClick={() => setToneOpen(true)} className={BTN.outline}>조금 고치기</button>
             <CopyButton text={post} variant="dark" onCopied={() => patch.mission({ copied: true, accepted: true })} />
@@ -398,18 +399,31 @@ function QrRace() {
           <ul className="mt-2 flex flex-col divide-y divide-line">
             {list.map((e) => (
               <li key={e.id} className="flex items-center gap-3 py-2.5">
-                <span className="text-[12px] font-bold text-sub tabular-nums">{ticket(e.seq)}</span>
-                <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{e.name || '이름 없음'}{e.example && <span className="ml-1 text-[11px] font-medium text-sub">예시</span>}</span>
-                <span className="shrink-0 text-[13px] text-body">{e.qty}개 · {e.pickup}</span>
                 <span className={`size-2.5 shrink-0 rounded-full ${CH_BG[e.channel]}`} aria-label={CHANNELS[e.channel].label} />
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-baseline gap-1.5">
+                    <span className="truncate text-[14px] font-semibold">{e.name || '이름 없음'}</span>
+                    <span className="shrink-0 text-[11px] font-bold text-sub tabular-nums">{ticket(e.seq)}</span>
+                  </span>
+                  <span className="block text-[12px] text-sub tabular-nums">{e.phone ?? '번호 없음'} · {e.qty}개 · {e.pickup}</span>
+                </span>
+                {e.phone && !e.phone.includes('*') ? (
+                  <a href={smsHref(e.phone, `${STORE.name}입니다. ${XMAS.pickupLabel} ${e.pickup} 케이크 ${e.qty}개 픽업 예약 확인드려요. 예약 번호 ${ticket(e.seq)}`)}
+                    className="shrink-0 rounded-full bg-accent-soft px-3 py-1.5 text-[12px] font-bold text-accent">확인 문자</a>
+                ) : null}
               </li>
             ))}
           </ul>
         )}
-        <p className="mt-2 text-[12px] text-sub">전화번호는 받지 않아요. 손님이 예약 번호를 보여 주면 픽업 시간만 확인해요.</p>
+        <p className="mt-2 flex items-start gap-1.5 text-[12px] leading-relaxed text-sub"><Pic name="phone" className="size-4" />예약할 때 휴대폰 번호를 받아요. 픽업 전날 [확인 문자]를 보내면 노쇼가 줄어요.</p>
       </Panel>
     </div>
   );
+}
+
+/** 문자 앱을 여는 주소 (?&body= 는 아이폰·안드로이드 모두 읽는다) */
+function smsHref(phone: string, body: string) {
+  return `sms:${phone.replace(/-/g, '')}?&body=${encodeURIComponent(body)}`;
 }
 
 // ───────── 실행 완료 ─────────

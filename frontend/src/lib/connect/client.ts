@@ -34,7 +34,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<Wrapped<T>> {
 }
 
 function fallback<T>(data: T, e: unknown): Wrapped<T> {
-  return { data, source: 'example', note: e instanceof Error ? `${e.message} · 예시로 보여 드려요` : '예시로 보여 드려요' };
+  return { data, source: 'example', note: e instanceof Error ? `${e.message} · 기본값으로 보여 드려요` : '기본값으로 보여 드려요' };
 }
 
 export async function searchPlaces(q: string): Promise<Wrapped<Place[]>> {

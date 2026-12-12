@@ -14,7 +14,7 @@ export async function POST(req: Request) {
   if (!keywords.length) return fail(400, 'NO_KEYWORD', '키워드가 없어요');
   const id = keyOf(req, 'naverId');
   const secret = keyOf(req, 'naverSecret');
-  if (!id || !secret) return ok(exampleTrend(keywords), 'example', '네이버 키가 없어 예시 추세예요.');
+  if (!id || !secret) return ok(exampleTrend(keywords), 'example', '네이버 키가 없어 지난 흐름을 보여 드려요.');
   try {
     return ok(await searchTrend(keywords, id, secret), 'api');
   } catch (e) {

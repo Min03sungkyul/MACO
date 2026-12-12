@@ -3,7 +3,7 @@
 /** 점검 ①: 지도에서 우리 가게 고르기 (네이버 검색 > 지역 + 네이버 지도). 고르면 기본 정보 6칸이 바로 채워진다 */
 import { useCallback, useEffect, useState } from 'react';
 import { NaverMap } from '@/components/coach/NaverMap';
-import { SourceTag } from '@/components/coach/SourceTag';
+import { SourceNote, SourceTag } from '@/components/coach/SourceTag';
 import { Panel } from '@/components/coach/ui';
 import { searchPlaces, serverStatus } from '@/lib/connect/client';
 import { useKeys } from '@/lib/connect/keys';
@@ -76,13 +76,17 @@ export function StorePicker() {
       </form>
       {res && (
         <div className="coach-fade mt-3 flex flex-col gap-2">
-          <NaverMap places={res.data} selectedId={tentative?.id} onSelect={setTentative} keyId={keyId} />
-          <div className="flex items-center justify-between">
-            <p className="text-[12px] text-sub">검색 결과 {res.data.length}곳</p>
-            <SourceTag source={res.source} />
-          </div>
-          {res.note && <p className="rounded-[10px] bg-soft px-3 py-2 text-[12px] text-sub">{res.note}</p>}
-          {res.data.length === 0 && <p className="py-4 text-center text-[14px] text-sub">찾은 가게가 없어요. 이름을 바꿔 다시 찾아 주세요.</p>}
+          {res.data.length > 0 && (
+            <>
+              <NaverMap places={res.data} selectedId={tentative?.id} onSelect={setTentative} keyId={keyId} />
+              <div className="flex items-center justify-between">
+                <p className="text-[12px] text-sub">검색 결과 {res.data.length}곳</p>
+                {res.source === 'api' && <SourceTag source={res.source} />}
+              </div>
+            </>
+          )}
+          <SourceNote source={res.source} note={res.note} className="rounded-[10px] bg-soft px-3 py-2 text-[12px] text-sub" />
+          {res.data.length === 0 && <p className="py-4 text-center text-[14px] text-sub">{res.note === 'NO_KEY' ? '가게 검색이 아직 연결되지 않았어요. 설정 탭 → 개발자·시연 설정에서 네이버 검색을 연결해 주세요.' : '찾은 가게가 없어요. 이름을 바꿔 다시 찾아 주세요.'}</p>}
           <ul className="flex flex-col gap-1.5">
             {res.data.map((it, i) => {
               const on = tentative?.id === it.id;

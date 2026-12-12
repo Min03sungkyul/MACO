@@ -1,18 +1,20 @@
-import { addEvent, cleanEvent, listEvents, validRoom } from '@/lib/coach/server/qrStore';
+import { addEvent, cleanEvent, listEvents, validOwnerKey, validRoom } from '@/lib/coach/server/qrStore';
 
 /**
  * 시연용 손님 QR 예약 (시연 도구 전용, 담당: 강민국). 앱 전환(Capacitor) 때는 이 폴더를 빼고 정식 API로 바꾼다.
- * - GET ?r=<방>: 그 방의 예약 목록 (사장님 폰이 3초마다 가져감)
+ * - GET ?r=<방>[&k=<사장님 열쇠>]: 그 방의 예약 목록 (사장님 폰이 3초마다 가져감). 열쇠가 맞을 때만 전체 번호, 아니면 가린 번호
  * - POST { room, device, event }: 손님 폰의 예약 1건
  */
 const noStore = { 'Cache-Control': 'no-store' };
 const fail = (status: number, code: string, message: string) => Response.json({ error: { code, message } }, { status, headers: noStore });
 
 export async function GET(req: Request) {
-  const room = new URL(req.url).searchParams.get('r');
+  const q = new URL(req.url).searchParams;
+  const room = q.get('r');
+  const key = q.get('k');
   if (!validRoom(room)) return fail(400, 'BAD_ROOM', '잘못된 방 번호예요');
   try {
-    return Response.json({ data: await listEvents(room) }, { headers: noStore });
+    return Response.json({ data: await listEvents(room, validOwnerKey(key) ? key : undefined) }, { headers: noStore });
   } catch (e) {
     return fail(500, 'STORE_ERROR', String((e as Error).message));
   }

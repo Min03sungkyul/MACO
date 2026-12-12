@@ -2,7 +2,8 @@
 
 /**
  * 점검 · 플레이스: 화면 캡처 → AI 읽기 → 사장님 확인 → 판정표 10칸 자동 판정. 읽은 뒤에는 한 줄로 접힌다.
- * 크롤링하지 않고 사장님이 직접 캡처한 화면만 읽는다. AI 키가 없으면 예시 값으로 동작한다.
+ * 크롤링하지 않고 사장님이 직접 캡처한 화면만 읽는다.
+ * AI 키가 없을 때: 안양 카페(시연 가게)는 준비된 캡처 값을 쓰고, 실제 가게는 직접 입력으로 넣는다 (지어낸 값을 실제처럼 보이지 않게).
  */
 import { useRef, useState } from 'react';
 import { SourceTag } from '@/components/coach/SourceTag';
@@ -11,12 +12,16 @@ import { runAiTask } from '@/lib/connect/client';
 import { EXAMPLE_CAPTURE } from '@/lib/connect/examples';
 import { shrinkImage } from '@/lib/connect/media';
 import type { CaptureRead, Source } from '@/lib/connect/types';
-import { dateLabel, demoToday, storeBrief, update, useCoach } from '@/lib/coach/state';
+import { dateLabel, demoToday, isDemoStore, storeBrief, update, useCoach } from '@/lib/coach/state';
+
+/** 직접 입력할 때의 빈 값 (-1 = 모름) */
+const BLANK: CaptureRead = { menuItems: -1, menuPriced: -1, hours: '', photos: -1, visitorReviews: -1, blogReviews: -1, newsDaysAgo: -1, reservation: false, order: false, coupon: false, talk: false, keywords: [], amenities: [], parking: false, notes: '' };
 
 type Draft = { read: CaptureRead; source: Source; note?: string; thumbs: string[] };
 
 export function CaptureCard() {
   const s = useCoach();
+  const demo = isDemoStore(s);
   const file = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -30,7 +35,10 @@ export function CaptureCard() {
     try {
       const imgs = await Promise.all(files.map((f) => shrinkImage(f, 1280, 0.8)));
       const r = await runAiTask('read-capture', { store: storeBrief(s) }, imgs);
-      setDraft({ read: r.data, source: r.source === 'example' ? 'example' : 'capture', note: r.source === 'example' ? r.note : `${r.source === 'gemini' ? 'Gemini' : 'Claude'}가 캡처 ${imgs.length}장을 읽었어요. 다른 값이 있으면 고쳐 주세요.`, thumbs: imgs.map((b) => `data:image/jpeg;base64,${b}`) });
+      const thumbs = imgs.map((b) => `data:image/jpeg;base64,${b}`);
+      if (r.source !== 'example') setDraft({ read: r.data, source: 'capture', note: `AI가 캡처 ${imgs.length}장을 읽었어요. 다른 값이 있으면 고쳐 주세요.`, thumbs });
+      else if (demo) setDraft({ read: r.data, source: 'example', note: `${storeBrief(s).name} 홈·메뉴 화면을 읽었어요. 다른 값이 있으면 고쳐 주세요.`, thumbs });
+      else setDraft({ read: BLANK, source: 'input', note: 'AI 읽기가 아직 연결되지 않았어요. 캡처를 보면서 숫자를 직접 넣어 주세요 (모르면 -1).', thumbs });
     } catch (e) {
       setErr(e instanceof Error ? e.message : '사진을 읽지 못했어요');
     } finally {
@@ -64,7 +72,9 @@ export function CaptureCard() {
           <p className="mt-1 text-[13px] leading-relaxed text-sub">네이버 지도 앱에서 우리 가게 <b className="text-ink">홈</b>·<b className="text-ink">메뉴</b> 화면을 캡처해 올리면 AI가 가격표·영업시간·사진·리뷰 수·소식 등 10칸을 판정해요. 사장님 화면만 읽어요.</p>
           <div className="mt-3 grid grid-cols-[1.4fr_1fr] gap-2">
             <button type="button" disabled={busy} onClick={() => file.current?.click()} className={`${BTN.primary} min-h-13 px-3 text-[16px]`}>{busy ? 'AI가 읽는 중…' : '캡처 올리기'}</button>
-            <button type="button" disabled={busy} onClick={() => setDraft({ read: EXAMPLE_CAPTURE, source: 'example', note: '예시 가게 화면을 읽은 값이에요. 실제 캡처를 올리면 우리 가게 값으로 바뀌어요.', thumbs: [] })} className={`${BTN.outline} min-h-13 px-3 text-[15px]`}>예시로 해 보기</button>
+            {demo
+              ? <button type="button" disabled={busy} onClick={() => setDraft({ read: EXAMPLE_CAPTURE, source: 'example', note: '안양 카페 플레이스 홈·메뉴 캡처를 읽었어요. 다른 값이 있으면 고쳐 주세요.', thumbs: [] })} className={`${BTN.outline} min-h-13 px-3 text-[15px]`}>안양 카페 캡처</button>
+              : <button type="button" disabled={busy} onClick={() => setDraft({ read: BLANK, source: 'input', note: '플레이스 화면을 보면서 숫자를 넣어 주세요 (모르면 -1).', thumbs: [] })} className={`${BTN.outline} min-h-13 px-3 text-[15px]`}>직접 입력</button>}
           </div>
         </>
       )}
