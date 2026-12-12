@@ -236,7 +236,7 @@ async function callClaude(apiKey: string, task: AiTask, input: Record<string, un
 
 async function callGemini(apiKey: string, model: string, task: AiTask, input: Record<string, unknown>, images: string[]): Promise<unknown> {
   const labels = (input.frameLabels as string[] | undefined) ?? [];
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model || GEMINI_DEFAULT_MODEL)}:generateContent`, {
+  const send = () => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model || GEMINI_DEFAULT_MODEL)}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
     body: JSON.stringify({
@@ -251,8 +251,15 @@ async function callGemini(apiKey: string, model: string, task: AiTask, input: Re
       generationConfig: { responseMimeType: 'application/json', temperature: 0.6 },
     }),
     cache: 'no-store',
-    signal: AbortSignal.timeout(55_000),
+    signal: AbortSignal.timeout(40_000),
   });
+  // 붐빔(503)·한도(429)·일시 오류(500)는 금방 풀리는 경우가 많아 잠깐 쉬고 두 번까지 다시 묻는다
+  let r = await send();
+  for (const wait of [1200, 3000]) {
+    if (r.ok || ![429, 500, 503].includes(r.status)) break;
+    await new Promise((ok) => setTimeout(ok, wait));
+    r = await send();
+  }
   if (!r.ok) throw new ConnError(r.status, await errorText(r));
   const j = (await r.json()) as { candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[] };
   const text = j.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
@@ -281,9 +288,14 @@ export async function runAi<T extends AiTask>(
   const order: Provider[] = keys.prefer === 'gemini' ? ['gemini', 'claude'] : ['claude', 'gemini'];
   const usable = order.filter((p) => (p === 'claude' ? keys.claude : keys.gemini));
   if (!usable.length) return { data: aiExample(task, input), source: 'example', note: 'AI 키가 없어 기본 문안으로 만들었어요. 설정 탭에서 Claude 또는 Gemini를 연결하세요.' };
-  const p = usable[0];
-  const raw = p === 'claude' ? await callClaude(keys.claude, task, input, images) : await callGemini(keys.gemini, keys.geminiModel, task, input, images);
-  return { data: shape(task, raw, input), source: p };
+  const call = (p: Provider) => (p === 'claude' ? callClaude(keys.claude, task, input, images) : callGemini(keys.gemini, keys.geminiModel, task, input, images));
+  try {
+    return { data: shape(task, await call(usable[0]), input), source: usable[0] };
+  } catch (e) {
+    // 키가 둘 다 있으면 한쪽이 붐비거나 실패해도 다른 쪽으로 한 번 더 만든다
+    if (!usable[1]) throw e;
+    return { data: shape(task, await call(usable[1]), input), source: usable[1] };
+  }
 }
 
 /** Anthropic 오류에서 서비스가 준 이유만 꺼낸다 (예: invalid x-api-key) */
