@@ -43,7 +43,7 @@ export function QuestionCard({ item, graded, submitting, onSubmit, submitLabel =
   const touch = () => { if (started.current === null) started.current = performance.now(); };
 
   const tone = (key: string, chosen: boolean) => {
-    if (!graded) return chosen ? 'border-accent bg-accent-soft' : 'border-line';
+    if (!graded) return chosen ? 'border-accent bg-accent-soft shadow-[0_0_0_1px_var(--color-accent)]' : 'border-line bg-bg';
     if (item.type === 'SPOT') return rightSet.has(key) ? (chosen ? 'border-good bg-good-soft' : 'border-bad border-dashed') : chosen ? 'border-bad bg-bad-soft' : 'border-line';
     return key === right ? 'border-good bg-good-soft' : chosen ? 'border-bad bg-bad-soft' : 'border-line';
   };
@@ -74,8 +74,8 @@ export function QuestionCard({ item, graded, submitting, onSubmit, submitLabel =
         <div className="flex flex-col gap-2" role="group">
           {item.choices.map((c, i) => (
             <button key={c.key} type="button" disabled={locked} aria-pressed={pick === c.key} onClick={() => { touch(); setPick(c.key); }}
-              className={`flex items-start gap-3 rounded-option border-2 px-4 py-3 text-left text-[15px] ${tone(c.key, pick === c.key)}`}>
-              <span className="font-bold text-sub">{i + 1}</span><span>{c.text}</span>
+              className={`flex min-h-13 items-start gap-3 rounded-option border px-4 py-3.5 text-left text-[15px] transition active:scale-[.99] ${tone(c.key, pick === c.key)}`}>
+              <span className={`font-bold ${pick === c.key ? 'text-accent' : 'text-sub'}`}>{i + 1}</span><span className="flex-1">{c.text}</span>{pick === c.key && !graded && <span aria-hidden className="font-bold text-accent">✓</span>}
             </button>
           ))}
         </div>

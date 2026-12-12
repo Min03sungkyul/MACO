@@ -35,9 +35,11 @@ export function XpToastProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={{ showXp, toast: (t) => push(t) }}>
       {children}
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-16 z-50 flex flex-col items-center gap-2">
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--spacing-tabbar)+24px)] z-50 flex flex-col items-center gap-2 px-4">
         {toasts.map((t) => (
-          <div key={t.id} className={`rounded-full px-4 py-2 text-sm font-bold shadow ${t.achieve ? 'bg-achieve text-bg' : 'bg-ink text-bg'}`}>{t.text}</div>
+          <div key={t.id} className="coach-rise rounded-[14px] bg-ink px-4 py-3 text-[15px] font-bold text-bg shadow-float">
+            {t.text.split(/(\+?\d+(?:\s?XP)?)/).map((part, i) => (/\d/.test(part) && (t.achieve || part.startsWith('+')) ? <span key={i} className="text-achieve">{part}</span> : part))}
+          </div>
         ))}
       </div>
     </Ctx.Provider>

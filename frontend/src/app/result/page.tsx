@@ -12,7 +12,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Icon, IconBadge, Pic, type BadgeTone, type IconName, type PicName } from '@/components/coach/glyphs';
 import { SourceTag } from '@/components/coach/SourceTag';
-import { BTN, CH_BG, Display, Panel, Segmented, Sheet, Stamp, Term, Won, useHash } from '@/components/coach/ui';
+import { BTN, CH_BG, Display, Panel, Segmented, Sheet, Stamp, Stat as StatBase, Term, Won, useHash } from '@/components/coach/ui';
 import { instaMe, instaMedia } from '@/lib/connect/client';
 import { useKeys } from '@/lib/connect/keys';
 import type { InstaMedia, Source } from '@/lib/connect/types';
@@ -164,13 +164,7 @@ function Week({ s }: { s: CoachState }) {
 
 /** 큰 숫자 한 칸 (앱 아이콘 + 이름 + 숫자) */
 function Stat({ pic, label, value, unit }: { pic: PicName; label: string; value: string; unit?: string }) {
-  return (
-    <div className="flex flex-col items-start gap-2 rounded-[16px] bg-soft p-3">
-      <Pic name={pic} className="size-8" />
-      <span className="text-[12px] font-bold text-sub">{label}</span>
-      <span className="-mt-1 font-display text-[24px] leading-none tabular-nums">{value}<span className="ml-0.5 font-sans text-[12px] font-bold text-sub">{unit}</span></span>
-    </div>
-  );
+  return <StatBase icon={<Pic name={pic} className="size-8" />} label={label} value={value} unit={unit} className="rounded-[14px] bg-soft p-3" />;
 }
 
 /** 이번 주 7일: 그날 한 일을 작은 표시로 */

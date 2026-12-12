@@ -3,7 +3,7 @@ export function ChatBubble({ role, text }: { role: 'customer' | 'owner'; text: s
   const mine = role === 'owner';
   return (
     <div className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-      <p className={`max-w-[80%] whitespace-pre-line rounded-card px-4 py-2.5 text-[15px] ${mine ? 'bg-accent text-bg' : 'bg-soft text-ink'}`}>{text}</p>
+      <p className={`max-w-[80%] whitespace-pre-line rounded-[18px] px-4 py-2.5 text-[15px] leading-relaxed ${mine ? 'rounded-br-[6px] bg-accent text-bg' : 'rounded-bl-[6px] bg-soft text-ink'}`}>{text}</p>
     </div>
   );
 }
