@@ -14,11 +14,15 @@ export type IconName =
 
 /** 로고 파일로 그리는 브랜드 (선 아이콘 대신 실제 로고) */
 export type Brand = 'insta' | 'naver';
-export const BRAND_SRC: Record<Brand | 'kakao' | 'google', { src: string; label: string }> = {
+export const BRAND_SRC: Record<Brand | 'kakao' | 'google' | 'claude' | 'gemini' | 'naverMap' | 'dataGoKr', { src: string; label: string }> = {
   insta: { src: '/brand/instagram.svg', label: '인스타그램' },
   naver: { src: '/brand/naver.svg', label: '네이버' },
   kakao: { src: '/brand/kakao.svg', label: '카카오' },
   google: { src: '/brand/google.svg', label: 'Google' },
+  claude: { src: '/brand/claude.svg', label: 'Claude' },
+  gemini: { src: '/brand/gemini.svg', label: 'Gemini' },
+  naverMap: { src: '/brand/naver-map.svg', label: '네이버 지도' },
+  dataGoKr: { src: '/brand/data-go-kr.svg', label: '공공데이터포털' },
 };
 const isBrand = (n: IconName): n is Brand => n === 'insta' || n === 'naver';
 

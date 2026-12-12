@@ -4,23 +4,12 @@
  * 키는 응답·로그에 넣지 않는다.
  */
 
-import { headerOf, type KeyName } from '../keyNames';
+import { ENV_NAME, headerOf, type KeyName } from '../keyNames';
 
 export type { KeyName };
+export { ENV_NAME };
 
 /** 환경 변수 이름 (.env.example 에 이름만 적어 둔다) */
-export const ENV_NAME: Record<KeyName, string> = {
-  naverId: 'NAVER_SEARCH_CLIENT_ID',
-  naverSecret: 'NAVER_SEARCH_CLIENT_SECRET',
-  dataGoKr: 'DATA_GO_KR_KEY',
-  anthropic: 'ANTHROPIC_API_KEY',
-  gemini: 'GEMINI_API_KEY',
-  geminiModel: 'GEMINI_MODEL',
-  igToken: 'INSTAGRAM_TOKEN',
-  igUser: 'INSTAGRAM_USER_ID',
-  aiProvider: 'CONNECT_AI_PROVIDER',
-  ncpMap: 'NCP_MAP_KEY_ID',
-};
 
 export function envHas(k: KeyName) {
   return !!process.env[ENV_NAME[k]]?.trim();
