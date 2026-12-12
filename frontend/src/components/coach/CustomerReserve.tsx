@@ -9,7 +9,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { CHANNELS, STORE, XMAS, type Channel } from '@/lib/coach/seed';
 import { deviceId, getCoach, newDeviceId, qrByChannel, randomId, ticket, type QrEvent } from '@/lib/coach/state';
 import { postReservation } from '@/lib/coach/sync';
-import { Pic } from './glyphs';
+import { Icon, Pic } from './glyphs';
 import { BTN, CH_BG, Display, DisplayNum } from './ui';
 
 const CHANNEL_IDS: Channel[] = ['pop', 'naver', 'insta'];
@@ -121,7 +121,7 @@ export function CustomerReserve({ code }: { code: string }) {
           <p className="text-[14px] text-sub">픽업할 때 보여 주세요</p>
           <p className="glyph-mid mt-1 font-display text-[52px] leading-none tracking-[0.02em] tabular-nums"><DisplayNum text={ticket(saved.seq)} /></p>
           <p className="mt-2 text-[12px] text-sub">{saved.name ? `${saved.name} 님 · ` : ''}이 화면을 캡처해 두면 편해요</p>
-          <p className="mt-2 flex items-center justify-center gap-1.5 text-[13px] font-semibold text-body"><Pic name="phone" className="size-5" />픽업 전날 {saved.phone ? saved.phone.replace(/^(\d{3})-(\d{3,4})-(\d{4})$/, '$1-****-$3') : ''}로 확인 문자를 드려요</p>
+          <p className="mt-2 flex items-center justify-center gap-1.5 text-[13px] font-semibold text-body"><Icon name="phone" className="size-5 text-accent" />픽업 전날 {saved.phone ? saved.phone.replace(/^(\d{3})-(\d{3,4})-(\d{4})$/, '$1-****-$3') : ''}로 확인 문자를 드려요</p>
         </div>
 
         {by && (
@@ -183,7 +183,7 @@ export function CustomerReserve({ code }: { code: string }) {
       <Strip text={`손님 휴대폰 · ${CHANNELS[channel].label} QR로 들어옴`} />
 
       <div className="mt-4 flex aspect-[16/9] items-center justify-center gap-4 rounded-[20px] bg-highlight-soft">
-        <Pic name="cake" className="coach-pop size-28" />
+        <Pic name="cake" className="coach-pop size-24" />
         <div className="text-left">
           <p className="text-[13px] font-bold text-sub">{STORE.name} 시그니처</p>
           <p className="mt-0.5 text-[18px] leading-tight font-bold">딸기 생크림<br />케이크</p>

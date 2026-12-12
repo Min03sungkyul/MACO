@@ -159,7 +159,7 @@ export default function StartPage() {
           <Display className="text-[28px]">이 가게로<br />시작할게요</Display>
           <Panel className="mt-6 flex flex-col gap-4">
             <div className="flex items-center gap-3.5">
-              <span className="flex size-14 shrink-0 items-center justify-center rounded-[18px] bg-soft"><Pic name={place.id === 'example' ? 'cafe' : 'pin'} className="size-10" /></span>
+              <Pic name={place.id === 'example' ? 'cafe' : 'pin'} className="size-14" />
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-1.5 text-[19px] font-bold"><span className="truncate">{place.name}</span><SourceTag source={place.source} /></p>
                 <p className="mt-0.5 truncate text-[13px] text-sub">{place.category || '업종 없음'}</p>
@@ -258,10 +258,9 @@ function Login({ mode, onBack, onDone }: { mode: 'start' | 'login'; onBack: () =
 
 function BigChoice({ pic, tone, title, sub, onClick }: { pic: PicName; tone: 'accent' | 'plain'; title: string; sub: string; onClick: () => void }) {
   const box = tone === 'accent' ? 'bg-accent text-bg' : 'bg-bg text-ink';
-  const badge = tone === 'accent' ? 'bg-bg' : 'bg-soft';
   return (
     <button type="button" onClick={onClick} className={`flex min-h-[112px] items-center gap-4 rounded-card p-5 text-left transition active:scale-[.98] ${box}`}>
-      <span className={`flex size-16 shrink-0 items-center justify-center rounded-[20px] ${badge}`}><Pic name={pic} className="size-11" /></span>
+      {tone === 'accent' ? <span className="flex size-16 shrink-0 items-center justify-center rounded-[28%] bg-bg"><Pic name={pic} className="size-12" /></span> : <Pic name={pic} className="size-16" />}
       <span className="min-w-0 flex-1">
         <span className="block text-[18px] font-bold">{title}</span>
         <span className={`mt-1 block text-[14px] ${tone === 'accent' ? 'opacity-85' : 'text-sub'}`}>{sub}</span>

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type ReactElement, type ReactNode } from 'react';
 import { CHANNELS, JUDGE, MISSIONS, POST_BADGES, STAFF_MESSAGE, STORE, TONES, XMAS, XMAS_POST, type Channel } from '@/lib/coach/seed';
-import { Pic } from './glyphs';
+import { Icon } from './glyphs';
 import { demoToday, patch, qrByChannel, remaining, ticket, update, useCoach, useMounted } from '@/lib/coach/state';
 import { PopPoster } from './PopPoster';
 import { BTN, CH_BG, CH_TEXT, CopyButton, Display, Panel, QrImage, Segmented, Sheet, StuckButton, Term, copyText, useHash } from './ui';
@@ -415,7 +415,7 @@ function QrRace() {
             ))}
           </ul>
         )}
-        <p className="mt-2 flex items-start gap-1.5 text-[12px] leading-relaxed text-sub"><Pic name="phone" className="size-4" />예약할 때 휴대폰 번호를 받아요. 픽업 전날 [확인 문자]를 보내면 노쇼가 줄어요.</p>
+        <p className="mt-2 flex items-start gap-1.5 text-[12px] leading-relaxed text-sub"><Icon name="phone" className="mt-0.5 size-4 shrink-0 text-accent" />예약할 때 휴대폰 번호를 받아요. 픽업 전날 [확인 문자]를 보내면 노쇼가 줄어요.</p>
       </Panel>
     </div>
   );
