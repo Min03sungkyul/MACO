@@ -86,8 +86,10 @@ for (const f of files) {
   }
 
   // AI 호출: com.maco.ai 패키지 안에서만
+  // 예외: 프로토타입 연결 경로(frontend/src/lib/connect/server, Vercel 서버에서만 실행, 2026-12-12 강민국)
   const inCode = (f.startsWith('backend/src/main/java/') || f.startsWith('frontend/src/'));
-  if (inCode && !f.startsWith('backend/src/main/java/com/maco/ai/')) {
+  const aiAllowed = f.startsWith('backend/src/main/java/com/maco/ai/') || f.startsWith('frontend/src/lib/connect/server/');
+  if (inCode && !aiAllowed) {
     const m = text.match(AI_VENDOR_PATTERN);
     if (m) err(`${f}:${lineOf(text, m.index)}`, 'AI API·SDK는 com.maco.ai 패키지에서만 쓸 수 있습니다 (AiClient 사용)');
   }

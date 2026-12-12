@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.15.0",
     "@tanstack/react-query": "5.108.4",
     "@vercel/blob": "2.9.0",
     "next": "16.4.6",

@@ -83,6 +83,13 @@ export function MissionRun({ id }: { id: string }) {
       ...st,
       mission: { ...st.mission, accepted: true, done: true },
       doneDay: st.doneDay ?? demoToday(st),
+      missionDay: st.missionDay ?? demoToday(st),
+      // 결과 탭 "올린 콘텐츠"에 실행한 것을 남긴다
+      contents: (st.contents ?? []).some((c) => c.id === 'xmas-news') ? st.contents : [
+        ...(st.contents ?? []),
+        { id: 'xmas-news', kind: 'news' as const, title: '크리스마스 케이크 사전예약 소식', how: 'copied' as const, day: demoToday(st), at: Date.now() },
+        { id: 'xmas-pop', kind: 'event' as const, title: '크리스마스 사전예약 POP·QR', how: 'planned' as const, day: demoToday(st), at: Date.now() },
+      ],
       skills: { ...st.skills, xmas: st.skills.xmas === 'solo' ? 'solo' : 'together', pop: st.skills.pop === 'none' ? 'learning' : st.skills.pop },
     }));
     setFinish(true);

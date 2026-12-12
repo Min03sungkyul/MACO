@@ -175,7 +175,7 @@ export function StuckButton({ step, className = '', small = false }: { step: key
             </li>
           ))}
         </ul>
-        <Link href="/coach" className="mt-4 block text-center text-sm font-semibold text-accent">다른 질문은 코치 탭에서 ›</Link>
+        <Link href="/mission#coach" className="mt-4 block text-center text-sm font-semibold text-accent">다른 질문은 코치에게 묻기에서 ›</Link>
       </Sheet>
     </>
   );

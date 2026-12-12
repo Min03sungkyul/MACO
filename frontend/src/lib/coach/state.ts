@@ -6,9 +6,10 @@
  * 다른 기기(손님 폰)의 QR 예약은 lib/coach/sync.ts 가 가져와 addQrEvents 로 합친다.
  */
 import { useSyncExternalStore } from 'react';
+import type { CaptureRead, MissionPick, Place, Radar, Source, StoreBrief } from '@/lib/connect/types';
 import {
   DEFAULT_COST_RATES, LEVEL_UP_SOLO, MONTH_EXAMPLE, SKILLS, SKILLS_AFTER_MONTH,
-  XMAS, type Channel, type SkillState, type ToneId,
+  STORE, TONES, XMAS, type Channel, type SkillState, type ToneId,
 } from './seed';
 
 export type QrEvent = {
@@ -24,13 +25,32 @@ export type QrEvent = {
   seq?: number; // 예약 번호 (BT-0001)
 };
 
+/** 미션 탭에서 만든 콘텐츠 (릴스·게시물·소식·행사). 결과 탭 목록과 홈 숫자에 쓴다 */
+export type ContentKind = 'reels' | 'post' | 'news' | 'event';
+export type ContentItem = {
+  id: string;
+  kind: ContentKind;
+  title: string;
+  day: string; // 앱 날짜 (YYYY-MM-DD)
+  at: number; // 실제 시각 (ms)
+  how: 'instagram' | 'saved' | 'shared' | 'copied' | 'planned';
+  link?: string;
+  mediaId?: string;
+  caption?: string;
+  example?: boolean;
+};
+
+/** 주간 성장 숫자 (주 = 그 주 월요일). 출처: api(인스타 등 자동) · input(사장님 입력) · example */
+export type MetricKey = 'sales' | 'visitors' | 'followers';
+export type MetricRow = { week: string } & Partial<Record<MetricKey, number>> & { src: Partial<Record<MetricKey, 'api' | 'input' | 'example'>> };
+
 export type CloseLog = { day: string; sales?: number; busy: Record<'am' | 'lunch' | 'pm' | 'eve', 0 | 1 | 2>; chip?: string; chips?: string[]; memo?: string; example?: boolean };
 
 export type CoachState = {
   v: 1;
   room: string;
   onboarded: boolean;
-  profile: { storeId: string; worry: string; experience: string; tools: string[]; lastOrder: string; closedDay: string; tone: ToneId };
+  profile: { storeId: string; worry: string; experience: string; tools: string[]; lastOrder: string; closedDay: string; tone: ToneId; signature?: string; storeName?: string };
   check: { seen: boolean; captured: boolean; factAnswer?: 'same' | 'diff' };
   mission: { accepted: boolean; restWeek: boolean; copied: boolean; posted: boolean; pop: boolean; done: boolean; staffSent: boolean; predict?: Channel; customPost?: string };
   course: { learnDone: boolean; predict?: 'a' | 'b'; togetherStep: number; togetherDone: boolean; selfCheck: boolean; soloAssigned: boolean; soloDone: boolean; hints: number };
@@ -50,6 +70,23 @@ export type CoachState = {
   startDay?: string;
   /** [고! 실행 완료]를 누른 날 */
   doneDay?: string;
+  /** 점검 탭: 지도에서 고른 우리 가게 (네이버 검색 > 지역) */
+  place?: Place & { source: Source };
+  /** 점검 탭: 플레이스 화면 캡처를 AI가 읽은 값 (사장님이 고칠 수 있음) */
+  capture?: { read: CaptureRead; source: Source; day: string; edited?: boolean };
+  /** 상권 레이더 마지막 결과 */
+  radar?: { data: Radar; source: Source; note?: string; day: string };
+  /** 점검 판정표를 처음 본 날 · 미션을 고른 날 */
+  checkDay?: string;
+  missionDay?: string;
+  /** 코치 추천 미션 (mission-pick) */
+  picks?: { list: MissionPick[]; source: Source; day: string; key?: string };
+  /** 고른 추천 미션 id */
+  pickedId?: string;
+  contents?: ContentItem[];
+  metrics?: MetricRow[];
+  /** 결과 탭에서 이번 주 리포트를 본 주 (그 주 월요일) */
+  reportSeen?: string;
 };
 
 const KEY = 'maco-coach-v1';
@@ -257,6 +294,73 @@ export function remaining(s: CoachState) {
   return Math.max(0, XMAS.limit - s.qr.reduce((n, e) => n + e.qty, 0));
 }
 
+// ───────── 가게 정보 · 콘텐츠 · 성장 숫자 ─────────
+
+/** AI에 같이 보내는 가게 정보 (지도에서 고른 가게가 있으면 그것, 없으면 시연 가게) */
+export function storeBrief(s: CoachState): StoreBrief {
+  const p = s.place;
+  const name = s.profile.storeName || p?.name || STORE.name;
+  return {
+    name,
+    category: p?.category || STORE.category,
+    address: p?.roadAddress || p?.address || STORE.address,
+    near: p ? (p.roadAddress || p.address).split(' ').slice(1, 3).join(' ') : STORE.near,
+    tone: TONES.find((t) => t.id === s.profile.tone)?.label ?? TONES[0].label,
+    signature: s.profile.signature || (p && p.id !== 'breadtalk' ? '' : '우유식빵') || '대표 메뉴',
+  };
+}
+
+/** 그 주 월요일 (YYYY-MM-DD) */
+export function weekStart(iso: string) {
+  const d = new Date(`${iso}T00:00:00Z`);
+  const back = (d.getUTCDay() + 6) % 7;
+  return addDays(iso, -back);
+}
+
+export function addContent(c: Omit<ContentItem, 'id' | 'day' | 'at'>) {
+  update((s) => ({ ...s, contents: [...(s.contents ?? []), { ...c, id: randomId(10), day: demoToday(s), at: Date.now() }] }));
+}
+
+const HOW_RANK: ContentItem['how'][] = ['planned', 'copied', 'saved', 'shared', 'instagram'];
+
+/** 같은 콘텐츠를 여러 번 저장·공유해도 한 건으로 (올린 방법은 더 센 쪽으로만 바꾼다). id 를 돌려준다 */
+export function saveContent(id: string | null, c: Omit<ContentItem, 'id' | 'day' | 'at'>): string {
+  const cur = id ? (read().contents ?? []).find((x) => x.id === id) : undefined;
+  if (!cur) {
+    const nid = randomId(10);
+    update((s) => ({ ...s, contents: [...(s.contents ?? []), { ...c, id: nid, day: demoToday(s), at: Date.now() }] }));
+    return nid;
+  }
+  const how = HOW_RANK.indexOf(c.how) > HOW_RANK.indexOf(cur.how) ? c.how : cur.how;
+  update((s) => ({ ...s, contents: (s.contents ?? []).map((x) => (x.id === cur.id ? { ...x, ...c, how, link: c.link ?? x.link, mediaId: c.mediaId ?? x.mediaId } : x)) }));
+  return cur.id;
+}
+
+export function contentsInWeek(s: CoachState, monday = weekStart(demoToday(s))) {
+  const end = addDays(monday, 6);
+  return (s.contents ?? []).filter((c) => c.day >= monday && c.day <= end && c.how !== 'planned');
+}
+
+/** 주간 숫자 기록 (같은 주가 있으면 합친다) */
+export function setMetric(week: string, key: MetricKey, value: number | undefined, src: 'api' | 'input') {
+  update((s) => {
+    const rows = [...(s.metrics ?? [])];
+    const i = rows.findIndex((r) => r.week === week);
+    const cur: MetricRow = i >= 0 ? { ...rows[i], src: { ...rows[i].src } } : { week, src: {} };
+    if (value === undefined || Number.isNaN(value)) {
+      delete cur[key];
+      delete cur.src[key];
+    } else {
+      cur[key] = value;
+      cur.src[key] = src;
+    }
+    if (i >= 0) rows[i] = cur;
+    else rows.push(cur);
+    rows.sort((a, b) => a.week.localeCompare(b.week));
+    return { ...s, metrics: rows };
+  });
+}
+
 // ───────── 시연 도구 ─────────
 
 /** 4주 넘기기: 4주 동안의 [예시] 기록을 채운다 (QR 예약 목표치, 마감 기록, 기본기) */
@@ -282,8 +386,33 @@ export function skipFourWeeks() {
       const rank: SkillState[] = ['none', 'learning', 'together', 'solo'];
       if (rank.indexOf(v) > rank.indexOf(skills[k] ?? 'none')) skills[k] = v;
     });
+    const start = startDayOf(s);
+    const contents: ContentItem[] = [...(s.contents ?? [])];
+    const EX_CONTENT: [ContentKind, string, ContentItem['how']][] = [
+      ['news', '크리스마스 케이크 사전예약 소식', 'copied'], ['reels', '우유식빵 15초 릴스', 'instagram'], ['post', '오늘의 빵 사진 게시물', 'instagram'],
+      ['reels', '케이크 만드는 과정 릴스', 'instagram'], ['news', '크리스마스 픽업 안내 소식', 'copied'], ['post', '새해 첫 빵 게시물', 'saved'],
+    ];
+    EX_CONTENT.forEach(([kind, title, how], i) => {
+      if (!contents.some((c) => c.id === `ex-content-${i}`)) {
+        contents.push({ id: `ex-content-${i}`, kind, title, how, day: addDays(start, 1 + i * 4), at: new Date(`${addDays(start, 1 + i * 4)}T09:00:00`).getTime(), example: true });
+      }
+    });
+    const metrics: MetricRow[] = [...(s.metrics ?? [])];
+    const EX_METRIC = [
+      { sales: 412, visitors: 410, followers: 780 }, { sales: 431, visitors: 446, followers: 796 }, { sales: 455, visitors: 482, followers: 815 },
+      { sales: 448, visitors: 497, followers: 828 }, { sales: 468, visitors: 521, followers: 842 },
+    ];
+    EX_METRIC.forEach((m, i) => {
+      const week = weekStart(addDays(start, (i - 1) * 7));
+      if (!metrics.some((r) => r.week === week)) metrics.push({ week, ...m, src: { sales: 'example', visitors: 'example', followers: 'example' } });
+    });
+    metrics.sort((a, b) => a.week.localeCompare(b.week));
     return {
       ...s,
+      contents,
+      metrics,
+      checkDay: s.checkDay ?? start,
+      missionDay: s.missionDay ?? start,
       onboarded: true,
       startDay: startDayOf(s),
       doneDay: s.doneDay ?? addDays(startDayOf(s), 1),

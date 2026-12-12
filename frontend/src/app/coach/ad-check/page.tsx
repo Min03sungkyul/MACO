@@ -22,7 +22,7 @@ export default function AdCheckPage() {
   return (
     <main className="flex flex-col gap-3 pb-6">
       <header className="flex h-14 items-center gap-1">
-        <button type="button" aria-label="뒤로" onClick={() => router.push('/coach')} className="-ml-2 flex size-10 items-center justify-center text-[24px]">‹</button>
+        <button type="button" aria-label="뒤로" onClick={() => router.push('/mission#coach')} className="-ml-2 flex size-10 items-center justify-center text-[24px]">‹</button>
         <h1 className="text-[20px] font-extrabold">광고 문자 감별</h1>
       </header>
 
