@@ -1,29 +1,30 @@
 'use client';
 
 /**
- * 점검 탭 (2026-12-12 3차: "우리 가게는 어느 수준이에요?"를 객관적으로 재는 점검표).
- * 가게 한 줄 → 점수(100점 만점·등급) + 영역 카드 3개(플레이스·인스타·우리 동네) → 이번 달 고칠 3가지 → 영역별 자세히.
- * 판정표는 빈칸만 먼저 보여 주고 [전체 보기]로 펼친다. 키가 없으면 각 칸이 "예시"로 동작한다.
+ * 점검 탭 (2026-12-12 5차: 한눈에 보이게 단순화).
+ * 첫 화면 = 점수 하나 + 영역 3줄(플레이스 · 인스타 · 우리 동네) + 이번 달 고칠 3가지 + 플랜 받기.
+ * 영역 줄을 누르면 그 영역 자세히(캡처·판정표 / 인스타 점검 / 추세·상권)로 들어가고 [‹ 점검표]로 돌아온다.
  */
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { AuditTable, SummaryCard } from '@/components/coach/check/AuditTable';
-import { ScoreCard } from '@/components/coach/check/ScoreCard';
+import { ScoreCard, type CheckArea } from '@/components/coach/check/ScoreCard';
+import { Icon, Pic } from '@/components/coach/glyphs';
 import { CaptureCard } from '@/components/coach/check/CaptureCard';
 import { InstaAudit } from '@/components/coach/check/InstaAudit';
 import { RadarCard } from '@/components/coach/check/RadarCard';
 import { StorePicker } from '@/components/coach/check/StorePicker';
 import { TrendCard } from '@/components/coach/check/TrendCard';
-import { Display, Panel, Segmented } from '@/components/coach/ui';
+import { Display, Panel } from '@/components/coach/ui';
 import { checkScore } from '@/lib/coach/score';
 import { patch, useCoach, useMounted } from '@/lib/coach/state';
 
-type Tab = 'place' | 'insta' | 'area';
-const TABS: { id: Tab; label: string }[] = [
-  { id: 'place', label: '플레이스' },
-  { id: 'insta', label: '인스타' },
-  { id: 'area', label: '우리 동네' },
-];
+type Tab = CheckArea;
+const AREA_TITLE: Record<Tab, { title: string; sub: string }> = {
+  place: { title: '네이버 플레이스', sub: '캡처를 올리면 AI가 10칸을 판정해요' },
+  insta: { title: '인스타그램', sub: '프로필 화면으로 10칸을 판정해요' },
+  area: { title: '우리 동네', sub: '검색어 추세와 주변 같은 업종 가게' },
+};
 
 function tabOf(hash: string): Tab | null {
   if (hash === 'insta') return 'insta';
@@ -53,50 +54,67 @@ export default function CheckPage() {
   }, [mounted]);
 
   if (!mounted) return <main className="pt-5"><div className="h-60 animate-pulse rounded-card bg-bg" /></main>;
-  const cur: Tab = tab ?? (!s.place && s.insta ? 'insta' : 'place');
   const started = !!s.place || !!s.insta;
+  const pick = (t: Tab | null) => {
+    setTab(t);
+    window.scrollTo({ top: 0 });
+  };
 
+  // ── 자세히: 영역 하나 ──
+  if (tab) {
+    const T = AREA_TITLE[tab];
+    return (
+      <main className="flex flex-col gap-3 pt-4">
+        <button type="button" onClick={() => pick(null)} className="flex items-center gap-0.5 self-start text-[14px] font-semibold text-sub">
+          <Icon name="chevron" className="size-4 rotate-180" />점검표
+        </button>
+        <header className="flex items-center gap-3">
+          {tab === 'area' ? <Pic name="map" className="size-11" /> : <Icon name={tab === 'place' ? 'naver' : 'insta'} className="size-11" />}
+          <div>
+            <Display className="text-[24px]">{T.title}</Display>
+            <p className="text-[13px] text-sub">{T.sub}</p>
+          </div>
+        </header>
+
+        {tab === 'place' && (s.place ? (
+          <>
+            <CaptureCard />
+            <AuditTable rows={placeRows} title="플레이스 판정표" />
+          </>
+        ) : <Panel className="text-center text-[14px] text-sub">점검표에서 우리 가게를 먼저 골라 주세요.</Panel>)}
+
+        {tab === 'insta' && (
+          <>
+            <InstaAudit />
+            <AuditTable rows={igRows} title="인스타 판정표" />
+          </>
+        )}
+
+        {tab === 'area' && (s.place ? (
+          <>
+            <TrendCard />
+            <RadarCard />
+          </>
+        ) : <Panel className="text-center text-[14px] text-sub">우리 가게를 고르면 검색어 추세와 주변 가게 수를 보여 드려요.</Panel>)}
+      </main>
+    );
+  }
+
+  // ── 첫 화면: 점수 하나 + 영역 3줄 + 고칠 3가지 ──
   return (
     <main className="flex flex-col gap-3 pt-5">
       <header>
-        <p className="text-[14px] font-bold text-accent">우리 가게 마케팅 점검표</p>
+        <p className="text-[14px] font-bold text-accent">우리 가게 점검표</p>
         <Display className="mt-1 text-[26px]">
-          {!started ? <>우리 가게부터<br />골라 주세요</> : <>우리 가게는 지금<br /><span className="text-accent">{sc.total}점</span> · {sc.grade.label}</>}
+          {!started ? <>우리 가게부터<br />골라 주세요</> : <>우리 가게는 지금<br /><span className="text-accent">{sc.total}점</span></>}
         </Display>
       </header>
 
       <div id="pick" className="scroll-mt-4" />
       <StorePicker />
 
-      {started && <ScoreCard s={s} sc={sc} cur={cur} onPick={setTab} />}
+      {started && <ScoreCard s={s} sc={sc} onPick={pick} />}
       {started && <SummaryCard top={all.top} />}
-
-      <Segmented items={TABS} value={cur} onChange={setTab} />
-
-      {cur === 'place' && (
-        s.place ? (
-          <>
-            <CaptureCard />
-            <AuditTable rows={placeRows} title="플레이스 판정표" />
-          </>
-        ) : <Panel className="text-center text-[14px] text-sub">위에서 우리 가게를 고르면 기본 정보 6칸을 바로 판정해요.</Panel>
-      )}
-
-      {cur === 'insta' && (
-        <>
-          <InstaAudit />
-          <AuditTable rows={igRows} title="인스타 판정표" />
-        </>
-      )}
-
-      {cur === 'area' && (
-        s.place ? (
-          <>
-            <TrendCard />
-            <RadarCard />
-          </>
-        ) : <Panel className="text-center text-[14px] text-sub">우리 가게를 고르면 검색어 추세와 반경 안 가게 수를 보여 드려요.</Panel>
-      )}
 
       {started && (
         <Link href="/mission" onClick={() => patch.check({ seen: true })} className="coach-pop mt-1 flex min-h-14 w-full items-center justify-center rounded-button bg-accent text-[17px] font-bold text-bg">

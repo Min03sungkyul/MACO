@@ -212,7 +212,8 @@ const WHERE_OF = (id: string, href?: string) => (href?.startsWith('/mission/') &
  * 홈 오늘 할 일 (최대 3개): ① 코치 대화에서 추가한 일 ② 점검 빈칸 급한 순 ③ 빈칸이 없으면 이번 주 미션.
  * 오늘 [했어요]로 끈 칸은 그날은 체크된 채로 남기고, 다음 날부터 다음 빈칸이 올라온다.
  */
-export function todayTodos(s: CoachState, plan: WeekPlan & { gaps: string[] }): Todo[] {
+/** 홈 파란 추천 카드: AI 할 일 추천(코치 대화에서 추가) + 점검 빈칸, 최대 3개 */
+export function todayTodos(s: CoachState): Todo[] {
   const today = demoToday(s);
   const out: Todo[] = [];
   for (const t of s.coachTodos ?? []) {
@@ -234,13 +235,6 @@ export function todayTodos(s: CoachState, plan: WeekPlan & { gaps: string[] }): 
     if (!t || seen.has(t.title)) continue;
     seen.add(t.title);
     out.push({ id: g.id, title: t.title, where: WHERE_OF(g.id, t.href), minutes: t.min, href: t.href ?? `/mission/fix#${g.id}`, done: !!fixedDay, gap: true });
-  }
-  if (out.length < 3) {
-    for (const it of plan.items) {
-      if (it.id === 'xmas' || out.some((o) => o.title === it.title)) continue;
-      const st = planStatus(s, it, plan.gaps);
-      out.push({ id: `plan-${it.id}`, title: it.title, where: `이번 주 미션 · ${it.day}요일`, minutes: it.kind === 'reels' ? TASK_MIN.shoot : TASK_MIN.make + TASK_MIN.post, href: KIND_HREF[it.kind], done: st === 'posted' });
-    }
   }
   return out.slice(0, 3);
 }
@@ -323,4 +317,21 @@ export function whatWorked(rows: ScoreRow[]): { topic: string; text: string } | 
   if (best.avg <= 0) return null;
   const times = next.avg > 0 ? `다른 주제의 ${(best.avg / next.avg).toFixed(1)}배` : `평균 ${Math.round(best.avg)}회`;
   return { topic: best.topic, text: `'${best.topic}' 콘텐츠가 ${metric}가 가장 많았어요 (${times}). 다음 주 플랜에 한 번 더 넣을게요.` };
+}
+
+/** 오늘 요일 (월~일) */
+export function todayDay(s: CoachState) {
+  return DAYS[(new Date(`${demoToday(s)}T00:00:00Z`).getUTCDay() + 6) % 7];
+}
+
+/** 홈 [오늘 | 다음] 탭: 오늘 = 오늘까지 요일인데 아직 안 올린 것 (밀린 것 포함), 다음 = 오늘 뒤 요일 */
+export function splitWeek(s: CoachState, plan: WeekPlan & { gaps: string[] }) {
+  const ti = DAYS.indexOf(todayDay(s));
+  const rows = plan.items.map((it) => ({ it, st: planStatus(s, it, plan.gaps) }));
+  return {
+    today: rows.filter((r) => DAYS.indexOf(r.it.day) <= ti && (r.st !== 'posted' || DAYS.indexOf(r.it.day) === ti)),
+    next: rows.filter((r) => DAYS.indexOf(r.it.day) > ti),
+    done: rows.filter((r) => r.st === 'posted').length,
+    total: rows.length,
+  };
 }

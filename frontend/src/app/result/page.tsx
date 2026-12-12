@@ -10,13 +10,13 @@
  */
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { Icon, IconBadge, ScoreRing, type BadgeTone, type IconName } from '@/components/coach/glyphs';
+import { Icon, IconBadge, Pic, type BadgeTone, type IconName, type PicName } from '@/components/coach/glyphs';
 import { SourceTag } from '@/components/coach/SourceTag';
 import { BTN, CH_BG, Display, Panel, Segmented, Sheet, Stamp, Term, Won, useHash } from '@/components/coach/ui';
 import { instaMe, instaMedia } from '@/lib/connect/client';
 import { useKeys } from '@/lib/connect/keys';
 import type { InstaMedia, Source } from '@/lib/connect/types';
-import { markPosted, minutesText, savedMinutes, scoreRows, streakWeeks, whatWorked } from '@/lib/coach/plan';
+import { markPosted, scoreRows, streakWeeks, whatWorked } from '@/lib/coach/plan';
 import { GROWTH, growthSeries, lastChange, localDay, rate, recentWeeks, weekTasks } from '@/lib/coach/report';
 import {
   CHANNELS, JUDGE, LEVEL_UP_SOLO, MONTH_EXAMPLE, POS_GUIDES, SALES_SLOT, SALES_WEEKDAY, SKILLS, XMAS,
@@ -100,47 +100,76 @@ const HOW_LABEL: Record<ContentItem['how'], string> = { instagram: '인스타에
 const WD = ['월', '화', '수', '목', '금', '토', '일'];
 
 function Week({ s }: { s: CoachState }) {
-  const [list, setList] = useState(true);
+  const hash = useHash();
+  const [moreSel, setMore] = useState<boolean | null>(null);
+  const more = moreSel ?? hash === 'solo';
   const today = demoToday(s);
   const monday = weekStart(today);
   const tasks = weekTasks(s, monday);
   const r = rate(tasks);
   const streak = streakWeeks(s);
+  const posted = (s.contents ?? []).filter((c) => c.day >= monday && c.day <= addDays(monday, 6) && c.how !== 'planned').length;
+  const by = qrByChannel(s.qr);
+  const top = Math.max(...Object.values(by));
+  const best = CH_ORDER.find((c) => by[c] === top) ?? 'pop';
+  const lesson = s.worked && !s.worked.example ? s.worked.text
+    : s.qr.length > 0 ? `${CHANNELS[best].label} QR이 손님을 가장 많이 데려왔어요. ${LESSON[best]}`
+    : '콘텐츠를 올리고 예약이 들어오면, 무엇이 통했는지 여기서 한 줄로 알려 드려요.';
+
   return (
     <>
       <Panel className="coach-rise p-4">
-        <div className="flex items-center gap-4">
-          <ScoreRing value={r.pct} size={96} label={`${r.pct}%`} sub={`${r.done}/${r.total} 완료`} />
-          <div className="min-w-0 flex-1">
-            <p className="text-[16px] font-bold">이번 주 할 일</p>
-            <p className="mt-2 flex items-center gap-2 text-[14px]"><IconBadge name="fire" tone="highlight" size="sm" />{streak ? <span><b>{streak}주 연속</b> 올렸어요</span> : <span className="text-sub">이번 주 첫 게시를 해 봐요</span>}</p>
-            <p className="mt-1.5 flex items-center gap-2 text-[14px]"><IconBadge name="clock" tone="accent-soft" size="sm" /><span>줄인 시간 <b>{minutesText(savedMinutes(s, monday))}</b> <span className="text-[11px] text-sub">예상</span></span></p>
-          </div>
+        <div className="flex items-center justify-between">
+          <p className="text-[16px] font-bold">이번 주 한 일</p>
+          <span className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-bold ${streak ? 'bg-highlight text-ink' : 'bg-soft text-sub'}`}><Icon name="fire" className="size-3.5" />{streak ? `${streak}주 연속` : '첫 주'}</span>
         </div>
-        <WeekStrip s={s} monday={monday} today={today} />
-        <button type="button" onClick={() => setList(!list)} aria-expanded={list} className="mt-2 min-h-9 w-full text-[13px] font-bold text-accent">{list ? '할 일 목록 접기' : '할 일 목록 보기'}</button>
-        {list && (
-          <ul className="coach-fade mt-1 flex flex-col gap-1.5">
-            {tasks.map((t) => (
-              <li key={t.id}>
-                <Link href={t.href} className="flex min-h-11 items-center gap-3 rounded-[12px] bg-soft px-3 py-2">
-                  <span className={`flex size-6 shrink-0 items-center justify-center rounded-full ${t.done ? 'bg-good text-bg' : 'border-2 border-off bg-bg'}`}>{t.done && <Icon name="done" className="size-4" strokeWidth={3} />}</span>
-                  <span className={`min-w-0 flex-1 text-[14px] font-semibold ${t.done ? 'text-sub line-through' : ''}`}>{t.label}</span>
-                  {t.progress && <span className="text-[12px] font-bold text-sub tabular-nums">{t.progress}</span>}
-                </Link>
-              </li>
-            ))}
-            <li className="text-[11px] text-sub">목표 숫자(콘텐츠 2건, 마감 기록 3일)는 가정값이에요.</li>
-          </ul>
-        )}
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          <Stat pic="mission" label="할 일" value={`${r.done}/${r.total}`} />
+          <Stat pic="post" label="올린 글" value={`${posted}`} unit="개" />
+          <Stat pic="cake" label="예약" value={`${s.qr.length}`} unit="건" />
+        </div>
       </Panel>
 
-      <ScoreBoard s={s} monday={monday} />
+      <Panel tone="accent" className="coach-rise p-4">
+        <p className="flex items-center gap-1.5 text-[13px] font-bold opacity-90"><Icon name="idea" className="size-4" />이번 주 배운 것</p>
+        <p className="mt-1.5 text-[15px] leading-relaxed font-semibold" data-testid="week-lesson">{lesson}</p>
+      </Panel>
 
-      {s.mission.accepted && <QrPanel s={s} />}
-
-      {s.mission.done && <SoloTask s={s} />}
+      <button type="button" aria-expanded={more} onClick={() => setMore(!more)} className={`${BTN.outline} min-h-12 w-full text-[14px]`}>{more ? '자세히 접기' : '자세히 보기 · 요일별 · 게시물 성적 · 예약'}</button>
+      {more && (
+        <>
+          <Panel className="coach-fade p-4">
+            <p className="text-[15px] font-bold">요일별 한 일</p>
+            <WeekStrip s={s} monday={monday} today={today} />
+            <ul className="mt-2 flex flex-col gap-1.5">
+              {tasks.map((t) => (
+                <li key={t.id}>
+                  <Link href={t.href} className="flex min-h-11 items-center gap-3 rounded-[12px] bg-soft px-3 py-2">
+                    <span className={`flex size-6 shrink-0 items-center justify-center rounded-full ${t.done ? 'bg-good text-bg' : 'border-2 border-off bg-bg'}`}>{t.done && <Icon name="done" className="size-4" strokeWidth={3} />}</span>
+                    <span className={`min-w-0 flex-1 text-[14px] font-semibold ${t.done ? 'text-sub line-through' : ''}`}>{t.label}</span>
+                    {t.progress && <span className="text-[12px] font-bold text-sub tabular-nums">{t.progress}</span>}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+          <ScoreBoard s={s} monday={monday} />
+          {s.mission.accepted && <QrPanel s={s} />}
+          {s.mission.done && <SoloTask s={s} />}
+        </>
+      )}
     </>
+  );
+}
+
+/** 큰 숫자 한 칸 (앱 아이콘 + 이름 + 숫자) */
+function Stat({ pic, label, value, unit }: { pic: PicName; label: string; value: string; unit?: string }) {
+  return (
+    <div className="flex flex-col items-start gap-2 rounded-[16px] bg-soft p-3">
+      <Pic name={pic} className="size-8" />
+      <span className="text-[12px] font-bold text-sub">{label}</span>
+      <span className="-mt-1 font-display text-[24px] leading-none tabular-nums">{value}<span className="ml-0.5 font-sans text-[12px] font-bold text-sub">{unit}</span></span>
+    </div>
   );
 }
 
@@ -405,29 +434,50 @@ function ExecCalendar({ s }: { s: CoachState }) {
 
 function Month({ s }: { s: CoachState }) {
   const [celebrate, setCelebrate] = useState(false);
-  const [more, setMore] = useState<'' | 'calendar' | 'sales'>('');
+  const hash = useHash();
+  const [moreSel, setMore] = useState<'' | 'detail' | 'calendar' | 'sales' | null>(null);
+  const more = moreSel ?? (hash === 'calendar' ? 'calendar' : '');
   const locked = s.weekOffset < 4;
+  const weeks = recentWeeks(s, 4);
+  const rows = weeks.map((w) => rate(weekTasks(s, w)));
+  const pct = Math.round((rows.reduce((n, x) => n + x.done, 0) / Math.max(1, rows.reduce((n, x) => n + x.total, 0))) * 100);
+  const { profit } = confirmedProfit(s);
+  const up = !locked && canLevelUp(s);
+  const levelUp = () => { setCelebrate(true); update((st) => ({ ...st, levelUpSeen: true })); };
 
   return (
     <>
-      <ExecRate s={s} />
-      <Growth s={s} />
+      <Panel className="coach-rise p-4">
+        <p className="text-[16px] font-bold">한 달 요약</p>
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          <Stat pic="mission" label="실행률" value={`${pct}`} unit="%" />
+          <Stat pic="cake" label="예약" value={`${s.qr.length}`} unit="건" />
+          <Stat pic="result" label="늘어난 이익" value={locked ? '-' : `${profit >= 0 ? '+' : '−'}${Math.round(Math.abs(profit) / 10000)}`} unit={locked ? '' : '만'} />
+        </div>
+        {locked && <p className="mt-2 text-[12px] text-sub">늘어난 이익·기본기 지도는 4주 뒤에 열려요 ({s.weekOffset + 1}/4주)</p>}
+      </Panel>
 
-      {locked ? (
-        <Panel className="coach-rise flex items-center gap-3 p-4">
-          <div className="grid w-16 shrink-0 grid-cols-4 gap-0.5" aria-hidden>
-            {[0, 1, 2, 3].map((i) => <span key={i} className={`h-1.5 rounded-full ${i <= s.weekOffset ? 'bg-accent' : 'bg-off'}`} />)}
-          </div>
-          <p className="min-w-0 flex-1 text-[13px] text-body">늘어난 이익·기본기 지도는 4주 뒤에 열려요 ({s.weekOffset + 1}/4주)</p>
-        </Panel>
-      ) : (
-        <MonthReport s={s} onLevelUp={() => { setCelebrate(true); update((st) => ({ ...st, levelUpSeen: true })); }} />
+      {up && (
+        <section className="coach-pop rounded-card bg-accent p-5 text-center text-bg">
+          <Display as="p" className="text-[24px] text-bg">2단계가 열렸어요!</Display>
+          <p className="mt-1 text-[14px] opacity-90">이제 사장님이 핵심 조건을 직접 골라요.</p>
+          <button type="button" onClick={levelUp} className="coach-shine mt-4 min-h-13 w-full rounded-button bg-bg text-[16px] font-bold text-accent">2단계 열기</button>
+        </section>
       )}
 
-      <div className="grid grid-cols-2 gap-2">
-        <button type="button" aria-expanded={more === 'calendar'} onClick={() => setMore(more === 'calendar' ? '' : 'calendar')} className={`${BTN.outline} min-h-12 text-[14px]`}>{more === 'calendar' ? '달력 접기' : '한 달 달력'}</button>
-        <button type="button" aria-expanded={more === 'sales'} onClick={() => setMore(more === 'sales' ? '' : 'sales')} className={`${BTN.outline} min-h-12 text-[14px]`}>{more === 'sales' ? '매출 주기 접기' : '매출 주기'}</button>
+      <Growth s={s} />
+
+      <div className="grid grid-cols-3 gap-2">
+        {([['detail', '이익 보기'], ['calendar', '한 달 달력'], ['sales', '매출 주기']] as const).map(([k, label]) => (
+          <button key={k} type="button" aria-expanded={more === k} onClick={() => setMore(more === k ? '' : k)} className={`${more === k ? BTN.dark : BTN.outline} min-h-12 px-1 text-[13px]`}>{label}</button>
+        ))}
       </div>
+      {more === 'detail' && (
+        <>
+          <ExecRate s={s} />
+          {locked ? <Panel tone="soft" className="text-center text-[14px] text-sub">4주 뒤에 늘어난 이익과 기본기 지도가 열려요.</Panel> : <MonthReport s={s} hideLevel onLevelUp={levelUp} />}
+        </>
+      )}
       {more === 'calendar' && <ExecCalendar s={s} />}
       {more === 'sales' && <SalesCycle s={s} />}
 
@@ -688,7 +738,7 @@ function SalesCycle({ s }: { s: CoachState }) {
 
 const RATE_ROWS = [['drink', '음료'], ['bakery', '빵·디저트'], ['cake', '홀케이크']] as const;
 
-function MonthReport({ s, onLevelUp }: { s: CoachState; onLevelUp: () => void }) {
+function MonthReport({ s, onLevelUp, hideLevel = false }: { s: CoachState; onLevelUp: () => void; hideLevel?: boolean }) {
   const { sales, cost, event, profit } = confirmedProfit(s);
   const qtySum = s.qr.reduce((n, e) => n + e.qty, 0);
   const solo = soloCount(s);
@@ -746,7 +796,7 @@ function MonthReport({ s, onLevelUp }: { s: CoachState; onLevelUp: () => void })
         </p>
       </Panel>
 
-      {up ? (
+      {hideLevel ? null : up ? (
         <section className="coach-pop rounded-card bg-accent p-5 text-center text-bg">
           <p className="text-[13px] font-bold opacity-90">혼자 함 {solo}칸 · 1단계 졸업</p>
           <Display as="p" className="mt-1 text-[26px] text-bg">2단계가 열렸어요!</Display>

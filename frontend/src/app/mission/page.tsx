@@ -91,7 +91,7 @@ export default function MissionPage() {
               <li key={it.id}>
                 <button type="button" onClick={() => start(it)}
                   className={`flex w-full items-center gap-3 rounded-[16px] border-[1.5px] p-3 text-left transition active:scale-[.99] ${st === 'posted' ? 'border-transparent bg-soft' : hot ? 'border-accent bg-accent-soft' : 'border-line bg-bg'}`}>
-                  <span className={`flex size-12 shrink-0 items-center justify-center rounded-[14px] ${st === 'posted' ? 'bg-good-soft' : 'bg-soft'}`}><Pic name={st === 'posted' ? 'done' : picOf(it)} className="size-9" /></span>
+                  <Pic name={st === 'posted' ? 'done' : picOf(it)} className="size-11" />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1.5 text-[12px] font-bold">
                       <span className={`flex items-center gap-0.5 ${w.cls}`}><Icon name={w.icon} className="size-3.5" />{KIND_LABEL[it.kind]}</span>
@@ -131,7 +131,7 @@ export default function MissionPage() {
           return (
             <Link key={m.href} href={m.href}
               className={`relative flex flex-col gap-2.5 overflow-hidden rounded-card bg-bg p-4 transition active:scale-[.97] ${i === 0 ? 'col-span-2 flex-row items-center' : ''}`}>
-              <span className={`flex shrink-0 items-center justify-center rounded-[16px] bg-soft ${i === 0 ? 'size-16' : 'size-12'}`}><Pic name={m.kind} className={i === 0 ? 'size-12' : 'size-9'} /></span>
+              <Pic name={m.kind} className={i === 0 ? 'size-14' : 'size-11'} />
               <span className="min-w-0 flex-1">
                 <span className={`flex items-center gap-1 text-[11px] font-bold ${w.cls}`}><Icon name={w.icon} className="size-3.5" />{w.label}</span>
                 <span className="mt-0.5 block text-[17px] font-bold">{m.label}</span>

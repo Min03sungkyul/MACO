@@ -145,8 +145,8 @@ export function CoachAssistant() {
       {showFab && !open && (
         <button type="button" onClick={() => { setOpen(true); setView('chat'); }} aria-label="코치에게 묻기"
           className="coach-rise fixed right-[max(16px,calc(50%-var(--container-app)/2+16px))] bottom-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+14px)] z-40 flex h-[52px] items-center gap-1.5 rounded-full border border-line bg-bg pr-4 pl-1.5 text-ink shadow-[0_8px_24px_rgb(0_0_0/0.16)] transition active:scale-95">
-          <span className="relative flex size-10 items-center justify-center rounded-full bg-accent-soft">
-            <Pic name="coach" className="size-8" />
+          <span className="relative flex">
+            <Pic name="coach" className="size-10" />
             <span className="absolute right-0 bottom-0.5 size-2.5 rounded-full border-2 border-bg bg-good" aria-hidden />
           </span>
           <span className="text-[14px] font-bold">AI 코치</span>
@@ -159,7 +159,7 @@ export function CoachAssistant() {
             className="coach-sheet flex h-[88dvh] w-full max-w-app flex-col overflow-hidden rounded-t-[24px] bg-bg">
             {/* 머리 */}
             <div className="flex items-center gap-3 border-b border-line px-4 py-3">
-              <span className="flex size-11 items-center justify-center rounded-full bg-accent-soft"><Pic name="coach" className="size-9" /></span>
+              <Pic name="coach" className="size-11" />
               <div className="min-w-0 flex-1">
                 <p className="text-[16px] font-bold">MACO AI 코치</p>
                 <p className="flex items-center gap-1 text-[12px] text-sub">
@@ -228,9 +228,9 @@ function OfferCard({ item, added, onAdd, onSkip, onGo }: { item: Offer; added: b
   return (
     <div className="coach-pop mt-2 ml-11 rounded-[18px] border-[1.5px] border-accent bg-bg p-3.5 shadow-[0_6px_18px_rgb(0_0_0/0.08)]">
       <div className="flex items-center gap-3">
-        <span className="flex size-12 shrink-0 items-center justify-center rounded-[14px] bg-soft"><Pic name={item.id === 'xmas' ? 'cake' : 'event'} className="size-9" /></span>
+        <Pic name={item.id === 'xmas' ? 'cake' : 'event'} className="size-12" />
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-bold text-accent">AI 코치 제안</p>
+          <p className="text-[11px] font-bold text-accent">AI 할 일 추천</p>
           <p className="text-[15px] leading-snug font-bold">{item.title}</p>
           <p className="text-[12px] text-sub">{item.sub} · 약 {item.minutes}분</p>
         </div>
@@ -254,7 +254,7 @@ function Bubble({ role, children }: { role: Msg['role']; children: React.ReactNo
   const me = role === 'user';
   return (
     <div className={`mt-3 flex ${me ? 'justify-end' : 'justify-start'} gap-2`}>
-      {!me && <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-soft"><Pic name="coach" className="size-7" /></span>}
+      {!me && <Pic name="coach" className="size-9" />}
       <p className={`max-w-[80%] rounded-[18px] px-4 py-2.5 text-[15px] leading-relaxed whitespace-pre-wrap ${me ? 'rounded-br-[6px] bg-accent text-bg' : 'rounded-tl-[6px] bg-soft text-ink'}`}>{children}</p>
     </div>
   );
