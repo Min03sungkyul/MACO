@@ -12,8 +12,8 @@
   --color-off: #d6d6d6;
   --color-bg: #ffffff;
   --color-page: #f5f5f3;
-  --color-accent: #6e4fe0;       /* 한 화면에 한 곳만 */
-  --color-accent-soft: #f0ecfd;
+  --color-accent: #2340e8;       /* 한 화면에 한 곳만. 코발트블루 (리뉴얼 2026-12-13, 예전 보라 #6e4fe0) */
+  --color-accent-soft: #e4e8fd;
   --color-achieve: #ff6b1a;      /* 무언가를 끝냈을 때만 */
   --color-achieve-text: #e0550b;
   --color-good: #1f9d55;
@@ -24,8 +24,8 @@
   --color-off-deep: #bdbdbd;     /* 잠긴 돌다리 아래 그림자 */
 
   /* 트레이닝 유닛 경로: 관문별 돌다리 색 (-deep은 돌 아래 입체 그림자) */
-  --color-gate-find: #6e4fe0;
-  --color-gate-find-deep: #5236b8;
+  --color-gate-find: #2340e8;
+  --color-gate-find-deep: #1a30b0;
   --color-gate-trust: #ff8a1f;
   --color-gate-trust-deep: #cf6a0c;
   --color-gate-notify: #13a58c;
@@ -55,6 +55,33 @@
   --spacing-page: 24px;
   --spacing-tabbar: 56px;
   --container-app: 480px;
+
+  /* 리뉴얼 2026-12-13 (docs/09): 모양·간격·글자 위계. 색은 위 토큰을 그대로 쓴다 */
+  --radius-chip: 999px;
+  --radius-tag: 6px;
+  --radius-input: 12px;
+  --radius-sheet: 24px;
+
+  --shadow-card: 0 2px 8px rgb(0 0 0 / 0.06);
+  --shadow-sheet: 0 -8px 32px rgb(0 0 0 / 0.14);
+  --shadow-float: 0 6px 20px rgb(0 0 0 / 0.12);
+
+  /* 글자 크기. 본문은 text-copy (text-body는 글자 색 토큰이라 이름이 겹치지 않게 함) */
+  --text-display: 32px;
+  --text-display--line-height: 1.2;
+  --text-title: 22px;
+  --text-title--line-height: 1.35;
+  --text-heading: 18px;
+  --text-heading--line-height: 1.4;
+  --text-copy: 15px;
+  --text-copy--line-height: 1.55;
+  --text-caption: 13px;
+  --text-caption--line-height: 1.45;
+  --text-micro: 11px;
+  --text-micro--line-height: 1.3;
+
+  --spacing-section: 32px;
+  --spacing-cta: 56px;
 }
 
 /*
@@ -71,8 +98,8 @@
   --color-off: #4a4e57;
   --color-bg: #1d1f23;
   --color-page: #26282d;
-  --color-accent: #a594ff;
-  --color-accent-soft: #2f2a4a;
+  --color-accent: #7d8cff;
+  --color-accent-soft: #252b52;
   --color-achieve-text: #ff8a4c;
   --color-good: #4cc38a;
   --color-good-soft: #1f3a2e;
@@ -85,5 +112,7 @@
   --color-warm: #2e2a26;
   --color-deep: #121120;
   --color-deep-sub: #b9b4d6;
+  /* 다크에서는 그림자 대신 얇은 테두리 */
+  --shadow-card: 0 0 0 1px var(--color-line);
 }
 
