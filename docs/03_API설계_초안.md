@@ -114,9 +114,21 @@
 | GET | `/connect/naver/local?q=` | 네이버 지역 검색 (상호·업종·주소·전화·링크·좌표) |
 | POST | `/connect/naver/trend` | 데이터랩 검색어 트렌드 (주간 상대 지수) |
 | GET | `/connect/radar?lat&lng&r(300\|500)&cat&name` | 공공데이터 상가정보 반경 조회 (전체·같은 업종·구성·가까운 곳) |
-| POST | `/connect/ai` | `{ task, input, images? }` → task별 JSON (`read-capture`, `reels-plan`, `post-caption`, `news-post`, `event-plan`, `coach-ask`, `mission-pick`) |
-| GET·POST | `/connect/instagram` | GET `?what=me\|media` 프로필·게시물 반응, POST `{ action: create\|status\|publish }` 게시 3단계 |
+| POST | `/connect/ai` | `{ task, input, images? }` → task별 JSON (`read-capture`, `read-insta`, `reels-plan`, `post-caption`, `news-post`, `event-plan`, `coach-ask`, `week-plan`) |
+| GET·POST | `/connect/instagram` | GET `?what=me\|media` 프로필(소개·웹사이트·사진 포함)·게시물 반응(최근 8개는 인사이트 포함), POST `{ action: create\|status\|publish }` 게시 3단계 |
 | GET | `/connect/instagram/login`, `/connect/instagram/callback` | 인스타그램 공식 로그인 (앱 ID·시크릿이 있을 때) |
 | POST | `/connect/upload` | Vercel Blob 클라이언트 업로드 토큰 |
 | GET | `/connect/media?p=` | 인스타가 가져갈 비공개 Blob 파일 전달 |
 | GET·POST | `/connect/status` | 연결별 상태, 연결 확인 |
+
+### `/connect/ai` 작업별 출력 (2026-12-12 2차)
+
+키가 없거나 AI가 실패하면 같은 모양의 예시(`source: "example"`)를 돌려준다. `week-plan`은 규칙 플랜(`lib/coach/planRules.ts`)으로 빈칸을 채운다.
+
+| task | 입력 | 출력 |
+|---|---|---|
+| `week-plan` | `{ gaps, month, signature, xmasDone, best?, weekIndex }` | `{ items: PlanItem[] }` 3개. `PlanItem = { id, kind, title, why, topic, day(월~일), hook, shots: [{ name, sec, tip }] }`. 12월이고 크리스마스 전이면 행사 1개, 릴스 1개는 꼭 넣는다 (`mission-pick` 대체) |
+| `read-insta` | 인스타 프로필 캡처 이미지 | `InstaRead = { followers, photo, bioMenu, bioPlace, bioHours, link, highlights, posts30d, lastPostDays, reelsRatio, engagement, grid, notes }`. 모르는 숫자는 `-1` |
+| `reels-plan` | `{ menu, topic, shots, hook?, tone, length }` | 기존 필드 + `hooks`(첫 문구 3안), `why`(왜 이렇게 만들었는지 3줄), `tryNext`(다음엔 직접 해 볼 것 1줄) |
+
+인스타 게시물(`what=media`)의 선택 필드: `reach`, `saved`, `shares`, `views`. Graph API `/{media-id}/insights?metric=reach,saved,shares,views`(실패하면 `reach,saved`)로 최근 8개만 받는다. 프로필(`what=me`)의 선택 필드: `bio`, `website`, `picture`.

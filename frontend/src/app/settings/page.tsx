@@ -1,19 +1,21 @@
 'use client';
 
 /**
- * 설정 탭 (2026-12-12): 우리 가게 정보 · API 연결(키 입력·연결 확인) · 앱 상태 점검 · 다크 모드 · 계정 · 시연 도구.
+ * 설정 탭 (2026-12-12 2차: "어떻게 맡길까요?"에 답하는 화면).
+ * 우리 가게 한 줄([고치기] 시트) · 코치에게 맡기는 정도(맡기기·고르기·직접) · 인스타 연결 · 화면.
+ * API 키·앱 상태 점검·키 지우기·시연 도구는 "개발자·시연 설정" 안에 접어 둔다.
  * 키는 이 기기에만 저장하고, 앱 서버 경로(app/connect)를 거쳐 그 회사에만 보낸다. Vercel 환경 변수에 키가 있으면 그것이 먼저다.
  */
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
-import { BTN, Chip, Panel, SectionTitle, Sheet } from '@/components/coach/ui';
+import { BTN, Chip, Panel, Segmented, Sheet } from '@/components/coach/ui';
 import { ThemeSwitch } from '@/components/ui/ThemeSwitch';
 import { serverStatus, testConnection } from '@/lib/connect/client';
 import { clearKeys, KEY_FIELDS, setKey, useKeys, type Keys } from '@/lib/connect/keys';
 import type { ConnId, ServerStatus } from '@/lib/connect/types';
 import { CLOSED_DAYS, STORE, TONES } from '@/lib/coach/seed';
-import { patch, resetCoach, skipFourWeeks, storeBrief, useCoach, useMounted } from '@/lib/coach/state';
+import { LEVELS, patch, resetCoach, skipFourWeeks, storeBrief, useCoach, useMounted } from '@/lib/coach/state';
 
 type ConnDef = { id: ConnId; field: keyof typeof KEY_FIELDS | null; name: string; does: string; how: string[]; site: string };
 
@@ -47,6 +49,8 @@ export default function SettingsPage() {
   const [resetAsk, setResetAsk] = useState(false);
   const [health, setHealth] = useState<{ label: string; state: string; ok: boolean }[] | null>(null);
   const [healthBusy, setHealthBusy] = useState(false);
+  const [dev, setDev] = useState(false);
+  const [storeEdit, setStoreEdit] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -115,48 +119,68 @@ export default function SettingsPage() {
 
   const brief = mounted ? storeBrief(s) : null;
 
+  const igState = mounted ? connState(CONNS[5], st, keys) : 'none';
+
   return (
     <main className="flex flex-col gap-3 pt-5">
       <header>
         <h1 className="text-[22px] font-extrabold">설정</h1>
-        <p className="mt-0.5 text-[12px] text-sub">우리 가게 정보와 연결을 한곳에서 맞춰요</p>
+        <p className="mt-0.5 text-[12px] text-sub">코치에게 얼마나 맡길지 정해요</p>
       </header>
 
-      {/* 우리 가게 */}
-      <SectionTitle right={<Link href="/check#pick" className="text-[13px] font-bold text-accent">지도에서 다시 고르기 ›</Link>}>우리 가게</SectionTitle>
-      <Panel className="coach-rise">
-        {!mounted || !brief ? <div className="h-40 animate-pulse rounded-[12px] bg-soft" /> : (
-          <>
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-[17px] font-bold">{brief.name}</p>
-                <p className="mt-0.5 text-[13px] text-sub">{brief.category} · {brief.address}</p>
-                <p className="text-[13px] text-sub">{s.place ? s.place.phone || '전화번호 없음' : '점검 탭에서 지도로 고르면 전화·주소가 채워져요'}</p>
-              </div>
-              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${s.place && s.place.source !== 'example' ? 'bg-good-soft text-good' : 'bg-soft text-sub'}`}>{s.place ? (s.place.source === 'example' ? '예시 가게' : '네이버 정보') : `시연 가게 (${STORE.name})`}</span>
-            </div>
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              <Field label="가게 이름 (바꿀 때만)" value={s.profile.storeName ?? ''} placeholder={s.place?.name || STORE.name} onChange={(v) => patch.profile({ storeName: v.slice(0, 30) || undefined })} />
-              <Field label="대표 메뉴" value={s.profile.signature ?? ''} placeholder={brief.signature || '예: 우유식빵'} onChange={(v) => patch.profile({ signature: v.slice(0, 20) || undefined })} />
-              <Field label="라스트오더" value={s.profile.lastOrder} placeholder="21:20" onChange={(v) => patch.profile({ lastOrder: v.slice(0, 5) })} />
-              <label className="flex flex-col gap-1 text-[12px] font-semibold text-sub">
-                쉬는 날
-                <select value={s.profile.closedDay} onChange={(e) => patch.profile({ closedDay: e.target.value })} className="min-h-11 rounded-[10px] border-[1.5px] border-line bg-bg px-2 text-[15px] font-normal text-ink">
-                  {CLOSED_DAYS.map((d) => <option key={d}>{d}</option>)}
-                </select>
-              </label>
-            </div>
-            <p className="mt-4 text-[12px] font-semibold text-sub">AI가 쓰는 말투</p>
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {TONES.map((t) => <Chip key={t.id} on={s.profile.tone === t.id} onClick={() => patch.profile({ tone: t.id })}>{t.label}</Chip>)}
-            </div>
-            <p className="mt-2 rounded-[12px] bg-soft px-3 py-2 text-[13px] text-body">예: {TONES.find((t) => t.id === s.profile.tone)?.sample}</p>
-          </>
-        )}
+      {/* 우리 가게 한 줄 */}
+      {!mounted || !brief ? <div className="h-16 animate-pulse rounded-card bg-bg" /> : (
+        <div className="coach-rise flex items-center gap-2 rounded-card bg-bg px-4 py-3">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[16px] font-bold">{brief.name} <span className="text-[12px] font-semibold text-sub">· {s.place ? (s.place.source === 'example' ? '예시 가게' : '네이버 정보') : `시연 가게`}</span></p>
+            <p className="truncate text-[12px] text-sub">{brief.category} · 대표 메뉴 {brief.signature} · {TONES.find((t) => t.id === s.profile.tone)?.label}</p>
+          </div>
+          <button type="button" onClick={() => setStoreEdit(true)} className={BTN.pill}>고치기</button>
+        </div>
+      )}
+
+      {/* 맡기는 정도 */}
+      <Panel className="coach-rise p-4">
+        <p className="text-[16px] font-bold">코치에게 맡기는 정도</p>
+        <p className="mt-0.5 text-[12px] text-sub">처음엔 맡기기로 시작해, 익숙해지면 직접 해 봐요.</p>
+        <div className="mt-3">
+          <Segmented items={LEVELS.map((l) => ({ id: l.id, label: l.label }))} value={mounted ? s.profile.level ?? 'auto' : 'auto'} onChange={(v) => patch.profile({ level: v })} />
+        </div>
+        <p className="mt-2 text-[13px] text-body">{LEVELS.find((l) => l.id === (s.profile.level ?? 'auto'))?.sub}{(s.profile.level ?? 'auto') === 'self' ? ' · 릴스에서 첫 문구·캡션을 직접 쓰면 코치가 첨삭해요.' : (s.profile.level ?? 'auto') === 'pick' ? ' · 릴스 첫 문구를 3안 중에서 골라요.' : ' · 장면만 찍으면 편집·자막·캡션은 코치가 해요.'}</p>
       </Panel>
 
+      {/* 인스타 연결 */}
+      <Panel className="coach-rise flex items-center gap-3 p-4">
+        <span className={`size-2.5 shrink-0 rounded-full ${igState === 'none' ? 'bg-off' : 'bg-good'}`} aria-hidden />
+        <div className="min-w-0 flex-1">
+          <p className="text-[16px] font-bold">인스타그램</p>
+          <p className="text-[12px] text-sub">{igState === 'none' ? '연결하면 바로 올리기·팔로워·게시물 성적표가 실제 숫자로 바뀌어요' : `연결됨 (${STATE_LABEL[igState]}) · 바로 올리기와 성적표가 실제로 동작해요`}</p>
+          {igMsg && <p className="mt-1 text-[12px] font-semibold text-accent">{igMsg}</p>}
+        </div>
+        {igState === 'none' && (st?.instaLogin ? (
+          <a href="/connect/instagram/login" className="shrink-0 rounded-full bg-ink px-3.5 py-2 text-[13px] font-bold text-bg">연결</a>
+        ) : (
+          <button type="button" onClick={() => { setDev(true); setOpen('instagram'); }} className="shrink-0 rounded-full bg-ink px-3.5 py-2 text-[13px] font-bold text-bg">연결</button>
+        ))}
+      </Panel>
+
+      {/* 화면 */}
+      <Panel className="coach-rise flex items-center justify-between p-4">
+        <div>
+          <p className="text-[16px] font-bold">화면</p>
+          <p className="text-[12px] text-sub">밤에는 어두운 화면이 눈이 편해요</p>
+        </div>
+        <ThemeSwitch />
+      </Panel>
+
+      {/* 개발자·시연 설정 (접기) */}
+      <button type="button" onClick={() => setDev(!dev)} aria-expanded={dev} className="flex min-h-12 items-center justify-between rounded-card bg-bg/60 px-4 text-[14px] font-semibold text-sub">
+        개발자·시연 설정 <span aria-hidden>{dev ? '−' : '+'}</span>
+      </button>
+      {dev && (
+        <div className="coach-fade flex flex-col gap-3">
       {/* 연결 */}
-      <SectionTitle right={<span className="text-[12px] text-sub">{stLoaded ? (st ? '앱 서버 연결됨' : '앱 서버 없음 · 모두 예시') : '확인 중…'}</span>}>API 연결</SectionTitle>
+      <p className="mt-2 flex items-center justify-between px-1 text-[14px] font-bold">API 연결 <span className="text-[12px] font-normal text-sub">{stLoaded ? (st ? '앱 서버 연결됨' : '앱 서버 없음 · 모두 예시') : '확인 중…'}</span></p>
       <p className="-mt-1 px-1 text-[12px] leading-relaxed text-sub">키를 넣지 않아도 앱은 예시로 동작해요. 키는 이 기기에만 저장되고, 앱 서버를 거쳐 그 회사에만 보내요. 여러 사람이 쓰는 폰에는 넣지 마세요.</p>
       <Panel className="coach-rise p-2">
         <ul className="divide-y divide-line">
@@ -240,24 +264,6 @@ export default function SettingsPage() {
         )}
       </Panel>
 
-      {/* 화면 */}
-      <Panel className="coach-rise flex items-center justify-between py-3">
-        <div>
-          <p className="text-[16px] font-bold">화면</p>
-          <p className="text-[12px] text-sub">밤에는 어두운 화면이 눈이 편해요</p>
-        </div>
-        <ThemeSwitch />
-      </Panel>
-
-      {/* 계정 */}
-      <Panel className="coach-rise">
-        <p className="text-[16px] font-bold">계정과 기록</p>
-        <p className="mt-1 text-[13px] leading-relaxed text-body">지금은 로그인 없이 이 기기에 기록을 저장해요. 손님 예약은 방 번호 <b>{mounted ? s.room : ''}</b>로 이 기기에 들어와요. 인스타는 위 연결에서 로그인해요.</p>
-        <button type="button" onClick={() => clearKeys()} className={`${BTN.outline} mt-3 min-h-12 w-full`}>이 기기에 저장한 키 모두 지우기</button>
-      </Panel>
-
-      {/* 시연 도구 */}
-      <SectionTitle>시연 도구</SectionTitle>
       <Panel className="coach-rise p-2">
         <div className="flex flex-col">
           <Row href="/demo">시연 순서·엔딩 카드</Row>
@@ -265,11 +271,41 @@ export default function SettingsPage() {
           <button type="button" disabled={s.weekOffset >= 4} onClick={() => { skipFourWeeks(); router.push('/result#month'); }} className="flex min-h-13 items-center justify-between rounded-[12px] px-3 text-left text-[15px] font-semibold disabled:text-sub">
             4주 넘기기 (예시 기록 채우기)<span className="text-sub">{s.weekOffset >= 4 ? '완료' : '⏩'}</span>
           </button>
+          <button type="button" onClick={() => clearKeys()} className="flex min-h-13 items-center justify-between rounded-[12px] px-3 text-left text-[15px] font-semibold">
+            이 기기에 저장한 키 모두 지우기<span className="text-sub">⌫</span>
+          </button>
           <button type="button" onClick={() => setResetAsk(true)} className="flex min-h-13 items-center justify-between rounded-[12px] px-3 text-left text-[15px] font-semibold text-bad">
             처음부터 다시 (초기화)<span>↺</span>
           </button>
         </div>
+        <p className="px-3 pb-2 text-[12px] leading-relaxed text-sub">로그인 없이 이 기기에 기록을 저장해요. 손님 예약은 방 번호 <b>{mounted ? s.room : ''}</b>로 들어와요.</p>
       </Panel>
+        </div>
+      )}
+
+      <Sheet open={storeEdit} onClose={() => setStoreEdit(false)} title="우리 가게 정보">
+        {mounted && brief && (
+          <>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <Field label="가게 이름 (바꿀 때만)" value={s.profile.storeName ?? ''} placeholder={s.place?.name || STORE.name} onChange={(v) => patch.profile({ storeName: v.slice(0, 30) || undefined })} />
+              <Field label="대표 메뉴" value={s.profile.signature ?? ''} placeholder={brief.signature || '예: 우유식빵'} onChange={(v) => patch.profile({ signature: v.slice(0, 20) || undefined })} />
+              <Field label="라스트오더" value={s.profile.lastOrder} placeholder="21:20" onChange={(v) => patch.profile({ lastOrder: v.slice(0, 5) })} />
+              <label className="flex flex-col gap-1 text-[12px] font-semibold text-sub">
+                쉬는 날
+                <select value={s.profile.closedDay} onChange={(e) => patch.profile({ closedDay: e.target.value })} className="min-h-11 rounded-[10px] border-[1.5px] border-line bg-bg px-2 text-[15px] font-normal text-ink">
+                  {CLOSED_DAYS.map((d) => <option key={d}>{d}</option>)}
+                </select>
+              </label>
+            </div>
+            <p className="mt-4 text-[12px] font-semibold text-sub">AI가 쓰는 말투</p>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {TONES.map((t) => <Chip key={t.id} on={s.profile.tone === t.id} onClick={() => patch.profile({ tone: t.id })}>{t.label}</Chip>)}
+            </div>
+            <p className="mt-2 rounded-[12px] bg-soft px-3 py-2 text-[13px] text-body">예: {TONES.find((t) => t.id === s.profile.tone)?.sample}</p>
+          </>
+        )}
+        <Link href="/check#pick" className={`${BTN.outline} mt-4 min-h-12 w-full`}>지도에서 다시 고르기</Link>
+      </Sheet>
 
       <Sheet open={resetAsk} onClose={() => setResetAsk(false)} title="처음부터 다시 할까요?">
         <p className="text-[15px] text-body">이 기기의 기록(가게 선택, 점검, 미션, 콘텐츠, QR 예약)을 모두 지워요. API 키는 남겨 둬요.</p>

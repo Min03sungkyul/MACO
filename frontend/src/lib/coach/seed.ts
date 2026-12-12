@@ -33,7 +33,8 @@ export const SEARCH_RESULTS = [
 
 // ───────── ① 처음 만나기 선택지 ─────────
 
-export const WORRIES = ['새 손님이 잘 안 늘어요', '한 번 온 손님이 다시 안 와요', '마케팅을 뭐부터 할지 모르겠어요', '광고 전화·문자가 헷갈려요'] as const;
+/** 코치가 푸는 세 가지 문제 (시간 → 자동화, 방법 → 코치 해설, 무엇 → 이번 주 플랜). 답은 홈 "오늘의 10분" 약속 한 줄에 쓴다 */
+export const WORRIES = ['인스타가 중요한 건 아는데 할 시간이 없어요', '어떻게 하는지 모르겠어요', '뭘 해야 할지 모르겠어요'] as const;
 export const EXPERIENCES = [
   { id: 'none', label: '거의 해 본 적 없어요', sub: '' },
   { id: 'agency', label: '대행에 맡겨 봤어요', sub: '' },

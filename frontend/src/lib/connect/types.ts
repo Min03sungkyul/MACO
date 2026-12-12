@@ -65,6 +65,12 @@ export type ReelsPlan = {
   hashtags: string[];
   postTime: string;
   coverText: string;
+  /** 고르기 모드에서 보여 줄 첫 문구 3안 */
+  hooks: string[];
+  /** 코치 해설: 왜 이렇게 만들었는지 (3줄) */
+  why: string[];
+  /** 다음엔 사장님이 직접 해 볼 한 가지 */
+  tryNext: string;
 };
 
 /** 사진 게시물 자동 */
@@ -89,28 +95,64 @@ export type EventPlan = {
 /** 코치에게 묻기 */
 export type CoachAnswer = { answer: string; steps: string[]; missionKind: MissionKind | '' };
 
-/** 코치 추천 미션 */
+/** 이번 주 플랜 (코치가 짜는 3개) */
 export type MissionKind = 'reels' | 'post' | 'news' | 'event' | 'fix';
-export type MissionPick = { id: string; kind: MissionKind; title: string; why: string };
+/** 촬영 목록의 장면 하나 */
+export type Shot = { name: string; sec: number; tip: string };
+export type PlanItem = {
+  id: string;
+  kind: MissionKind;
+  title: string;
+  why: string;
+  /** 콘텐츠 주제 (릴스·게시물) 또는 고칠 칸 */
+  topic: string;
+  /** 하는 요일 (월~일 한 글자) */
+  day: string;
+  /** 첫 문구 (릴스) */
+  hook: string;
+  shots: Shot[];
+};
 
-export type AiTask = 'read-capture' | 'reels-plan' | 'post-caption' | 'news-post' | 'event-plan' | 'coach-ask' | 'mission-pick';
+/** 인스타 프로필 캡처(또는 API)에서 읽은 값. 모르는 숫자는 -1 */
+export type InstaRead = {
+  followers: number;
+  photo: boolean; // 프로필 사진(로고·대표 사진)
+  bioMenu: boolean; // 소개에 대표 메뉴
+  bioPlace: boolean; // 소개에 위치(동네·역)
+  bioHours: boolean; // 소개에 영업시간·예약 안내
+  link: boolean; // 프로필 링크(플레이스·예약)
+  highlights: number; // 하이라이트 수
+  posts30d: number; // 최근 30일 게시물 수
+  lastPostDays: number; // 마지막 게시가 며칠 전
+  reelsRatio: number; // 최근 게시물 중 릴스 비율 (0~1)
+  engagement: number; // 평균 반응률 % ((좋아요+댓글)/팔로워)
+  grid: boolean; // 최근 9칸의 색·톤이 한결같은가
+  notes: string;
+};
+
+export type AiTask = 'read-capture' | 'read-insta' | 'reels-plan' | 'post-caption' | 'news-post' | 'event-plan' | 'coach-ask' | 'week-plan';
 
 export type AiOutput = {
   'read-capture': CaptureRead;
+  'read-insta': InstaRead;
   'reels-plan': ReelsPlan;
   'post-caption': PostPlan;
   'news-post': NewsPlan;
   'event-plan': EventPlan;
   'coach-ask': CoachAnswer;
-  'mission-pick': { picks: MissionPick[] };
+  'week-plan': { items: PlanItem[] };
 };
 
 /** AI에 같이 보내는 가게 정보 (개인정보 없음) */
 export type StoreBrief = { name: string; category: string; address: string; near: string; tone: string; signature: string };
 
 /** 인스타그램 계정 */
-export type InstaProfile = { userId: string; username: string; followers: number; follows: number; mediaCount: number };
-export type InstaMedia = { id: string; caption: string; type: string; permalink: string; timestamp: string; likes: number; comments: number };
+export type InstaProfile = { userId: string; username: string; followers: number; follows: number; mediaCount: number; bio?: string; website?: string; picture?: boolean };
+/** 최근 게시물. 인사이트(reach·saved·shares·views)는 받을 수 있을 때만 들어 있다 */
+export type InstaMedia = {
+  id: string; caption: string; type: string; permalink: string; timestamp: string; likes: number; comments: number;
+  reach?: number; saved?: number; shares?: number; views?: number;
+};
 
 /** 연결 상태 (설정 탭) */
 export type ConnId = 'naverMap' | 'naverSearch' | 'dataGoKr' | 'claude' | 'gemini' | 'instagram' | 'blob';

@@ -7,8 +7,9 @@
  * - 가게 정보는 상호·업종·동네·말투만 보낸다. 전화번호·손님 이름 같은 개인정보는 보내지 않는다.
  */
 import Anthropic from '@anthropic-ai/sdk';
+import { buildPlan, mergePlan } from '@/lib/coach/planRules';
 import { aiExample } from '../examples';
-import type { AiOutput, AiTask, CaptureRead, ReelsPlan } from '../types';
+import type { AiOutput, AiTask, CaptureRead, InstaRead, PlanItem, ReelsPlan } from '../types';
 import { ConnError, errorText } from './keys';
 
 export const CLAUDE_MODEL = 'claude-opus-5-5';
@@ -37,15 +38,21 @@ const SCHEMA: Record<AiTask, object> = {
     menuItems: int, menuPriced: int, hours: str, photos: int, visitorReviews: int, blogReviews: int, newsDaysAgo: int,
     reservation: bool, order: bool, coupon: bool, talk: bool, keywords: arr(str), amenities: arr(str), parking: bool, notes: str,
   }),
+  'read-insta': obj({
+    followers: int, photo: bool, bioMenu: bool, bioPlace: bool, bioHours: bool, link: bool, highlights: int,
+    posts30d: int, lastPostDays: int, reelsRatio: num, engagement: num, grid: bool, notes: str,
+  }),
   'reels-plan': obj({
     title: str, hook: str, scenes: arr(obj({ clip: int, start: num, duration: num, subtitle: str })), endLine1: str, endLine2: str,
-    caption: str, hashtags: arr(str), postTime: str, coverText: str,
+    caption: str, hashtags: arr(str), postTime: str, coverText: str, hooks: arr(str), why: arr(str), tryNext: str,
   }),
   'post-caption': obj({ headline: str, sub: str, caption: str, hashtags: arr(str), postTime: str }),
   'news-post': obj({ title: str, text: str }),
   'event-plan': obj({ title: str, offer: str, period: str, steps: arr(str), popTitle: str, popSub: str, post: str, hashtags: arr(str), measure: str }),
   'coach-ask': obj({ answer: str, steps: arr(str), missionKind: { type: 'string', enum: ['reels', 'post', 'news', 'event', 'fix', ''] } }),
-  'mission-pick': obj({ picks: arr(obj({ id: str, kind, title: str, why: str })) }),
+  'week-plan': obj({
+    items: arr(obj({ id: str, kind, title: str, why: str, topic: str, day: { type: 'string', enum: ['월', '화', '수', '목', '금', '토', '일'] }, hook: str, shots: arr(obj({ name: str, sec: int, tip: str })) })),
+  }),
 };
 
 // ───────── 작업별 지시 ─────────
@@ -63,6 +70,16 @@ function prompt(task: AiTask, input: Record<string, unknown>): string {
         'keywords: 대표 키워드(최대 5개), amenities: 편의 정보, parking: 주차 정보가 있는가. notes: 사장님께 한 줄 메모.',
         `가게: ${j}`,
       ].join('\n');
+    case 'read-insta':
+      return [
+        '첨부 이미지는 사장님이 직접 캡처한 우리 가게 인스타그램 프로필 화면이다(프로필 윗부분과 게시물 격자). 화면에 보이는 것만 읽어라.',
+        '보이지 않는 숫자는 -1, 보이지 않는 것은 false 로 둔다.',
+        'followers: 팔로워 수. photo: 프로필 사진이 로고나 가게·메뉴 사진인가. bioMenu: 소개 글에 대표 메뉴가 있는가. bioPlace: 소개 글에 위치(동네·역·주소)가 있는가.',
+        'bioHours: 소개 글에 영업시간이나 예약 방법이 있는가. link: 프로필에 링크가 있는가. highlights: 하이라이트 동그라미 수.',
+        'posts30d: 격자에서 최근 30일 안 게시물 수(날짜를 모르면 -1). lastPostDays: 마지막 게시가 며칠 전(모르면 -1). reelsRatio: 보이는 게시물 중 릴스(재생 표시) 비율 0~1.',
+        'engagement: 모르면 -1. grid: 최근 9칸의 색감·톤이 한결같은가. notes: 사장님께 한 줄 메모.',
+        `가게: ${j}`,
+      ].join('\n');
     case 'reels-plan':
       return [
         '사장님이 올린 영상에서 뽑은 장면 사진들이다. 각 사진 위 설명에 [클립 번호, 초]가 있다.',
@@ -70,6 +87,9 @@ function prompt(task: AiTask, input: Record<string, unknown>): string {
         '장면은 1.5~5초, 같은 장면을 반복하지 말고 가장 먹음직스럽고 움직임이 있는 구간을 앞에 둔다. clip 은 주어진 번호만, start+duration 은 그 클립 길이를 넘지 않는다.',
         'hook: 첫 장면 위 큰 글자(14자 이내, 손이 멈추게). subtitle: 장면당 18자 이내 자막. coverText: 표지 글자 10자 이내.',
         'caption: 3~4문장, 첫 문장에 키워드, 마지막 문장은 손님이 할 일(방문·예약). hashtags: # 포함 5~8개(지역+메뉴+업종). postTime: 이 업종에 맞는 올릴 시간 한 줄.',
+        'shots 가 있으면 사장님이 그 순서로 찍은 장면이다. 이야기 흐름을 해치지 않게 순서를 정한다. hook 이 주어지면 그 문구를 그대로 쓴다.',
+        'hooks: 첫 문구 다른 안 3개(14자 이내). why: 왜 이렇게 편집했는지 사장님이 배울 수 있게 3문장(첫 문구·장면 길이·캡션 각각 한 문장).',
+        'tryNext: 다음 번에 사장님이 직접 해 볼 한 가지(한 문장).',
         `조건: ${j}`,
       ].join('\n');
     case 'post-caption':
@@ -91,11 +111,13 @@ function prompt(task: AiTask, input: Record<string, unknown>): string {
         '앱 구조: 점검 탭(플레이스 판정표·상권 레이더), 미션 탭(릴스·게시물·소식·행사 자동, 코치 도구), 홈, 결과 탭(캘린더·리포트), 설정 탭(가게 정보·API 연결).',
         `질문과 가게 상황: ${j}`,
       ].join('\n');
-    case 'mission-pick':
+    case 'week-plan':
       return [
-        '점검 판정표의 빈칸(gaps)과 계절(month)을 보고 이번 주 미션 3개를 고른다. 가장 돈이 되거나 급한 것부터.',
-        'id: 영어 소문자와 - 만, kind: reels(릴스)/post(사진 게시물)/news(플레이스 소식)/event(행사)/fix(플레이스 정보 채우기). title 20자 이내, why 한 문장.',
-        '12월이면 크리스마스 사전예약(id xmas, kind event)을 꼭 넣는다.',
+        '사장님은 바빠서 마케팅에 하루 10분만 쓸 수 있다. 점검 빈칸(gaps)·계절(month)·잘된 주제(best)를 보고 이번 주 할 일 3개를 짠다. 가장 돈이 되거나 급한 것부터.',
+        'id: 영어 소문자와 - 만(fix 는 fix-빈칸id), kind: reels(릴스)/post(사진 게시물)/news(플레이스 소식)/event(행사)/fix(플레이스·인스타 정보 채우기).',
+        'title 20자 이내, why 한 문장(왜 이번 주에 이걸 하는지), topic: 릴스·게시물 주제(topics 중 하나) 또는 fix 의 빈칸 id, day: 하는 요일 한 글자, 서로 다른 요일로.',
+        'reels 에는 hook(첫 문구 14자 이내)과 shots(찍을 장면 4개: name 12자 이내, sec 2~4, tip 한 줄)를 꼭 넣는다. 다른 종류는 hook 빈 문자열, shots 빈 배열.',
+        '릴스는 꼭 하나 넣는다. best 가 있으면 그 주제를 다시 쓴다. 12월이고 xmasDone 이 false 면 크리스마스 사전예약(id xmas, kind event, day 월)을 꼭 넣는다.',
         `상황: ${j}`,
       ].join('\n');
   }
@@ -117,6 +139,11 @@ function coerceLike(sample: unknown, v: unknown): unknown {
   if (typeof sample === 'number') return typeof v === 'number' && Number.isFinite(v) ? v : sample;
   return typeof v === typeof sample ? v : sample;
 }
+
+const BLANK_INSTA: InstaRead = {
+  followers: -1, photo: false, bioMenu: false, bioPlace: false, bioHours: false, link: false, highlights: -1,
+  posts30d: -1, lastPostDays: -1, reelsRatio: -1, engagement: -1, grid: false, notes: '',
+};
 
 const BLANK_CAPTURE: CaptureRead = {
   menuItems: -1, menuPriced: -1, hours: '', photos: -1, visitorReviews: -1, blogReviews: -1, newsDaysAgo: -1,
@@ -148,7 +175,12 @@ export function fitReels(plan: ReelsPlan, clips: { index: number; duration: numb
 }
 
 function shape<T extends AiTask>(task: T, raw: unknown, input: Record<string, unknown>): AiOutput[T] {
-  const sample = task === 'read-capture' ? BLANK_CAPTURE : aiExample(task, input);
+  if (task === 'week-plan') {
+    const rule = aiExample('week-plan', input).items;
+    const items = raw && typeof raw === 'object' && Array.isArray((raw as { items?: unknown }).items) ? ((raw as { items: PlanItem[] }).items) : undefined;
+    return { items: mergePlan(items, rule.length ? rule : buildPlan({ gaps: [], month: 1, signature: '', xmasDone: true, weekIndex: 0 })) } as AiOutput[T];
+  }
+  const sample = task === 'read-capture' ? BLANK_CAPTURE : task === 'read-insta' ? BLANK_INSTA : aiExample(task, input);
   let out = coerceLike(sample, raw) as AiOutput[T];
   if (task === 'reels-plan') {
     const clips = (Array.isArray(input.clips) ? input.clips : []) as { index: number; duration: number }[];

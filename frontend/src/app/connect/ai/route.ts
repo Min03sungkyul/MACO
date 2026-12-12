@@ -5,7 +5,7 @@ import type { AiTask } from '@/lib/connect/types';
 
 export const maxDuration = 60;
 
-const TASKS: AiTask[] = ['read-capture', 'reels-plan', 'post-caption', 'news-post', 'event-plan', 'coach-ask', 'mission-pick'];
+const TASKS: AiTask[] = ['read-capture', 'read-insta', 'reels-plan', 'post-caption', 'news-post', 'event-plan', 'coach-ask', 'week-plan'];
 const MAX_BODY = 4_000_000; // Vercel 함수 본문 한도(4.5MB) 안쪽
 const MAX_IMAGES = 12;
 

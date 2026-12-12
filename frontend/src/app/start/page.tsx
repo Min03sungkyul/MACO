@@ -99,7 +99,7 @@ export default function StartPage() {
         )}
 
         {step === 1 && (
-          <Q title="요즘 가장 큰 고민은 뭐예요?" sub="하나만 골라 주세요.">
+          <Q title="마케팅, 어디서 가장 막혀요?" sub="하나만 골라 주세요. 코치가 거기부터 도와요.">
             {WORRIES.map((w) => <Choice key={w} on={p.worry === w} onClick={() => patch.profile({ worry: w })}>{w}</Choice>)}
             <Choice on={p.worry === WORRY_UNSURE} sub="괜찮아요. 점검 결과로 가장 급한 것부터 알려 드려요." onClick={() => patch.profile({ worry: WORRY_UNSURE })}>{WORRY_UNSURE}</Choice>
             <Choice on={p.worry.startsWith(ETC)} onClick={() => patch.profile({ worry: p.worry.startsWith(ETC) ? '' : ETC })}>기타 (직접 쓰기)</Choice>
