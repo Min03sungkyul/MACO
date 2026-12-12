@@ -168,7 +168,7 @@ export function MissionRun({ id }: { id: string }) {
         <ol className="flex flex-col gap-2">
           {XMAS.why.map((w, i) => (
             <li key={w.title} className="flex gap-3 rounded-[14px] bg-soft p-4">
-              <span className="font-display text-[22px] leading-none text-accent">{i + 1}</span>
+              <span className="glyph-num font-display text-[22px] leading-none text-accent">{i + 1}</span>
               <div><p className="font-bold">{w.title}</p><p className="mt-0.5 text-[14px] text-body">{w.body}</p></div>
             </li>
           ))}
@@ -268,7 +268,7 @@ function QrRace() {
                     {s.mission.predict === ch && <span className="rounded-full bg-highlight px-1.5 py-0.5 text-[10px] font-bold text-ink">내 예측</span>}
                     {leaders.includes(ch) && <span className="rounded-full bg-ink px-1.5 py-0.5 text-[10px] font-bold text-bg">선두</span>}
                   </span>
-                  <span className={`font-display text-[18px] tabular-nums ${CH_TEXT[ch]}`}>{n}<span className="ml-0.5 font-sans text-[12px] text-sub">건</span></span>
+                  <span className={`glyph-num font-display text-[18px] tabular-nums ${CH_TEXT[ch]}`}>{n}<span className="ml-0.5 font-sans text-[12px] text-sub">건</span></span>
                 </div>
                 <div className="relative h-9 overflow-hidden rounded-full bg-soft">
                   <div aria-hidden className="absolute inset-y-0 right-0 w-2.5 bg-[repeating-linear-gradient(0deg,var(--color-ink)_0_4.5px,var(--color-bg)_4.5px_9px)] opacity-80" />
@@ -382,7 +382,7 @@ function Finish({ onClose, onRace }: { onClose: () => void; onRace: () => void }
   return (
     <div className="coach-fade fixed inset-0 z-[60] flex items-end justify-center bg-overlay">
       <div role="dialog" aria-modal="true" aria-label="실행 완료" className="coach-sheet max-h-[92dvh] w-full max-w-app overflow-y-auto rounded-t-[28px] bg-bg px-5 pt-8 pb-[calc(env(safe-area-inset-bottom)+24px)] text-center">
-        <div className="coach-pop mx-auto flex size-20 -rotate-6 items-center justify-center rounded-full bg-highlight font-display text-[30px] text-ink">고!</div>
+        <div className="coach-pop mx-auto flex size-20 -rotate-6 items-center justify-center rounded-full bg-highlight font-display text-[30px] text-ink"><span className="glyph-mid">고!</span></div>
         <Display as="h2" className="mt-4 text-[26px]">사장님이 직접 출발했어요</Display>
         <p className="mt-2 text-[15px] text-body">
           {s.mission.predict ? <>예측은 <b>{CHANNELS[s.mission.predict].label}</b>. </> : null}

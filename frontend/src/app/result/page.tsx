@@ -473,7 +473,7 @@ function LevelUp({ onClose }: { onClose: () => void }) {
     <div className="coach-fade fixed inset-0 z-[60] flex items-center justify-center bg-overlay px-6" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label="2단계 열림" onClick={(e) => e.stopPropagation()} className="coach-pop relative w-full max-w-[360px] overflow-hidden rounded-[28px] bg-bg px-6 pt-9 pb-6 text-center">
         <div className="mx-auto flex justify-center gap-1.5">
-          {['레디', '셋', '고'].map((t) => <span key={t} className="rounded-[10px] bg-accent px-3 py-1.5 font-display text-[18px] text-bg">{t}</span>)}
+          {['레디', '셋', '고'].map((t) => <span key={t} className="rounded-[10px] bg-accent px-3 py-1.5 font-display text-[18px] text-bg"><span className="glyph-mid">{t}</span></span>)}
         </div>
         <p className="mt-4 text-[13px] font-bold text-accent">1단계 졸업</p>
         <Display as="h2" className="mt-1 text-[28px]">2단계가 열렸어요</Display>

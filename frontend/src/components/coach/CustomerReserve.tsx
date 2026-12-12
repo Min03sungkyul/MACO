@@ -9,7 +9,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { CHANNELS, STORE, XMAS, type Channel } from '@/lib/coach/seed';
 import { deviceId, getCoach, newDeviceId, qrByChannel, randomId, ticket, type QrEvent } from '@/lib/coach/state';
 import { postReservation } from '@/lib/coach/sync';
-import { BTN, CH_BG, Display, Ex } from './ui';
+import { BTN, CH_BG, Display, DisplayNum, Ex } from './ui';
 
 const CHANNEL_IDS: Channel[] = ['pop', 'naver', 'insta'];
 const noop = () => () => {};
@@ -107,7 +107,7 @@ export function CustomerReserve({ code }: { code: string }) {
 
         <div className="mt-5 rounded-[18px] border-2 border-dashed border-ink px-4 py-5 text-center">
           <p className="text-[14px] text-sub">픽업할 때 보여 주세요</p>
-          <p className="mt-1 font-display text-[52px] leading-none tracking-[0.02em] tabular-nums">{ticket(saved.seq)}</p>
+          <p className="glyph-mid mt-1 font-display text-[52px] leading-none tracking-[0.02em] tabular-nums"><DisplayNum text={ticket(saved.seq)} /></p>
           <p className="mt-2 text-[12px] text-sub">{saved.name ? `${saved.name} 님 · ` : ''}이 화면을 캡처해 두면 편해요</p>
         </div>
 
@@ -190,7 +190,7 @@ export function CustomerReserve({ code }: { code: string }) {
         <h2 className="text-[16px] font-bold">수량</h2>
         <div className="mt-2 flex items-center gap-3">
           <button type="button" aria-label="하나 빼기" disabled={qty <= 1} onClick={() => setQty(qty - 1)} className="flex size-12 items-center justify-center rounded-[12px] border-[1.5px] border-off bg-bg text-[22px] font-bold disabled:opacity-40">−</button>
-          <span className="w-8 text-center font-display text-[24px] tabular-nums" aria-live="polite">{qty}</span>
+          <span className="glyph-num w-8 text-center font-display text-[24px] tabular-nums" aria-live="polite">{qty}</span>
           <button type="button" aria-label="하나 더하기" disabled={qty >= maxQty} onClick={() => setQty(qty + 1)} className="flex size-12 items-center justify-center rounded-[12px] border-[1.5px] border-off bg-bg text-[22px] font-bold disabled:opacity-40">+</button>
           <span className="text-[13px] text-sub">한 번에 {XMAS.maxQty}개까지</span>
         </div>

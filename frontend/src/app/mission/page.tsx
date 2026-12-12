@@ -41,7 +41,7 @@ export default function MissionPage() {
           {XMAS.why.map((w, i) => (
             <li key={w.title}>
               <div className="flex gap-3">
-                <span className="w-5 shrink-0 font-display text-[26px] leading-[1.1] text-accent">{i + 1}</span>
+                <span className="glyph-num w-5 shrink-0 font-display text-[26px] leading-[1.1] text-accent">{i + 1}</span>
                 <p className="text-[15px] leading-relaxed"><b>{w.title}.</b> {w.body}</p>
               </div>
               {i === 0 && <Trend />}

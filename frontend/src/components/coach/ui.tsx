@@ -39,10 +39,18 @@ export function Display({ children, className = '', as: Tag = 'h1' }: { children
   return <Tag className={`font-display leading-[1.25] text-ink ${className}`}>{children}</Tag>;
 }
 
+/**
+ * 제목 글꼴에서 영문·숫자가 섞인 큰 글씨 (예: D-13, BT-0001).
+ * Black Han Sans는 숫자가 대문자보다 약 15% 낮게 그려져서, 숫자만 1.17배 키워 대문자와 높이를 맞춘다.
+ */
+export function DisplayNum({ text }: { text: string }) {
+  return <>{text.split(/(\d+)/).map((part, i) => (/^\d+$/.test(part) ? <span key={i} className="text-[1.17em] leading-none">{part}</span> : part))}</>;
+}
+
 /** 기본기 도장 ("혼자" · "같이") */
 export function Stamp({ label = '혼자', size = 52, tone = 'accent' }: { label?: string; size?: number; tone?: 'accent' | 'soft' | 'line' }) {
   const c = { accent: 'bg-accent text-bg', soft: 'bg-accent-soft text-accent', line: 'border-2 border-dashed border-off text-sub' }[tone];
-  return <span className={`inline-flex shrink-0 -rotate-6 items-center justify-center rounded-full font-display ${c}`} style={{ width: size, height: size, fontSize: size * 0.28 }}>{label}</span>;
+  return <span className={`inline-flex shrink-0 -rotate-6 items-center justify-center rounded-full font-display ${c}`} style={{ width: size, height: size, fontSize: size * 0.28 }}><span className="glyph-mid">{label}</span></span>;
 }
 
 /** 아직 재지 않은 숫자 표시 (기획서: 화면과 영상 모두 "예시"로 표시) */

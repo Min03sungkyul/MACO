@@ -125,7 +125,7 @@ export default function CoachPage() {
       {/* 용어 사전 */}
       <Link href="/coach/glossary" className="coach-rise block">
         <Panel className="flex items-center gap-4">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-[14px] bg-highlight-soft font-display text-[18px]" aria-hidden>가</span>
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-[14px] bg-highlight-soft font-display text-[18px]" aria-hidden><span className="glyph-mid">가</span></span>
           <div className="flex-1">
             <p className="text-[16px] font-bold">용어 사전</p>
             <p className="text-[13px] text-sub">도달·전환·원가율… 어려운 말 30개를 한 줄로</p>

@@ -133,7 +133,7 @@ export default function HomePage() {
       {s.course.soloAssigned && !s.course.soloDone && (
         <Link href="/result#solo" className="coach-rise block">
           <Panel className="flex items-center gap-3 py-4">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-highlight font-display text-[17px] text-ink">고</span>
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-highlight font-display text-[17px] text-ink"><span className="glyph-mid">고</span></span>
             <div className="min-w-0 flex-1">
               <p className="text-[12px] text-sub">레디셋 코스 P-5 · 혼자 해 보기 과제</p>
               <p className="text-[15px] font-bold">소식 1개를 초안 없이 올려 보기</p>
@@ -174,7 +174,7 @@ export default function HomePage() {
 function Splash() {
   return (
     <main className="flex min-h-[80dvh] flex-col items-center justify-center gap-3">
-      <span className="rounded-[12px] bg-accent px-3 py-1.5 font-display text-[28px] text-bg">MACO</span>
+      <span className="rounded-[12px] bg-accent px-3 py-1.5 font-display text-[28px] text-bg"><span className="glyph-mid">MACO</span></span>
       <p className="text-sm text-sub">같이하는 가치성장</p>
     </main>
   );

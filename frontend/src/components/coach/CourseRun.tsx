@@ -68,7 +68,7 @@ function P5Course({ course }: { course: Course }) {
           return (
             <button key={st.id} type="button" role="tab" aria-selected={on} disabled={!open} onClick={() => goTo(st.id)}
               className={`flex min-h-[72px] flex-col items-center justify-center rounded-[14px] transition ${tone}`}>
-              <span className="font-display text-[26px] leading-none">{st.ready}</span>
+              <span className="glyph-mid font-display text-[26px] leading-none">{st.ready}</span>
               <span className="mt-1.5 text-[12px] font-semibold">{st.label}</span>
             </button>
           );
@@ -425,7 +425,7 @@ function CoursePreview({ course }: { course: Course }) {
 function Row({ stage, label, children }: { stage: string; label: string; children: ReactNode }) {
   return (
     <Panel className="flex gap-3">
-      <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-ink font-display text-[15px] text-bg">{stage}</span>
+      <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-ink font-display text-[15px] text-bg"><span className="glyph-mid">{stage}</span></span>
       <div>
         <p className="text-[13px] font-bold text-sub">{label}</p>
         <p className="mt-0.5 text-[15px] leading-relaxed">{children}</p>

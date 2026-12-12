@@ -33,7 +33,7 @@ export default function StartPage() {
     return (
       <main className="flex min-h-dvh flex-col pt-14 pb-6">
         <div className="coach-rise flex flex-1 flex-col">
-          <span className="w-fit rounded-[10px] bg-accent px-2.5 py-1 font-display text-[18px] text-bg">MACO</span>
+          <span className="w-fit rounded-[10px] bg-accent px-2.5 py-1 font-display text-[18px] text-bg"><span className="glyph-mid">MACO</span></span>
           <Display className="mt-6 text-[34px]">혼자 하던 마케팅,<br />이제 같이 키워요</Display>
           <p className="mt-4 text-[16px] leading-relaxed text-body">마케팅 몰라도 괜찮아요.<br />준비는 같이, 출발은 사장님이 해요.</p>
           <div className="mt-10 overflow-hidden rounded-[20px] bg-ink p-2">
@@ -43,7 +43,7 @@ export default function StartPage() {
               ['고', '사장님 손으로 올리고, 결과를 같이 봐요', 'bg-bg text-ink'],
             ].map(([k, t, c], i) => (
               <div key={k} className="coach-rise flex items-center gap-3 rounded-[14px] p-2" style={{ animationDelay: `${150 + i * 120}ms` }}>
-                <span className={`flex size-12 shrink-0 items-center justify-center rounded-[12px] font-display text-[18px] ${c}`}>{k}</span>
+                <span className={`flex size-12 shrink-0 items-center justify-center rounded-[12px] font-display text-[18px] ${c}`}><span className="glyph-mid">{k}</span></span>
                 <p className="text-[15px] font-semibold text-bg">{t}</p>
               </div>
             ))}
@@ -122,7 +122,7 @@ export default function StartPage() {
               <p className="text-[14px] font-bold">라스트오더</p>
               <div className="mt-3 flex items-center justify-center gap-4">
                 <button type="button" aria-label="30분 앞당기기" onClick={() => patch.profile({ lastOrder: shift(p.lastOrder, -30) })} className="flex size-12 items-center justify-center rounded-[12px] border-[1.5px] border-off text-2xl font-bold">−</button>
-                <span className="min-w-[128px] text-center font-display text-[44px] tabular-nums">{p.lastOrder}</span>
+                <span className="glyph-num min-w-[128px] text-center font-display text-[44px] tabular-nums">{p.lastOrder}</span>
                 <button type="button" aria-label="30분 늦추기" onClick={() => patch.profile({ lastOrder: shift(p.lastOrder, 30) })} className="flex size-12 items-center justify-center rounded-[12px] border-[1.5px] border-off text-2xl font-bold">+</button>
               </div>
               <p className="mt-3 text-center text-[13px] text-body">네이버 플레이스에 적힌 시간으로 채웠어요.</p>
@@ -210,7 +210,7 @@ function Reading({ onDone }: { onDone: () => void }) {
     <main className="flex min-h-dvh flex-col justify-center gap-6 pb-20">
       <div className="relative mx-auto flex size-24 items-center justify-center">
         <span className="coach-ping absolute inset-0 rounded-full bg-accent/30" />
-        <span className="relative flex size-20 items-center justify-center rounded-full bg-accent font-display text-[20px] text-bg">레디</span>
+        <span className="relative flex size-20 items-center justify-center rounded-full bg-accent font-display text-[20px] text-bg"><span className="glyph-mid">레디</span></span>
       </div>
       <Display as="p" className="text-center text-[24px]">{josa(STORE.name, '을', '를')} 점검하고 있어요</Display>
       <ul className="mx-auto flex w-full max-w-xs flex-col gap-3">
