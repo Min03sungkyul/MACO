@@ -41,7 +41,7 @@ export class ConnError extends Error {
 /** 서비스별 401·403 흔한 원인 (연결 확인·오류 안내에 붙인다) */
 export type Svc = 'naverSearch' | 'dataGoKr' | 'claude' | 'gemini' | 'instagram';
 const AUTH_HINT: Record<Svc, string> = {
-  naverSearch: '네이버 개발자센터(developers.naver.com) 앱의 Client ID·Secret인지, 사용 API에 "검색"(키워드 추세는 "데이터랩")을 추가했는지 확인하세요. 네이버 클라우드(NCP) 지도 키는 여기에 쓸 수 없어요',
+  naverSearch: '네이버 클라우드 NAVER API HUB Application의 Client ID·Secret인지, API 관리에 "NAVER 검색 > 지역"(키워드 추세는 "Data Lab > 검색어트렌드")이 있는지 확인하세요. 지도(Maps) Application 키는 여기에 쓸 수 없어요',
   dataGoKr: '활용신청이 승인된 뒤 키가 동작하기까지 1~2시간 걸릴 수 있어요. 마이페이지의 일반 인증키(Encoding 또는 Decoding)를 앞뒤 공백 없이 넣었는지 확인하세요',
   claude: 'Anthropic Console(console.anthropic.com) → API Keys의 sk-ant-api… 키인지, 지운 키가 아닌지 확인하세요. claude.ai 구독은 API 키가 아니에요',
   gemini: 'Google AI Studio 키인지, 키 제한(웹사이트·IP)을 "없음"으로 두었는지, 프로젝트에서 Generative Language API가 켜져 있는지 확인하세요',

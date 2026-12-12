@@ -24,7 +24,7 @@ type ConnDef = { id: ConnId; logo: keyof typeof BRAND_SRC; field: keyof typeof K
 
 const CONNS: ConnDef[] = [
   { id: 'naverMap', logo: 'naverMap', field: 'naverMap', name: '네이버 지도', does: '점검 탭에서 지도로 우리 가게 고르기', how: ['NAVER Cloud Platform 콘솔 → Maps → Application 등록', 'Dynamic Map을 켜고 Web 서비스 URL에 이 앱 주소를 넣기', 'Client ID를 아래에 붙여 넣기'], site: 'console.ncloud.com' },
-  { id: 'naverSearch', logo: 'naver', field: 'naverSearch', name: '네이버 검색 · 데이터랩', does: '가게 이름·주소·전화·링크 자동 입력, 검색 키워드 추세', how: ['네이버 개발자센터 → Application 등록', '사용 API에 "검색"과 "데이터랩(검색어트렌드)" 추가', 'Client ID와 Secret을 아래에 붙여 넣기'], site: 'developers.naver.com' },
+  { id: 'naverSearch', logo: 'naver', field: 'naverSearch', name: '네이버 검색 · 데이터랩', does: '가게 이름·주소·전화·링크 자동 입력, 검색 키워드 추세', how: ['네이버 클라우드 콘솔 → NAVER API HUB → Application 등록', 'API에 "NAVER 검색 > 지역"과 "Data Lab > 검색어트렌드" 추가', '인증 정보의 Client ID와 Secret을 아래에 붙여 넣기'], site: 'console.ncloud.com' },
   { id: 'dataGoKr', logo: 'dataGoKr', field: 'dataGoKr', name: '공공데이터 상권정보', does: '우리 동네 상권 레이더 (반경 안 가게 수·업종)', how: ['공공데이터포털에서 "소상공인시장진흥공단_상가(상권)정보" 활용 신청', '마이페이지 → 일반 인증키를 아래에 붙여 넣기'], site: 'data.go.kr' },
   { id: 'claude', logo: 'claude', field: 'claude', name: 'Claude (AI)', does: '캡처 읽기, 릴스 자동 편집, 캡션·소식·행사 기획, 코치 답변', how: ['Claude Console → API Keys에서 키 만들기', '아래에 붙여 넣기 (사용한 만큼 요금이 나가요)'], site: 'console.anthropic.com' },
   { id: 'gemini', logo: 'gemini', field: 'gemini', name: 'Gemini (AI)', does: 'Claude 대신 쓸 수 있는 AI', how: ['Google AI Studio → Get API key', '아래에 붙여 넣기'], site: 'aistudio.google.com' },
