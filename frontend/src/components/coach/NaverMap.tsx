@@ -28,7 +28,13 @@ declare global {
 let loading: Promise<{ ok: boolean; reason: string }> | null = null;
 let loadingId = '';
 /** 인증 실패는 스크립트가 읽힌 뒤 늦게 올 수 있다. 그때 이미 그린 지도를 대체 그림으로 바꾸려고 알린다. */
-const AUTH_FAIL = { ok: false, reason: '지도 키 인증 실패 · NCP 콘솔 Application의 Web 서비스 URL에 이 앱 주소를 넣어 주세요' };
+const AUTH_FAIL = {
+  ok: false,
+  get reason() {
+    const here = typeof window === 'undefined' ? '이 앱 주소' : window.location.origin;
+    return `지도 키 인증 실패 · NCP 콘솔 Maps Application의 Web 서비스 URL에 ${here} 를 넣어 주세요 (Dynamic Map 선택 필요)`;
+  },
+};
 let authFailed = false;
 const failSubs = new Set<() => void>();
 
