@@ -107,3 +107,14 @@
 .glyph-mid { position: relative; top: 0.09em; }
 /* 숫자만 있을 때: 이 글꼴의 숫자는 대문자보다 낮아서(약 64%) 조금만 내린다 */
 .glyph-num { position: relative; top: 0.03em; }
+
+/*
+ * 다크 모드에서 뒤집히면 안 되는 글자색 (2026-12-12 주승준).
+ * 다크 모드에서는 ink(글자)가 밝은 색, bg가 어두운 색이 된다. 그래서 색이 고정된 바탕 위의 글자가 안 보이던 곳을 바로잡는다.
+ * - 노란 바탕(highlight): 어느 모드든 어두운 글자
+ * - 가장 어두운 바탕(deep): 어느 모드든 밝은 글자
+ * - 검은 알약 위 노란 글자(원리 배지 등): 다크에서도 바탕을 어둡게 유지
+ */
+:root[data-theme='dark'] .coach-app :is(.bg-highlight, .bg-highlight :is(.text-ink, .text-body, .text-sub, .text-bg)) { color: var(--color-deep); }
+:root[data-theme='dark'] .coach-app :is(.bg-deep, .bg-deep .text-bg) { color: var(--color-ink); }
+:root[data-theme='dark'] .coach-app .bg-ink.text-highlight { background-color: var(--color-deep); }

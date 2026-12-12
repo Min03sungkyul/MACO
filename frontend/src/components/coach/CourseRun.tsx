@@ -59,7 +59,7 @@ function P5Course({ course }: { course: Course }) {
     <main className="flex flex-col gap-3 pb-6">
       <Head course={course} onBack={back} right={<StuckButton step="post" small />} />
 
-      <div className="grid grid-cols-3 gap-2 rounded-[20px] bg-ink p-3" role="tablist" aria-label="코스 단계">
+      <div className="grid grid-cols-3 gap-2 rounded-[20px] bg-deep p-3" role="tablist" aria-label="코스 단계">
         {STAGES.map((st, i) => {
           const on = st.id === stage;
           const done = i < stageIdx || (st.id === 'solo' && c.soloDone);

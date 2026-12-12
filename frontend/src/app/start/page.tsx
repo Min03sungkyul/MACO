@@ -38,7 +38,7 @@ export default function StartPage() {
           <span className="w-fit rounded-[10px] bg-accent px-2.5 py-1 font-display text-[18px] text-bg"><span className="glyph-mid">MACO</span></span>
           <Display className="mt-6 text-[34px]">혼자 하던 마케팅,<br />이제 같이 키워요</Display>
           <p className="mt-4 text-[16px] leading-relaxed text-body">마케팅 몰라도 괜찮아요.<br />준비는 같이, 출발은 사장님이 해요.</p>
-          <div className="mt-10 overflow-hidden rounded-[20px] bg-ink p-2">
+          <div className="mt-10 overflow-hidden rounded-[20px] bg-deep p-2">
             {[
               ['레디', '우리 가게 숫자로 빈칸을 찾아요', 'bg-accent text-bg'],
               ['셋', '이번 주 할 일 하나를 완성품으로 드려요', 'bg-highlight text-ink'],

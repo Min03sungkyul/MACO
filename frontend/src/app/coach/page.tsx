@@ -7,6 +7,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { AdSignals } from '@/components/coach/AdSignals';
+import { ThemeSwitch } from '@/components/ui/ThemeSwitch';
 import { Chip, Display, Panel, SectionTitle } from '@/components/coach/ui';
 import { AD_SAMPLES, COURSES, COURSE_GROUPS, QUESTIONS, type Course } from '@/lib/coach/content';
 import { LEVEL_UP_SOLO, NOT_NOW_DETAIL, SKILLS } from '@/lib/coach/seed';
@@ -32,9 +33,12 @@ export default function CoachPage() {
 
   return (
     <main className="flex flex-col gap-3 pt-5">
-      <header className="flex items-end justify-between">
-        <h1 className="text-[22px] font-extrabold">코치</h1>
-        <span className="text-[12px] text-sub">막힐 때 여기서 찾아요</span>
+      <header className="flex items-center justify-between gap-3">
+        <div>
+          <h1 className="text-[22px] font-extrabold">코치</h1>
+          <p className="mt-0.5 text-[12px] text-sub">막힐 때 여기서 찾아요</p>
+        </div>
+        <ThemeSwitch />
       </header>
 
       {/* 광고 문자 감별 (예시 문자로 바로 보여 주기) */}
