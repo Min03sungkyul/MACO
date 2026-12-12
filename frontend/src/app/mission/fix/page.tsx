@@ -1,0 +1,83 @@
+'use client';
+
+/** 플레이스 정보 채우기: 판정표의 빈칸을 스마트플레이스 어디서 고치는지 하나씩 안내하고, 고친 뒤 다시 판정한다 */
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { StatusDot } from '@/components/coach/check/AuditTable';
+import { BTN, Display, Panel } from '@/components/coach/ui';
+import { FIX_GUIDE, judge, STATUS_TEXT, summary } from '@/lib/coach/checkRules';
+import { demoToday, update, useCoach, useMounted } from '@/lib/coach/state';
+
+export default function FixPage() {
+  const s = useCoach();
+  const mounted = useMounted();
+  const router = useRouter();
+  const { gaps } = summary(judge(s.place, s.capture));
+  const [done, setDone] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    if (!mounted) return;
+    const id = window.location.hash.slice(1);
+    if (!id) return;
+    const t = setTimeout(() => document.getElementById(`fix-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
+    return () => clearTimeout(t);
+  }, [mounted]);
+
+  if (!mounted) return <main className="pt-5"><div className="h-60 animate-pulse rounded-card bg-bg" /></main>;
+
+  return (
+    <main className="flex flex-col gap-3 pt-4">
+      <button type="button" onClick={() => router.push('/mission')} className="-ml-1 flex min-h-8 items-center gap-1 self-start text-[14px] text-sub">‹ 미션</button>
+      <header>
+        <p className="text-[14px] text-sub">플레이스 정보 채우기</p>
+        <Display className="mt-1.5 text-[26px]">{gaps.length ? <>빈칸 {gaps.length}개,<br />급한 것부터 채워요</> : <>채울 빈칸이 없어요</>}</Display>
+        <p className="mt-2 text-[13px] text-sub">스마트플레이스(사장님 계정)에서 직접 고쳐요. 고친 뒤 점검 탭에서 캡처를 다시 올리면 판정이 바뀌어요.</p>
+      </header>
+
+      {!s.place && (
+        <Panel className="text-center">
+          <p className="text-[15px]">먼저 점검 탭에서 우리 가게를 골라 주세요.</p>
+          <Link href="/check#pick" className={`${BTN.primary} mt-3 w-full`}>점검 탭으로</Link>
+        </Panel>
+      )}
+
+      {gaps.map((r, i) => {
+        const g = FIX_GUIDE[r.id];
+        const on = !!done[r.id];
+        return (
+          <Panel key={r.id} className={`coach-rise ${on ? 'opacity-60' : ''}`}>
+            <div id={`fix-${r.id}`} className="scroll-mt-20" />
+            <div className="flex items-center gap-3">
+              <span className="w-5 font-display text-[22px] text-accent">{i + 1}</span>
+              <StatusDot status={r.status} />
+              <div className="min-w-0 flex-1">
+                <p className="text-[16px] font-bold">{r.label} <span className="text-[13px] font-semibold text-sub">· {STATUS_TEXT[r.status]}</span></p>
+                <p className="truncate text-[12px] text-sub">지금: {r.value}</p>
+              </div>
+            </div>
+            <p className="mt-2 text-[14px] leading-relaxed text-body">{r.why}</p>
+            {g ? (
+              <div className="mt-3 rounded-[12px] bg-soft p-3">
+                <p className="text-[13px] font-bold">{g.where}</p>
+                <ol className="mt-1.5 flex flex-col gap-1 text-[13px] leading-relaxed text-body">
+                  {g.steps.map((t, j) => <li key={t}>{j + 1}. {t}</li>)}
+                </ol>
+              </div>
+            ) : r.fix && r.fix.href !== '/mission/fix' ? (
+              <Link href={r.fix.href} className={`${BTN.dark} mt-3 w-full`}>{r.fix.label} ›</Link>
+            ) : null}
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <a href="https://new.smartplace.naver.com/" target="_blank" rel="noreferrer" className={`${BTN.outline} min-h-12 text-[14px]`}>스마트플레이스 ↗</a>
+              <button type="button" onClick={() => { setDone({ ...done, [r.id]: !on }); update((st) => ({ ...st, missionDay: st.missionDay ?? demoToday(st) })); }} className={`${on ? BTN.outline : BTN.dark} min-h-12 text-[14px]`}>{on ? '✓ 고쳤어요' : '고쳤어요'}</button>
+            </div>
+          </Panel>
+        );
+      })}
+
+      {Object.values(done).some(Boolean) && (
+        <Link href="/check#capture" className={`${BTN.primary} w-full`}>캡처 다시 올려 판정 확인하기</Link>
+      )}
+    </main>
+  );
+}

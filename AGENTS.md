@@ -45,6 +45,7 @@ Claude Code는 `CLAUDE.md`가 이 파일을 불러온다. 규칙을 바꿀 때�
 
 1. ✔ **날짜·시각**: backend에서 `LocalDate.now()`, `LocalDateTime.now()`, `Instant.now()` 등을 쓰지 않는다. `com.maco.common.time.AppClock`의 `today(userId)`, `now(userId)`만 쓴다 (시연 "4주 넘기기"). 프론트는 서버가 준 `today`를 쓴다.
 2. ✔ **AI 호출**: AI 회사 API·SDK는 backend `com.maco.ai` 패키지 안에서만 쓴다. 다른 곳은 `AiClient.run(AiTask, input, type)`만 부른다. 프론트에서 AI를 직접 부르지 않는다. 결과가 `FALLBACK`이어도 화면이 동작해야 한다.
+   - 예외 (프로토타입, 2026-12-12 강민국): `frontend/src/lib/connect/server/`는 Vercel 서버 경로(`app/connect/**`)에서만 실행되며 AI·네이버·인스타 API를 부를 수 있다. 브라우저 코드는 `lib/connect/client.ts`만 쓴다. 키가 없으면 예시로 동작해야 한다.
 3. **XP**: `XpService.award(...)`만 쓴다. `xp_log`에 직접 쓰지 않는다.
 4. **풀이 기록·Elo**: `SkillService.pick / record`만 쓴다.
 5. ✔ **DB 변경**: 새 Flyway 파일(`V{번호}__{설명}.sql`)로만 한다. 이미 병합된 마이그레이션은 고치지 않는다. `ddl-auto=update`는 쓰지 않는다.
@@ -52,7 +53,7 @@ Claude Code는 `CLAUDE.md`가 이 파일을 불러온다. 규칙을 바꿀 때�
 7. **패키지 경계**: 다른 패키지의 repository·엔티티를 직접 쓰지 않고 그 패키지의 service를 부른다.
 8. **공통 UI**: `components/ui`와 디자인 토큰을 먼저 쓴다. 필요한 부품이 없으면 탭 폴더에 만들고 주승준에게 공통화를 요청한다. 색은 토큰으로만 쓴다(✔ 경고).
 9. **API 형식**: `/api/v1`, 성공 `{ "data": ... }`, 실패 `{ "error": { "code", "message" } }`, camelCase. API를 바꾸면 `docs/03_API설계_초안.md`와 `frontend/src/lib/types`를 같이 고친다.
-10. **하지 않는 것**: 크롤링, 리뷰 내용 분석, AI가 글·답글을 대신 써 주기, Redis·S3, 관리자 화면, 결제. 요청을 받으면 기획서 14장을 근거로 사용자에게 확인한다.
+10. **하지 않는 것**: 크롤링, 리뷰 내용 분석, Redis·S3, 관리자 화면, 결제. 요청을 받으면 기획서 14장을 근거로 사용자에게 확인한다.
 
 ## 5. 작업 방식
 

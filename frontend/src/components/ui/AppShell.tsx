@@ -10,9 +10,9 @@ import { useUxDb } from '@/lib/uxtest/store';
 import { TabBar } from './TabBar';
 
 /** 코치 앱 탭 첫 화면 (하단 탭을 보여 준다) */
-const TAB_ROOTS = ['/', '/check', '/mission', '/result', '/coach'];
+const TAB_ROOTS = ['/check', '/mission', '/', '/result', '/settings'];
 /** 코치 앱 화면 (프론트 전용 시연, 로그인 없이 동작) */
-const COACH_PREFIX = ['/start', '/check', '/mission', '/course', '/result', '/coach', '/close', '/c/', '/demo'];
+const COACH_PREFIX = ['/start', '/check', '/mission', '/course', '/result', '/coach', '/settings', '/close', '/c/', '/demo'];
 const PUBLIC = ['/login'];
 
 const subscribe = () => () => {};

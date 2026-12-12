@@ -102,3 +102,21 @@
 | `AiClient` (`recorded`) | 강민국 | 모든 AiTask에 저장된 예시 응답 반환 |
 | `GET /training/path`, `POST /lessons/{id}/sessions` | 주승준 | CSV 문제 7개 고정 반환 |
 | `POST /quizzes/daily` | 이동성 | 문제 5개 고정 반환 |
+
+## 프로토타입 연결 경로 (Next.js 서버, 2026-12-12)
+
+`/api/v1` 백엔드 API가 아니다. Vercel에 배포된 프론트 서버 경로이고, 백엔드가 붙으면 `/api/v1`로 옮긴다.
+응답은 `{ "data": ..., "source": "api" | "claude" | "gemini" | "capture" | "input" | "example", "note"? }`, 실패는 `{ "error": { "code", "message" } }`.
+키는 Vercel 환경 변수가 먼저이고, 없으면 요청 헤더 `x-maco-k-<키 이름>`(설정 탭에서 넣은 값)을 쓴다. 타입은 `frontend/src/lib/connect/types.ts`.
+
+| 메서드 | 주소 | 하는 일 |
+|---|---|---|
+| GET | `/connect/naver/local?q=` | 네이버 지역 검색 (상호·업종·주소·전화·링크·좌표) |
+| POST | `/connect/naver/trend` | 데이터랩 검색어 트렌드 (주간 상대 지수) |
+| GET | `/connect/radar?lat&lng&r(300\|500)&cat&name` | 공공데이터 상가정보 반경 조회 (전체·같은 업종·구성·가까운 곳) |
+| POST | `/connect/ai` | `{ task, input, images? }` → task별 JSON (`read-capture`, `reels-plan`, `post-caption`, `news-post`, `event-plan`, `coach-ask`, `mission-pick`) |
+| GET·POST | `/connect/instagram` | GET `?what=me\|media` 프로필·게시물 반응, POST `{ action: create\|status\|publish }` 게시 3단계 |
+| GET | `/connect/instagram/login`, `/connect/instagram/callback` | 인스타그램 공식 로그인 (앱 ID·시크릿이 있을 때) |
+| POST | `/connect/upload` | Vercel Blob 클라이언트 업로드 토큰 |
+| GET | `/connect/media?p=` | 인스타가 가져갈 비공개 Blob 파일 전달 |
+| GET·POST | `/connect/status` | 연결별 상태, 연결 확인 |

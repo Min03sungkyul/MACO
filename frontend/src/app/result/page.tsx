@@ -1,30 +1,33 @@
 'use client';
 
 /**
- * ⑥·⑦ 결과 탭 (Figma ⑥ ⑥-2 ⑥-3 ⑦, 기획서 8장 정직한 결과).
- * - 이번 주: 채널별 QR 성적 → 잘됐어요/조금 왔어요/다시 해 봐요 → 이번 주에 배운 것 한 줄(예측 vs 실제) → 혼자 해 보기 과제
- * - 캘린더·매출 주기: 실행 캘린더(한 달 달력), 포스 파일·마감 기록으로 요일·시간대 매출 주기 (4주 = 신뢰도 낮음, 8주 = 높음)
- * - 한 달·기본기: 늘어난 이익(최소값, 원가율 직접 고침), 보조 지표, 기본기 지도 12칸, 2단계 열림
- * QR로 확인된 것만 "효과"라고 말하고, 재지 않은 숫자에는 [예시]를 붙인다.
+ * 결과 탭 (2026-12-12 개편, 리포트).
+ * - 이번 주: 이번 주 캘린더(점검·미션·실행·콘텐츠·QR·마감) → 할 일 달성률 → 올린 콘텐츠(인스타 링크·반응) → QR 성적·배운 것 → 혼자 해 보기
+ * - 한 달: 실행률(%) → 성장 추이(매출·플레이스 방문자·인스타 팔로워·QR, 지난주 대비 %, [숫자 넣기]) → 늘어난 이익·기본기 지도 → 매출 주기
+ * 값마다 출처(실제 · 입력 · 예시)를 붙인다. QR로 확인된 것만 "효과"라고 말한다.
  */
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { SourceTag } from '@/components/coach/SourceTag';
 import { BTN, CH_BG, Display, Ex, Panel, Segmented, Sheet, Stamp, Term, Won, useHash } from '@/components/coach/ui';
+import { instaMe, instaMedia } from '@/lib/connect/client';
+import { useKeys } from '@/lib/connect/keys';
+import type { InstaMedia } from '@/lib/connect/types';
+import { GROWTH, growthSeries, lastChange, localDay, rate, recentWeeks, weekTasks } from '@/lib/coach/report';
 import {
   CHANNELS, JUDGE, LEVEL_UP_SOLO, MONTH_EXAMPLE, POS_GUIDES, SALES_SLOT, SALES_WEEKDAY, SKILLS, XMAS,
   type Channel, type SkillState,
 } from '@/lib/coach/seed';
 import {
-  addDays, canLevelUp, confirmedProfit, dateLabel, demoToday, qrByChannel, startDayOf, recordWeeks, resetCoach, skipFourWeeks, soloCount, update, useCoach, useMounted,
-  type CoachState,
+  addDays, canLevelUp, confirmedProfit, dateLabel, demoToday, qrByChannel, startDayOf, recordWeeks, resetCoach, setMetric, skipFourWeeks, soloCount, update, useCoach, useMounted, weekStart,
+  type CoachState, type ContentItem, type MetricKey,
 } from '@/lib/coach/state';
 
-type Tab = 'week' | 'calendar' | 'month';
+type Tab = 'week' | 'month';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'week', label: '이번 주' },
-  { id: 'calendar', label: '캘린더·매출 주기' },
-  { id: 'month', label: '한 달·기본기' },
+  { id: 'month', label: '한 달' },
 ];
 const CH_ORDER: Channel[] = ['pop', 'naver', 'insta'];
 
@@ -33,8 +36,15 @@ export default function ResultPage() {
   const mounted = useMounted();
   const hash = useHash();
   const [picked, setPicked] = useState<Tab | null>(null);
-  const fromHash = TABS.some((t) => t.id === hash) ? (hash as Tab) : hash === 'solo' ? 'week' : null;
-  const tab: Tab = picked ?? fromHash ?? (s.weekOffset >= 4 ? 'month' : 'week');
+  const fromHash = hash === 'month' ? 'month' : hash === 'week' || hash === 'calendar' || hash === 'solo' ? 'week' : null;
+  const tab: Tab = picked ?? fromHash ?? 'week';
+
+  // 이번 주 리포트를 봤다고 기록한다 (홈 4칸의 "리포트")
+  useEffect(() => {
+    if (!mounted) return;
+    const monday = weekStart(demoToday(s));
+    if (s.reportSeen !== monday) update((st) => ({ ...st, reportSeen: monday }));
+  }, [mounted, s]);
 
   const choose = (t: Tab) => {
     setPicked(t);
@@ -50,12 +60,12 @@ export default function ResultPage() {
       <header className="flex items-end justify-between">
         <div>
           <h1 className="text-[22px] font-extrabold">결과</h1>
-          <p className="text-[13px] text-sub">돈이 됐는지 확인해요</p>
+          <p className="text-[13px] text-sub">무엇을 했고, 어떻게 바뀌었는지</p>
         </div>
         <span className="text-[12px] text-sub">{mounted ? `${dateLabel(demoToday(s))} 기준` : ''}</span>
       </header>
       <Segmented items={TABS} value={tab} onChange={choose} />
-      {!mounted ? <div className="h-60 animate-pulse rounded-card bg-bg" /> : tab === 'week' ? <Week s={s} /> : tab === 'calendar' ? <Calendar s={s} /> : <Month s={s} />}
+      {!mounted ? <div className="h-60 animate-pulse rounded-card bg-bg" /> : tab === 'week' ? <Week s={s} /> : <Month s={s} />}
     </main>
   );
 }
@@ -75,7 +85,154 @@ function judgeOf(total: number, started: boolean) {
   return { label: '다시 해 봐요', cls: 'bg-bad text-bg' };
 }
 
+const KIND_LABEL: Record<ContentItem['kind'], string> = { reels: '릴스', post: '게시물', news: '소식', event: '행사' };
+const KIND_CLS: Record<ContentItem['kind'], string> = { reels: 'bg-insta text-bg', post: 'bg-insta/15 text-insta', news: 'bg-good-soft text-good', event: 'bg-highlight text-ink' };
+const HOW_LABEL: Record<ContentItem['how'], string> = { instagram: '인스타에 게시', saved: '휴대폰에 저장', shared: '올림', copied: '글 복사', planned: '기획' };
+const WD = ['월', '화', '수', '목', '금', '토', '일'];
+
 function Week({ s }: { s: CoachState }) {
+  const [full, setFull] = useState(false);
+  const today = demoToday(s);
+  const monday = weekStart(today);
+  const tasks = weekTasks(s, monday);
+  const r = rate(tasks);
+  return (
+    <>
+      <WeekStrip s={s} monday={monday} today={today} />
+      <button type="button" onClick={() => setFull(!full)} aria-expanded={full} className="-mt-1 min-h-10 text-[13px] font-bold text-accent">{full ? '한 달 달력 접기' : '한 달 달력 펼치기'}</button>
+      {full && <ExecCalendar s={s} />}
+
+      <Panel className="coach-rise">
+        <div className="flex items-end justify-between">
+          <p className="text-[17px] font-bold">이번 주 할 일</p>
+          <p className="text-[14px] font-bold tabular-nums"><span className="font-display text-[30px] text-accent">{r.pct}%</span> <span className="text-sub">{r.done}/{r.total}</span></p>
+        </div>
+        <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-soft"><div className="coach-bar h-full rounded-full bg-accent" style={{ width: `${r.pct}%`, transformOrigin: 'left' }} /></div>
+        <ul className="mt-3 flex flex-col gap-1.5">
+          {tasks.map((t) => (
+            <li key={t.id}>
+              <Link href={t.href} className="flex items-center gap-3 rounded-[12px] bg-soft px-3 py-2.5">
+                <span className={`flex size-6 shrink-0 items-center justify-center rounded-full text-[12px] font-bold ${t.done ? 'bg-accent text-bg' : 'border-2 border-off bg-bg'}`}>{t.done ? '✓' : ''}</span>
+                <span className={`min-w-0 flex-1 text-[14px] font-semibold ${t.done ? 'text-sub' : ''}`}>{t.label}</span>
+                {t.progress && <span className="text-[12px] font-bold text-sub tabular-nums">{t.progress}</span>}
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-2 text-[11px] text-sub">목표 숫자(콘텐츠 2건, 마감 기록 3일)는 가정값이에요.</p>
+      </Panel>
+
+      <ContentList s={s} monday={monday} />
+
+      <QrPanel s={s} />
+
+      {s.mission.accepted && <SoloTask s={s} />}
+
+      {s.weekOffset < 4 && (
+        <button type="button" onClick={() => { skipFourWeeks(); window.scrollTo({ top: 0 }); }} className="min-h-12 rounded-button border-2 border-dashed border-off text-[14px] font-semibold text-sub">
+          시연 도구 · 4주 넘기기
+        </button>
+      )}
+    </>
+  );
+}
+
+/** 이번 주 7일 캘린더: 그날 한 일을 작은 표시로 */
+function WeekStrip({ s, monday, today }: { s: CoachState; monday: string; today: string }) {
+  const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+  const qrBy: Record<string, number> = {};
+  s.qr.forEach((e) => { const k = localDay(e.at); qrBy[k] = (qrBy[k] ?? 0) + 1; });
+  const items = (d: string) => {
+    const out: { t: string; cls: string }[] = [];
+    if (s.checkDay === d) out.push({ t: '점검', cls: 'bg-off text-ink' });
+    if (s.missionDay === d) out.push({ t: '미션', cls: 'bg-accent-soft text-accent' });
+    if (s.doneDay === d) out.push({ t: '실행', cls: 'bg-accent text-bg' });
+    (s.contents ?? []).filter((c) => c.day === d).forEach((c) => out.push({ t: KIND_LABEL[c.kind], cls: KIND_CLS[c.kind] }));
+    if (d === XMAS.deadline) out.push({ t: '마감', cls: 'bg-ink text-bg' });
+    return out;
+  };
+  return (
+    <Panel className="coach-rise px-3">
+      <div className="flex items-center justify-between px-1">
+        <p className="text-[17px] font-bold">이번 주 캘린더</p>
+        <p className="text-[12px] text-sub">{dateLabel(monday)} ~ {dateLabel(days[6])}</p>
+      </div>
+      <ol className="mt-3 grid grid-cols-7 gap-1">
+        {days.map((d, i) => {
+          const list = items(d);
+          const n = qrBy[d] ?? 0;
+          const closed = s.closeLogs.some((l) => l.day === d);
+          return (
+            <li key={d} aria-label={`${dateLabel(d)} ${list.map((x) => x.t).join(' ')}${n ? ` QR ${n}건` : ''}${closed ? ' 마감 기록' : ''}`}
+              className={`flex min-h-[112px] flex-col items-center gap-0.5 rounded-[12px] px-0.5 pt-1.5 pb-1 ${d === today ? 'bg-accent-soft ring-2 ring-accent' : 'bg-soft'}`}>
+              <span className="text-[10px] text-sub">{WD[i]}</span>
+              <span className={`text-[14px] tabular-nums ${d === today ? 'font-bold text-accent' : 'font-semibold'}`}>{Number(d.slice(8))}</span>
+              {list.slice(0, 3).map((x, j) => <span key={j} className={`w-full truncate rounded-[5px] px-0.5 text-center text-[9px] leading-[15px] font-bold ${x.cls}`}>{x.t}</span>)}
+              {list.length > 3 && <span className="text-[9px] text-sub">+{list.length - 3}</span>}
+              <span className="mt-auto flex flex-col items-center">
+                {n > 0 && <span className="text-[10px] font-bold text-good tabular-nums">QR {n}</span>}
+                {closed && <span className="text-[10px]" aria-hidden>🌙</span>}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="mt-2 px-1 text-[11px] text-sub">점검 · 미션 · 실행 · 릴스·게시물·소식·행사 · QR 예약 수 · 🌙 마감 기록</p>
+    </Panel>
+  );
+}
+
+/** 이번 주 올린 콘텐츠 (인스타에 올린 것은 링크와 반응까지) */
+function ContentList({ s, monday }: { s: CoachState; monday: string }) {
+  const keys = useKeys();
+  const [media, setMedia] = useState<InstaMedia[] | null>(null);
+  const end = addDays(monday, 6);
+  const list = (s.contents ?? []).filter((c) => c.day >= monday && c.day <= end).sort((a, b) => b.at - a.at);
+  const posted = list.filter((c) => c.how !== 'planned').length;
+  const hasIg = list.some((c) => c.mediaId);
+
+  useEffect(() => {
+    if (!keys.igToken || !hasIg) return;
+    let alive = true;
+    instaMedia().then((r) => alive && r.source === 'api' && setMedia(r.data));
+    return () => { alive = false; };
+  }, [keys.igToken, hasIg]);
+
+  return (
+    <Panel className="coach-rise">
+      <div className="flex items-end justify-between">
+        <p className="text-[17px] font-bold">이번 주 올린 콘텐츠</p>
+        <p className="text-[14px] font-bold"><span className="font-display text-[26px] tabular-nums">{posted}</span>건</p>
+      </div>
+      {list.length === 0 ? (
+        <div className="mt-3 rounded-[12px] bg-soft p-4 text-center">
+          <p className="text-[14px] text-sub">아직 올린 게 없어요.</p>
+          <Link href="/mission" className={`${BTN.dark} mt-3 min-h-12 w-full`}>미션 탭에서 만들기</Link>
+        </div>
+      ) : (
+        <ul className="mt-3 divide-y divide-line">
+          {list.map((c) => {
+            const m = media?.find((x) => x.id === c.mediaId);
+            return (
+              <li key={c.id} className="flex items-center gap-2.5 py-2.5">
+                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${KIND_CLS[c.kind]}`}>{KIND_LABEL[c.kind]}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[14px] font-semibold">{c.title}</span>
+                  <span className="block text-[12px] text-sub">{dateLabel(c.day)} · {HOW_LABEL[c.how]}{c.example ? ' · 예시' : ''}{m ? ` · ♥ ${m.likes} · 댓글 ${m.comments}` : ''}</span>
+                </span>
+                {c.link && <a href={c.link} target="_blank" rel="noreferrer" className="shrink-0 rounded-full bg-soft px-2.5 py-1 text-[12px] font-bold text-accent">보기 ↗</a>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {!keys.igToken && list.some((c) => c.kind === 'reels' || c.kind === 'post') && <p className="mt-2 text-[12px] text-sub">인스타를 연결하면 좋아요·댓글 수도 여기에 나와요 (설정).</p>}
+    </Panel>
+  );
+}
+
+/** QR 성적과 이번 주에 배운 것 한 줄 (크리스마스 사전예약) */
+function QrPanel({ s }: { s: CoachState }) {
   const by = qrByChannel(s.qr);
   const total = s.qr.length;
   const max = Math.max(1, ...Object.values(by));
@@ -88,10 +245,10 @@ function Week({ s }: { s: CoachState }) {
 
   if (!s.mission.accepted) {
     return (
-      <Panel className="coach-rise text-center">
-        <Display as="p" className="text-[22px]">아직 시작한 미션이 없어요</Display>
-        <p className="mt-2 text-[14px] text-sub">이번 주 할 일을 받으면 손님 반응이 여기에 쌓여요.</p>
-        <Link href="/mission" className={`${BTN.primary} mt-4 w-full`}>이번 주 할 일 받기</Link>
+      <Panel className="coach-rise">
+        <p className="text-[17px] font-bold">손님 QR 성적</p>
+        <p className="mt-1 text-[14px] text-sub">행사에 QR을 붙이면 어느 채널에서 손님이 왔는지 여기에 세어져요.</p>
+        <Link href="/mission" className={`${BTN.outline} mt-3 min-h-12 w-full`}>미션 보러 가기</Link>
       </Panel>
     );
   }
@@ -106,11 +263,11 @@ function Week({ s }: { s: CoachState }) {
     <>
       <Panel className="coach-rise">
         <div className="flex items-center justify-between">
-          <p className="text-[17px] font-bold">크리스마스 사전예약</p>
+          <p className="text-[17px] font-bold">크리스마스 사전예약 QR</p>
           {ex && <Ex />}
         </div>
         <div className="mt-1 flex items-end justify-between">
-          <Display as="p" className="text-[52px] leading-none tabular-nums">{total}건</Display>
+          <Display as="p" className="text-[46px] leading-none tabular-nums">{total}건</Display>
           <span className={`mb-1 rounded-full px-3 py-1.5 text-[14px] font-bold ${judge.cls}`}>{judge.label}</span>
         </div>
         <ul className="mt-5 flex flex-col gap-3.5">
@@ -124,12 +281,7 @@ function Week({ s }: { s: CoachState }) {
             </li>
           ))}
         </ul>
-        <p className="mt-4 flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-sub">
-          <span className="flex items-center gap-1"><span className="size-2.5 rounded-full bg-good" />잘됐어요: 목표의 3분의 1 이상</span>
-          <span className="flex items-center gap-1"><span className="size-2.5 rounded-full bg-highlight" />조금 왔어요: {JUDGE.some}건 이상</span>
-          <span className="flex items-center gap-1"><span className="size-2.5 rounded-full bg-bad" />다시 해 봐요: 0건</span>
-        </p>
-        <p className="mt-2 text-[12px] text-sub">QR로 확인된 예약만 셌어요. 전화·현장 예약은 빠져 있어서 실제보다 적게 보일 수 있어요.</p>
+        <p className="mt-3 text-[12px] text-sub">QR로 확인된 예약만 셌어요. 전화·현장 예약은 빠져 있어서 실제보다 적게 보일 수 있어요. 잘됐어요 = 목표의 3분의 1 이상 (가정값).</p>
       </Panel>
 
       <section className="coach-rise rounded-card bg-ink p-5 text-bg">
@@ -139,46 +291,7 @@ function Week({ s }: { s: CoachState }) {
           <p className="mt-3 text-[13px] leading-relaxed text-deep-sub">다음 주 제안: {CHANNELS[weakest].label}는 {by[weakest]}건이에요. {weakest === 'insta' ? <><Term t="스토리" />에 남은 수량을 올려 보세요.</> : weakest === 'naver' ? <><Term t="소식" />을 한 번 더 올려 마감 날짜를 알려 보세요.</> : <>POP를 손님 눈높이로 옮겨 보세요.</>}</p>
         )}
       </section>
-
-      <SoloTask s={s} />
-
-      <NextSteps s={s} />
-
-      {s.weekOffset < 4 && (
-        <button type="button" onClick={() => { skipFourWeeks(); window.scrollTo({ top: 0 }); }} className="min-h-12 rounded-button border-2 border-dashed border-off text-[14px] font-semibold text-sub">
-          시연 도구 · 4주 넘기기
-        </button>
-      )}
     </>
-  );
-}
-
-/** 결과를 본 뒤 할 일 (결과 탭 다음이 어디인지 모르겠다는 피드백, 12/12) */
-function NextSteps({ s }: { s: CoachState }) {
-  const open = s.weekOffset < 4;
-  const items: { done: boolean; title: string; sub: string; href: string; cta: string }[] = [
-    { done: !open, title: '마감까지 손님 예약 지켜보기', sub: `${XMAS.deadlineLabel}까지 QR 예약이 레이스와 이 화면에 쌓여요.`, href: '/mission/xmas#race', cta: 'QR 레이스' },
-    { done: s.course.soloDone, title: '다음 주 과제: 소식 1개 혼자 올리기', sub: '초안 없이 올리면 기본기 지도에 \'혼자\' 도장이 찍혀요.', href: '#solo', cta: '과제 보기' },
-    { done: s.closeLogs.some((l) => !l.example), title: '마감할 때 30초 기록 (선택)', sub: '4주가 쌓이면 비는 요일·시간을 알려 드려요.', href: '/close', cta: '기록하기' },
-    { done: !open, title: '4주 뒤 한 달 리포트 받기', sub: '늘어난 이익과 기본기 지도를 보고, 4칸이 차면 2단계가 열려요.', href: '/result#month', cta: '미리 보기' },
-  ];
-  return (
-    <Panel className="coach-rise">
-      <p className="text-[17px] font-bold">결과를 봤다면, 다음은</p>
-      <p className="mt-1 text-[13px] text-sub">매주 점검 → 미션 → 실행 → 결과를 한 바퀴 돌아요. 다음 주에는 새 할 일 하나가 홈에 와요.</p>
-      <ol className="mt-3 flex flex-col gap-2">
-        {items.map((it, i) => (
-          <li key={it.title} className="flex items-center gap-3 rounded-[14px] bg-soft p-3">
-            <span className={`flex size-7 shrink-0 items-center justify-center rounded-full text-[13px] font-bold ${it.done ? 'bg-accent text-bg' : 'border-2 border-off bg-bg text-sub'}`}>{it.done ? '✓' : i + 1}</span>
-            <div className="min-w-0 flex-1">
-              <p className={`text-[14px] font-semibold ${it.done ? 'text-sub' : 'text-ink'}`}>{it.title}</p>
-              <p className="text-[12px] leading-snug text-sub">{it.sub}</p>
-            </div>
-            {!it.done && <Link href={it.href} className="shrink-0 rounded-full bg-bg px-3 py-1.5 text-[12px] font-bold text-accent">{it.cta}</Link>}
-          </li>
-        ))}
-      </ol>
-    </Panel>
   );
 }
 
@@ -215,34 +328,18 @@ function SoloTask({ s }: { s: CoachState }) {
   );
 }
 
-// ───────── 캘린더·매출 주기 ─────────
-
-function Calendar({ s }: { s: CoachState }) {
-  return (
-    <>
-      <ExecCalendar s={s} />
-      <SalesCycle s={s} />
-    </>
-  );
-}
-
-/** 기기 시간대 기준 날짜 (QR 예약 시각 → 그날) */
-function localDay(ms: number) {
-  const d = new Date(ms);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
+// ───────── 달력 (펼쳐 보기) ─────────
 
 /**
- * 마케팅 실행 캘린더: 한 달 달력에 점검일·실행일·캠페인 기간·마감일·그날 QR 예약 수만 표시한다.
+ * 마케팅 실행 캘린더: 한 달 달력에 점검일·실행일·캠페인 기간·마감일·그날 콘텐츠·QR 예약 수를 표시한다.
  * (날씨·새 가게 표시는 실제 데이터를 받을 수 없어 뺐다. 사용자 평가 피드백 12/12)
  */
 function ExecCalendar({ s }: { s: CoachState }) {
   const today = demoToday(s);
-  const start = startDayOf(s);
+  const start = s.checkDay ?? startDayOf(s);
   const done = s.mission.done ? s.doneDay : undefined;
-  const base = done ?? start;
   const [shift, setShift] = useState(0);
-  const first = new Date(`${base.slice(0, 7)}-01T00:00:00Z`);
+  const first = new Date(`${today.slice(0, 7)}-01T00:00:00Z`);
   first.setUTCMonth(first.getUTCMonth() + shift);
   const y = first.getUTCFullYear();
   const mo = first.getUTCMonth();
@@ -251,8 +348,10 @@ function ExecCalendar({ s }: { s: CoachState }) {
   const iso = (d: number) => `${y}-${String(mo + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
   const qrBy: Record<string, number> = {};
   s.qr.forEach((e) => { const k = localDay(e.at); qrBy[k] = (qrBy[k] ?? 0) + 1; });
+  const cBy: Record<string, number> = {};
+  (s.contents ?? []).filter((c) => c.how !== 'planned').forEach((c) => { cBy[c.day] = (cBy[c.day] ?? 0) + 1; });
   const inCampaign = (d: string) => !!done && d >= done && d <= XMAS.deadline;
-  const tag = (d: string) => (d === XMAS.deadline ? '마감' : d === done ? '실행' : d === start ? '점검' : '');
+  const tag = (d: string) => (d === XMAS.deadline ? '마감' : d === done ? '실행' : d === s.missionDay ? '미션' : d === start ? '점검' : '');
 
   return (
     <Panel className="coach-rise">
@@ -265,7 +364,7 @@ function ExecCalendar({ s }: { s: CoachState }) {
         </div>
       </div>
       <div className="mt-3 grid grid-cols-7 gap-1 text-center text-[11px] text-sub">
-        {['월', '화', '수', '목', '금', '토', '일'].map((w) => <span key={w}>{w}</span>)}
+        {WD.map((w) => <span key={w}>{w}</span>)}
       </div>
       <ol className="mt-1 grid grid-cols-7 gap-1" aria-label={`${mo + 1}월 달력`}>
         {Array.from({ length: lead }, (_, i) => <li key={`e${i}`} aria-hidden />)}
@@ -273,23 +372,236 @@ function ExecCalendar({ s }: { s: CoachState }) {
           const d = iso(i + 1);
           const t = tag(d);
           const n = qrBy[d] ?? 0;
+          const c = cBy[d] ?? 0;
           return (
-            <li key={d} aria-label={`${mo + 1}월 ${i + 1}일${t ? ` ${t}` : ''}${n ? ` QR 예약 ${n}건` : ''}`}
-              className={`flex min-h-[52px] flex-col items-center rounded-[10px] pt-1 pb-0.5 ${inCampaign(d) ? 'bg-highlight-soft' : ''} ${d === today ? 'ring-2 ring-ink' : ''}`}>
+            <li key={d} aria-label={`${mo + 1}월 ${i + 1}일${t ? ` ${t}` : ''}${c ? ` 콘텐츠 ${c}건` : ''}${n ? ` QR 예약 ${n}건` : ''}`}
+              className={`flex min-h-[56px] flex-col items-center rounded-[10px] pt-1 pb-0.5 ${inCampaign(d) ? 'bg-highlight-soft' : ''} ${d === today ? 'ring-2 ring-ink' : ''}`}>
               <span className={`text-[13px] tabular-nums ${d === today ? 'font-bold' : 'text-body'}`}>{i + 1}</span>
-              {t && <span className={`mt-0.5 rounded-full px-1 text-[9px] leading-[14px] font-bold ${t === '실행' ? 'bg-accent text-bg' : t === '마감' ? 'bg-ink text-bg' : 'bg-off text-ink'}`}>{t}</span>}
+              {t && <span className={`mt-0.5 rounded-full px-1 text-[9px] leading-[14px] font-bold ${t === '실행' ? 'bg-accent text-bg' : t === '마감' ? 'bg-ink text-bg' : t === '미션' ? 'bg-accent-soft text-accent' : 'bg-off text-ink'}`}>{t}</span>}
+              {c > 0 && <span className="text-[10px] font-bold text-insta tabular-nums">글 {c}</span>}
               {n > 0 && <span className="mt-auto text-[10px] font-bold text-good tabular-nums">QR {n}</span>}
             </li>
           );
         })}
       </ol>
       <p className="mt-3 flex flex-wrap gap-x-3 gap-y-1.5 text-[12px] text-body">
-        <span className="flex items-center gap-1"><span className="size-2.5 rounded-[3px] bg-highlight" />캠페인 기간 (실행~마감)</span>
+        <span className="flex items-center gap-1"><span className="size-2.5 rounded-[3px] bg-highlight" />캠페인 기간</span>
         <span className="flex items-center gap-1"><span className="size-2.5 rounded-[3px] ring-2 ring-ink" />오늘</span>
-        <span className="flex items-center gap-1"><b className="text-[11px] text-good">QR n</b>그날 들어온 예약</span>
+        <span className="flex items-center gap-1"><b className="text-[11px] text-insta">글 n</b>올린 콘텐츠</span>
+        <span className="flex items-center gap-1"><b className="text-[11px] text-good">QR n</b>그날 예약</span>
       </p>
-      {!done && <p className="mt-2 text-[13px] text-sub">미션에서 [고! 실행 완료]를 누르면 그날부터 마감까지 캠페인 기간이 칠해져요.</p>}
     </Panel>
+  );
+}
+
+// ───────── 한 달 ─────────
+
+function Month({ s }: { s: CoachState }) {
+  const router = useRouter();
+  const [celebrate, setCelebrate] = useState(false);
+  const [resetAsk, setResetAsk] = useState(false);
+  const locked = s.weekOffset < 4;
+
+  return (
+    <>
+      <Panel className="flex items-center gap-2 py-3">
+        <span className="min-w-0 flex-1 text-[14px] text-sub">시연용: 지금 {s.weekOffset + 1}주차</span>
+        <button type="button" disabled={!locked} onClick={() => { skipFourWeeks(); window.scrollTo({ top: 0 }); }} className="min-h-11 rounded-[12px] bg-ink px-3.5 text-[14px] font-bold text-bg disabled:bg-off">4주 넘기기</button>
+        <button type="button" onClick={() => setResetAsk(true)} className="min-h-11 rounded-[12px] border-[1.5px] border-off bg-bg px-3.5 text-[14px] font-bold">초기화</button>
+      </Panel>
+
+      <ExecRate s={s} />
+      <Growth s={s} />
+
+      {locked ? (
+        <Panel className="coach-rise text-center">
+          <Display as="p" className="text-[20px]">늘어난 이익·기본기 지도는 4주 뒤에 열려요</Display>
+          <div className="mx-auto mt-4 grid max-w-[200px] grid-cols-4 gap-1" aria-hidden>
+            {[0, 1, 2, 3].map((i) => <span key={i} className={`h-2 rounded-full ${i <= s.weekOffset ? 'bg-accent' : 'bg-off'}`} />)}
+          </div>
+          <p className="mt-1.5 text-[12px] text-sub">{s.weekOffset + 1}/4주</p>
+        </Panel>
+      ) : (
+        <MonthReport s={s} onLevelUp={() => { setCelebrate(true); update((st) => ({ ...st, levelUpSeen: true })); }} />
+      )}
+
+      <SalesCycle s={s} />
+
+      <Sheet open={resetAsk} onClose={() => setResetAsk(false)} title="처음부터 다시 할까요?">
+        <p className="text-[15px] text-body">이 폰의 시연 기록(처음 만나기, 점검, 미션, 콘텐츠, QR 예약, 기본기)을 모두 지워요. 연결 키는 남겨 둬요.</p>
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <button type="button" onClick={() => setResetAsk(false)} className={BTN.outline}>그대로 두기</button>
+          <button type="button" onClick={() => { resetCoach(); router.replace('/start'); }} className={BTN.dark}>지우고 시작</button>
+        </div>
+      </Sheet>
+
+      {celebrate && <LevelUp onClose={() => setCelebrate(false)} />}
+    </>
+  );
+}
+
+/** 한 달 실행률: 최근 4주 할 일 달성률 */
+function ExecRate({ s }: { s: CoachState }) {
+  const weeks = recentWeeks(s, 4);
+  const rows = weeks.map((w) => ({ w, r: rate(weekTasks(s, w)) }));
+  const done = rows.reduce((n, x) => n + x.r.done, 0);
+  const total = rows.reduce((n, x) => n + x.r.total, 0);
+  const pct = Math.round((done / total) * 100);
+  const first = weeks[0];
+  const last = addDays(weeks[3], 6);
+  const days = new Set<string>();
+  [s.checkDay, s.missionDay, s.doneDay].forEach((d) => d && d >= first && d <= last && days.add(d));
+  (s.contents ?? []).forEach((c) => c.day >= first && c.day <= last && days.add(c.day));
+  s.closeLogs.forEach((l) => l.day >= first && l.day <= last && days.add(l.day));
+
+  return (
+    <Panel className="coach-rise">
+      <div className="flex items-end justify-between">
+        <p className="text-[17px] font-bold">한 달 실행률</p>
+        <span className="font-display text-[34px] leading-none text-accent tabular-nums">{pct}%</span>
+      </div>
+      <p className="mt-1 text-[13px] text-sub">4주 할 일 {done}/{total}개 · 실행한 날 {days.size}일</p>
+      <div className="mt-4 flex h-[110px] items-end gap-3" role="img" aria-label={rows.map((x) => `${dateLabel(x.w)} 주 ${x.r.pct}%`).join(', ')}>
+        {rows.map((x, i) => (
+          <div key={x.w} className="flex flex-1 flex-col items-center gap-1">
+            <span className="text-[12px] font-bold tabular-nums">{x.r.pct}%</span>
+            <div className="flex h-[70px] w-full items-end rounded-[8px] bg-soft">
+              <div className={`coach-bar w-full rounded-[8px] ${i === rows.length - 1 ? 'bg-accent' : 'bg-accent-2'}`} style={{ height: `${Math.max(4, x.r.pct)}%`, animationDelay: `${i * 50}ms` }} />
+            </div>
+            <span className="text-[11px] text-sub">{i === rows.length - 1 ? '이번 주' : `${dateLabel(x.w)}~`}</span>
+          </div>
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
+const SRC_TAG = { api: 'api', input: 'input', example: 'example', mixed: 'input' } as const;
+
+/** 성장 추이 4칸 + [숫자 넣기] */
+function Growth({ s }: { s: CoachState }) {
+  const weeks = recentWeeks(s, 6);
+  const keys = useKeys();
+  const [open, setOpen] = useState(false);
+  const [igMsg, setIgMsg] = useState('');
+
+  const pullInsta = async () => {
+    setIgMsg('불러오는 중…');
+    const r = await instaMe();
+    if (r.source === 'api') {
+      setMetric(weeks[weeks.length - 1], 'followers', r.data.followers, 'api');
+      setIgMsg(`@${r.data.username} 팔로워 ${r.data.followers.toLocaleString()}명을 이번 주에 기록했어요.`);
+    } else setIgMsg(r.note ?? '인스타 연결을 확인해 주세요 (설정).');
+  };
+
+  return (
+    <Panel className="coach-rise">
+      <div className="flex items-center justify-between">
+        <p className="text-[17px] font-bold">성장 추이</p>
+        <button type="button" onClick={() => setOpen(true)} className="min-h-10 rounded-full bg-ink px-3.5 text-[13px] font-bold text-bg">숫자 넣기</button>
+      </div>
+      <p className="mt-1 text-[13px] text-sub">최근 6주 · 지난주와 비교</p>
+      <ul className="mt-3 grid grid-cols-2 gap-2">
+        {GROWTH.map((g) => {
+          const ser = growthSeries(s, g.key, weeks);
+          const { last, pct } = lastChange(ser.values);
+          return (
+            <li key={g.key} className="flex flex-col rounded-[14px] bg-soft p-3">
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-[12px] font-bold text-body">{g.label}</span>
+                <SourceTag source={SRC_TAG[ser.src]} />
+              </div>
+              <p className="mt-1 text-[20px] font-bold tabular-nums">{last == null ? '–' : last.toLocaleString()}<span className="ml-0.5 text-[12px] font-semibold text-sub">{g.unit}</span></p>
+              <p className={`text-[12px] font-bold tabular-nums ${pct == null ? 'text-sub' : pct >= 0 ? 'text-good' : 'text-bad'}`}>{pct == null ? '지난주 값 없음' : `지난주보다 ${pct >= 0 ? '+' : ''}${pct}%`}</p>
+              <Spark values={ser.values} dashed={ser.example} label={`${g.label} 최근 6주`} />
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-2 text-[12px] leading-relaxed text-sub">실제 = 연결된 API, 입력 = 사장님이 넣은 값, 예시 = 아직 기록이 없어 보여 드리는 흐름이에요. 숫자가 늘었다고 미션 덕분이라고 단정하진 않아요.</p>
+
+      <Sheet open={open} onClose={() => setOpen(false)} title="이번 주 숫자 넣기">
+        <MetricForm s={s} weeks={weeks} onDone={() => setOpen(false)} />
+        <div className="mt-4 border-t border-line pt-3">
+          {keys.igToken ? (
+            <button type="button" onClick={pullInsta} className={`${BTN.outline} w-full`}>인스타 팔로워 자동으로 가져오기</button>
+          ) : (
+            <Link href="/settings" className="text-[13px] font-semibold text-accent">인스타를 연결하면 팔로워가 자동으로 기록돼요 (설정) ›</Link>
+          )}
+          {igMsg && <p className="mt-2 text-[13px] text-body">{igMsg}</p>}
+        </div>
+      </Sheet>
+    </Panel>
+  );
+}
+
+const FORM_KEYS: { key: MetricKey; label: string; unit: string; hint: string }[] = [
+  { key: 'sales', label: '주간 매출', unit: '만 원', hint: '포스·마감 기록 합계' },
+  { key: 'visitors', label: '플레이스 방문자', unit: '명', hint: '스마트플레이스 > 통계' },
+  { key: 'followers', label: '인스타 팔로워', unit: '명', hint: '프로필 화면 숫자' },
+];
+
+function MetricForm({ s, weeks, onDone }: { s: CoachState; weeks: string[]; onDone: () => void }) {
+  const cur = weeks[weeks.length - 1];
+  const prev = weeks[weeks.length - 2];
+  const [week, setWeek] = useState(cur);
+  const row = (s.metrics ?? []).find((r) => r.week === week);
+  const [vals, setVals] = useState<Record<MetricKey, string>>(() => ({
+    sales: row?.sales != null ? String(row.sales) : '',
+    visitors: row?.visitors != null ? String(row.visitors) : '',
+    followers: row?.followers != null ? String(row.followers) : '',
+  }));
+  const pickWeek = (w: string) => {
+    setWeek(w);
+    const r = (s.metrics ?? []).find((x) => x.week === w);
+    setVals({ sales: r?.sales != null ? String(r.sales) : '', visitors: r?.visitors != null ? String(r.visitors) : '', followers: r?.followers != null ? String(r.followers) : '' });
+  };
+  const save = () => {
+    FORM_KEYS.forEach(({ key }) => {
+      const t = vals[key].replace(/[^\d]/g, '');
+      const was = row?.[key];
+      if (t === '') {
+        if (was != null) setMetric(week, key, undefined, 'input');
+      } else if (Number(t) !== was) setMetric(week, key, Number(t), 'input');
+    });
+    onDone();
+  };
+  return (
+    <div className="flex flex-col gap-3">
+      <Segmented items={[{ id: cur, label: `이번 주 (${dateLabel(cur)}~)` }, { id: prev, label: `지난주 (${dateLabel(prev)}~)` }]} value={week} onChange={pickWeek} />
+      {FORM_KEYS.map((f) => (
+        <label key={f.key} className="flex flex-col gap-1">
+          <span className="text-[14px] font-bold">{f.label} <span className="font-normal text-sub">· {f.hint}</span></span>
+          <span className="flex items-center gap-2">
+            <input inputMode="numeric" value={vals[f.key]} onChange={(e) => setVals({ ...vals, [f.key]: e.target.value })} placeholder="비우면 기록 안 함"
+              className="min-h-12 w-full rounded-[12px] border-[1.5px] border-off bg-bg px-3 text-[16px] tabular-nums outline-none focus:border-accent" />
+            <span className="w-12 shrink-0 text-[14px] text-sub">{f.unit}</span>
+          </span>
+        </label>
+      ))}
+      <button type="button" onClick={save} className={`${BTN.primary} w-full`}>저장하고 그래프 보기</button>
+    </div>
+  );
+}
+
+/** 작은 선 그래프 (값이 없는 주는 건너뜀) */
+function Spark({ values, dashed, label }: { values: (number | null)[]; dashed: boolean; label: string }) {
+  const W = 140;
+  const H = 36;
+  const nums = values.filter((v): v is number => v != null);
+  if (nums.length < 2) return <p className="mt-2 flex h-9 items-center justify-center rounded-[8px] border border-dashed border-off text-[11px] text-sub">2주 넣으면 선이 생겨요</p>;
+  const min = Math.min(...nums);
+  const max = Math.max(...nums);
+  const span = max - min || 1;
+  const step = W / (values.length - 1);
+  const pts = values.map((v, i) => (v == null ? null : [i * step, H - 4 - ((v - min) / span) * (H - 8)] as const)).filter((p): p is readonly [number, number] => p != null);
+  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+  const lastPt = pts[pts.length - 1];
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="mt-2 h-9 w-full overflow-visible text-accent" role="img" aria-label={`${label}: ${nums.join(', ')}`}>
+      <path d={d} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={dashed ? '4 4' : undefined} />
+      <circle cx={lastPt[0]} cy={lastPt[1]} r={3} fill="currentColor" />
+    </svg>
   );
 }
 
@@ -373,48 +685,6 @@ function SalesCycle({ s }: { s: CoachState }) {
         <button type="button" onClick={() => setFill8(true)} className="mt-3 text-[14px] font-semibold text-accent">포스 파일로 8주 채우기 ›</button>
       ))}
     </Panel>
-  );
-}
-
-// ───────── 한 달·기본기 ─────────
-
-function Month({ s }: { s: CoachState }) {
-  const router = useRouter();
-  const [celebrate, setCelebrate] = useState(false);
-  const [resetAsk, setResetAsk] = useState(false);
-  const locked = s.weekOffset < 4;
-
-  return (
-    <>
-      <Panel className="flex items-center gap-2 py-3">
-        <span className="min-w-0 flex-1 text-[14px] text-sub">시연용: 지금 {s.weekOffset + 1}주차</span>
-        <button type="button" disabled={!locked} onClick={() => { skipFourWeeks(); window.scrollTo({ top: 0 }); }} className="min-h-11 rounded-[12px] bg-ink px-3.5 text-[14px] font-bold text-bg disabled:bg-off">4주 넘기기</button>
-        <button type="button" onClick={() => setResetAsk(true)} className="min-h-11 rounded-[12px] border-[1.5px] border-off bg-bg px-3.5 text-[14px] font-bold">초기화</button>
-      </Panel>
-
-      {locked ? (
-        <Panel className="coach-rise text-center">
-          <Display as="p" className="text-[22px]">한 달 리포트는 4주 뒤에 열려요</Display>
-          <p className="mt-2 text-[14px] text-sub">늘어난 이익, 매출 주기, 기본기 지도를 한 번에 보여 드려요.</p>
-          <div className="mx-auto mt-4 grid max-w-[200px] grid-cols-4 gap-1" aria-hidden>
-            {[0, 1, 2, 3].map((i) => <span key={i} className={`h-2 rounded-full ${i <= s.weekOffset ? 'bg-accent' : 'bg-off'}`} />)}
-          </div>
-          <p className="mt-1.5 text-[12px] text-sub">{s.weekOffset + 1}/4주</p>
-        </Panel>
-      ) : (
-        <MonthReport s={s} onLevelUp={() => { setCelebrate(true); update((st) => ({ ...st, levelUpSeen: true })); }} />
-      )}
-
-      <Sheet open={resetAsk} onClose={() => setResetAsk(false)} title="처음부터 다시 할까요?">
-        <p className="text-[15px] text-body">이 폰의 시연 기록(처음 만나기, 미션, QR 예약, 기본기)을 모두 지워요. 영상을 다시 찍을 때 써요.</p>
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          <button type="button" onClick={() => setResetAsk(false)} className={BTN.outline}>그대로 두기</button>
-          <button type="button" onClick={() => { resetCoach(); router.replace('/start'); }} className={BTN.dark}>지우고 시작</button>
-        </div>
-      </Sheet>
-
-      {celebrate && <LevelUp onClose={() => setCelebrate(false)} />}
-    </>
   );
 }
 

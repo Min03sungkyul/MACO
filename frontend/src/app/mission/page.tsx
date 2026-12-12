@@ -1,133 +1,173 @@
 'use client';
 
+/**
+ * 미션 탭 (2026-12-12 개편: 미션 + 코치).
+ * ① 코치 추천: 점검 판정표의 빈칸과 계절을 보고 이번 주 미션 3개 (AI mission-pick, 키가 없으면 규칙)
+ * ② 만들기: 인스타 릴스 자동 편집 · 사진 게시물 · 플레이스 소식 · 가게 행사 · 플레이스 정보 채우기
+ * ③ 이번 주 만든 것 ④ 코치 도구 (코치에게 묻기 · 광고 문자 감별 · 레디셋 코스 · 용어 사전)
+ */
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
-import { BTN, Display, Panel, SectionTitle, Sheet, Term } from '@/components/coach/ui';
+import { useEffect, useState } from 'react';
+import { CoachTools, KIND_HREF } from '@/components/coach/CoachTools';
+import { SourceTag } from '@/components/coach/SourceTag';
+import { BTN, Display, Panel, SectionTitle, Term } from '@/components/coach/ui';
+import { runAiTask } from '@/lib/connect/client';
+import type { MissionKind, MissionPick } from '@/lib/connect/types';
+import { judge, summary } from '@/lib/coach/checkRules';
 import { LEVEL2_OPTIONS, XMAS } from '@/lib/coach/seed';
-import { canLevelUp, dDay, update, useCoach } from '@/lib/coach/state';
+import { canLevelUp, contentsInWeek, dDay, demoToday, remaining, storeBrief, update, useCoach, useMounted, weekStart } from '@/lib/coach/state';
 
-/**
- * ③ 미션 고르기 (Figma ③, 기획서 6장 ③·4장 성장 단계). 1단계는 베스트 1안 하나만 크게,
- * [이걸로 할게요] / [다른 거 보기](다른 안 1개, 다음 주 미션으로 담기). 2단계는 열렸을 때만 보여 준다.
- */
+const KIND_BADGE: Record<MissionKind, { label: string; cls: string }> = {
+  reels: { label: '릴스', cls: 'bg-insta text-bg' },
+  post: { label: '게시물', cls: 'bg-insta/15 text-insta' },
+  news: { label: '소식', cls: 'bg-good-soft text-good' },
+  event: { label: '행사', cls: 'bg-highlight text-ink' },
+  fix: { label: '플레이스', cls: 'bg-accent-soft text-accent' },
+};
+
+const MAKE: { href: string; kind: MissionKind; title: string; sub: string }[] = [
+  { href: '/mission/reels', kind: 'reels', title: '인스타 릴스', sub: '영상만 넣으면 자막·편집·캡션 자동' },
+  { href: '/mission/post', kind: 'post', title: '인스타 게시물', sub: '사진 한 장에 문구 얹기' },
+  { href: '/mission/news', kind: 'news', title: '플레이스 소식', sub: '주제만 고르면 글은 코치가' },
+  { href: '/mission/event', kind: 'event', title: '가게 행사·이벤트', sub: '혜택·POP·공지 글 한 번에' },
+  { href: '/mission/fix', kind: 'fix', title: '플레이스 정보 채우기', sub: '판정표 빈칸 고치는 곳 안내' },
+];
+
+const HOW_LABEL = { instagram: '인스타 게시', saved: '저장', shared: '올림', copied: '복사', planned: '기획' } as const;
+
 export default function MissionPage() {
   const s = useCoach();
+  const mounted = useMounted();
   const router = useRouter();
-  const [alt, setAlt] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const rows = judge(s.place, s.capture);
+  const gaps = summary(rows).gaps;
+  const today = demoToday(s);
+  const month = Number(today.slice(5, 7));
+  const key = `${gaps.map((g) => g.id).join(',')}|${month}|${weekStart(today)}`;
   const level2 = canLevelUp(s);
-  const d = dDay(s, XMAS.deadline);
 
-  const accept = () => {
-    update((st) => ({ ...st, check: { ...st.check, seen: true }, mission: { ...st.mission, accepted: true, restWeek: false } }));
-    router.push('/mission/xmas');
+  const refresh = async () => {
+    setBusy(true);
+    const r = await runAiTask('mission-pick', { gaps: gaps.map((g) => g.id), gapLabels: gaps.map((g) => `${g.label}(${g.value})`), month, store: storeBrief(s), done: (s.contents ?? []).slice(-5).map((c) => c.title) });
+    update((st) => ({ ...st, picks: { list: r.data.picks.slice(0, 3), source: r.source, day: demoToday(st), key } }));
+    setBusy(false);
   };
 
-  // 4주가 지나 2단계가 열렸으면 크리스마스(지난 미션) 대신 2단계 미션만 보여 준다
-  if (s.weekOffset >= 4 && level2) {
-    return (
-      <main className="flex flex-col gap-3 pt-5">
-        <div className="coach-rise">
-          <p className="text-[14px] text-sub">미션 · 이번 주 할 일 하나</p>
-          <Display className="mt-2 text-[30px]">2단계 미션</Display>
-          <p className="mt-3 text-[15px] leading-relaxed text-body">크리스마스 사전예약은 끝났어요. 결과는 결과 탭 한 달 리포트에 있어요.</p>
-        </div>
-        <Level2 />
-        <Link href="/result#month" className={`${BTN.outline} w-full`}>지난 미션 결과 보기</Link>
-      </main>
-    );
-  }
+  // 빈칸·달·주가 바뀌면 다시 추천받는다
+  useEffect(() => {
+    if (!mounted || busy || s.picks?.key === key) return;
+    const t = setTimeout(() => void refresh(), 0);
+    return () => clearTimeout(t);
+    // refresh 는 key 기준
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mounted, key]);
+
+  const start = (p: MissionPick) => {
+    update((st) => ({
+      ...st,
+      pickedId: p.id,
+      missionDay: st.missionDay ?? demoToday(st),
+      check: { ...st.check, seen: true },
+      mission: p.id === 'xmas' ? { ...st.mission, accepted: true, restWeek: false } : st.mission,
+    }));
+    router.push(p.id === 'xmas' ? '/mission/xmas' : KIND_HREF[p.kind]);
+  };
+
+  if (!mounted) return <main className="pt-5"><div className="h-60 animate-pulse rounded-card bg-bg" /></main>;
+  const week = contentsInWeek(s);
+  const d = dDay(s, XMAS.deadline);
 
   return (
     <main className="flex flex-col gap-3 pt-5">
-      <div className="coach-rise">
-        <div className="flex items-center justify-between">
-          <p className="text-[14px] text-sub">미션 · 이번 주 할 일 하나</p>
-          <span className="rounded-full bg-accent-soft px-2.5 py-1 text-[12px] font-bold text-accent">{d > 0 ? `마감 D-${d}` : '마감'}</span>
-        </div>
-        <Display className="mt-2 text-[32px]">크리스마스 케이크<br />사전예약 {XMAS.limit}개</Display>
-        <p className="mt-3 text-[16px] leading-relaxed text-body">우리 가게 지금: {XMAS.now}</p>
-        <p className="mt-2 text-[13px] text-sub">품목(케이크 또는 슈톨렌)과 수량은 사장님이 확인해 주세요.</p>
-      </div>
+      <header>
+        <p className="text-[15px] text-body">미션 · 이번 주 할 일</p>
+        <Display className="mt-1.5 text-[26px]">코치가 고른<br />이번 주 미션이에요</Display>
+      </header>
+
+      {s.weekOffset >= 4 && level2 && <Level2 />}
 
       <Panel className="coach-rise">
-        <p className="text-[17px] font-bold">왜 지금 1순위인가요?</p>
-        <ol className="mt-3 flex flex-col gap-4">
-          {XMAS.why.map((w, i) => (
-            <li key={w.title}>
-              <div className="flex gap-3">
-                <span className="glyph-num w-5 shrink-0 font-display text-[26px] leading-[1.1] text-accent">{i + 1}</span>
-                <p className="text-[15px] leading-relaxed"><b>{w.title}.</b> {w.body}</p>
-              </div>
-              {i === 0 && <Trend />}
-            </li>
-          ))}
-        </ol>
-        <div className="mt-5 flex gap-3 rounded-[14px] bg-highlight-soft p-4">
-          <span className="h-fit shrink-0 rounded-full bg-ink px-2.5 py-1 text-[12px] font-bold text-highlight">원리</span>
-          <p className="text-[14px] leading-relaxed font-semibold"><Term t={XMAS.principle.term} />는 {XMAS.principle.body}</p>
+        <div className="flex items-center justify-between">
+          <p className="text-[17px] font-bold">코치 추천</p>
+          {s.picks && <SourceTag source={s.picks.source} />}
         </div>
+        <p className="mt-0.5 text-[12px] text-sub">{s.place ? `점검 빈칸 ${gaps.length}개와 ${month}월을 보고 골랐어요` : '점검 탭에서 가게를 고르면 우리 가게 빈칸으로 골라요'}</p>
+        {!s.picks || busy ? <div className="mt-3 h-40 animate-pulse rounded-[12px] bg-soft" /> : (
+          <ol className="mt-3 flex flex-col gap-2">
+            {s.picks.list.map((p, i) => {
+              const picked = s.pickedId === p.id || (p.id === 'xmas' && s.mission.accepted);
+              const b = KIND_BADGE[p.kind] ?? KIND_BADGE.fix;
+              return (
+                <li key={p.id}>
+                  <button type="button" onClick={() => start(p)} className={`flex w-full items-start gap-3 rounded-[16px] border-[1.5px] p-3.5 text-left transition active:scale-[.99] ${i === 0 ? 'border-accent bg-accent-soft' : 'border-line bg-bg'}`}>
+                    <span className="mt-0.5 w-5 shrink-0 font-display text-[22px] leading-none text-accent">{i + 1}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-1.5">
+                        <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${b.cls}`}>{b.label}</span>
+                        {p.id === 'xmas' && <span className="text-[11px] font-bold text-accent">{d > 0 ? `마감 D-${d}` : '마감'}</span>}
+                        {picked && <span className="text-[11px] font-bold text-good">· 진행 중</span>}
+                      </span>
+                      <span className="mt-1 block text-[16px] font-bold">{p.title}</span>
+                      <span className="mt-0.5 block text-[13px] leading-snug text-body">{p.why}</span>
+                    </span>
+                    <span className="mt-1 shrink-0 text-[13px] font-bold text-accent">{picked ? '이어서' : '시작'} ›</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+        <button type="button" disabled={busy} onClick={() => void refresh()} className="mt-2 min-h-10 w-full text-[13px] font-semibold text-sub">{busy ? '고르는 중…' : '다시 추천받기'}</button>
       </Panel>
 
-      {s.mission.accepted ? (
-        <Link href={s.mission.done ? '/mission/xmas#race' : '/mission/xmas'} className={`${BTN.primary} w-full`}>{s.mission.done ? 'QR 레이스 보러 가기' : '이어서 하기'}</Link>
-      ) : (
-        <div className="grid grid-cols-[1.6fr_1fr] gap-2">
-          <button type="button" onClick={accept} className={BTN.primary}>이걸로 할게요</button>
-          <button type="button" onClick={() => setAlt(true)} className={BTN.outline}>다른 거 보기</button>
-        </div>
+      {s.mission.accepted && s.weekOffset < 4 && (
+        <Link href={s.mission.done ? '/mission/xmas#race' : '/mission/xmas'} className="coach-rise block">
+          <Panel tone="warm" className="flex items-center gap-3 py-4">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-ink text-[13px] font-black text-highlight">QR</span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-bold">크리스마스 사전예약 {s.mission.done ? '실행 중' : '준비 중'}</span>
+              <span className="block text-[12px] text-sub">예약 {s.qr.length}건 · 남은 수량 {remaining(s)}개 · <Term t="한정 수량" /></span>
+            </span>
+            <span className="text-sub">›</span>
+          </Panel>
+        </Link>
       )}
 
-      {s.nextMission && (
-        <Panel tone="soft" className="coach-fade flex items-center gap-3 py-4">
-          <span className="rounded-full bg-highlight px-2.5 py-1 text-[12px] font-bold text-ink">다음 주</span>
-          <p className="min-w-0 flex-1 text-[14px] font-semibold">{XMAS.alt.title}</p>
-        </Panel>
-      )}
+      <SectionTitle right={<span className="text-[12px] text-sub">AI가 만들고 바로 올려요</span>}>만들기</SectionTitle>
+      <div className="grid grid-cols-2 gap-2">
+        {MAKE.map((m, i) => (
+          <Link key={m.href} href={m.href} className={`coach-rise flex flex-col rounded-card bg-bg p-4 transition active:scale-[.98] ${i === 0 ? 'col-span-2 flex-row items-center gap-3' : ''}`}>
+            <span className={`inline-flex w-fit rounded-full px-2 py-0.5 text-[11px] font-bold ${KIND_BADGE[m.kind].cls}`}>{KIND_BADGE[m.kind].label}</span>
+            <span className={i === 0 ? 'min-w-0 flex-1' : 'mt-2'}>
+              <span className="block text-[16px] font-bold">{m.title}</span>
+              <span className="mt-0.5 block text-[12px] leading-snug text-sub">{m.sub}</span>
+            </span>
+            {i === 0 && <span className="text-[14px] font-bold text-accent">›</span>}
+          </Link>
+        ))}
+      </div>
 
-      {level2 && (
-        <>
-          <SectionTitle>다음 단계</SectionTitle>
-          <Level2 />
-        </>
-      )}
-
-      <Sheet open={alt} onClose={() => setAlt(false)} title="다른 안 하나">
-        <p className="text-[13px] text-sub">1단계에서는 고민을 줄이려고 다른 안을 하나만 보여 드려요.</p>
-        <div className="mt-3 rounded-[16px] border-[1.5px] border-line p-4">
-          <p className="font-bold">{XMAS.alt.title}</p>
-          <p className="mt-1 text-[14px] text-body">{XMAS.alt.body}</p>
-        </div>
-        <p className="mt-3 rounded-[12px] bg-accent-soft px-4 py-3 text-[14px] text-accent">코치 의견: 크리스마스는 {XMAS.deadlineLabel}이라 이번 주에 하지 않으면 기회가 지나가요. 이 안은 다음 주 미션으로 담아 둘 수 있어요.</p>
-        {s.nextMission ? (
-          <p className="coach-fade mt-4 rounded-[12px] bg-good-soft px-4 py-3 text-center text-[14px] font-bold text-good">✓ 다음 주 미션으로 담았어요</p>
+      <SectionTitle right={<Link href="/result" className="text-[12px] font-bold text-accent">결과에서 보기 ›</Link>}>이번 주 만든 것 {week.length}건</SectionTitle>
+      <Panel className="coach-rise py-3">
+        {week.length === 0 ? (
+          <p className="py-2 text-center text-[14px] text-sub">아직 없어요. 위 만들기에서 하나 올려 보세요.</p>
         ) : (
-          <button type="button" onClick={() => update((st) => ({ ...st, nextMission: 'stamp' }))} className={`${BTN.outline} mt-4 w-full`}>이 안으로 할게요 (다음 주)</button>
+          <ul className="divide-y divide-line">
+            {week.slice(-4).reverse().map((c) => (
+              <li key={c.id} className="flex items-center gap-2 py-2.5">
+                <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${KIND_BADGE[c.kind === 'event' ? 'event' : c.kind].cls}`}>{KIND_BADGE[c.kind === 'event' ? 'event' : c.kind].label}</span>
+                <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{c.title}</span>
+                <span className="shrink-0 text-[12px] text-sub">{HOW_LABEL[c.how]}{c.example ? ' · 예시' : ''}</span>
+              </li>
+            ))}
+          </ul>
         )}
-        <button type="button" onClick={() => { setAlt(false); accept(); }} className={`${BTN.primary} mt-2 w-full`}>이번 주는 크리스마스로 할게요</button>
-        <button type="button" onClick={() => setAlt(false)} className="mt-2 min-h-11 w-full text-[14px] font-semibold text-sub">닫기</button>
-      </Sheet>
-    </main>
-  );
-}
+      </Panel>
 
-/** 11월 → 12월 검색 흐름 (데이터랩 상대 지수) [예시] */
-function Trend() {
-  const W = 280;
-  const H = 64;
-  const v = XMAS.trend;
-  const min = Math.min(...v);
-  const max = Math.max(...v);
-  const pts = v.map((y, i) => [8 + (i / (v.length - 1)) * (W - 16), H - 8 - ((y - min) / (max - min)) * (H - 20)] as const);
-  const last = pts[pts.length - 1];
-  return (
-    <div className="mt-2 ml-8 rounded-[14px] bg-soft px-3 pt-3 pb-2">
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="11월에서 12월로 갈수록 검색이 늘어요 (예시)">
-        <polyline points={pts.map((p) => p.join(',')).join(' ')} fill="none" stroke="var(--color-accent)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
-        <circle cx={last[0]} cy={last[1]} r="4.5" fill="var(--color-accent)" />
-      </svg>
-      <p className="mt-1 text-[12px] text-sub">11월 → 12월 · 데이터랩 상대 지수 (예시)</p>
-    </div>
+      <CoachTools />
+    </main>
   );
 }
 
@@ -148,7 +188,7 @@ function Level2() {
             <p className="mt-1 font-bold">{chosen.label}</p>
             <p className="mt-1 text-[13px] text-body">코치: {chosen.coach}</p>
           </div>
-          <p className="mt-3 text-[14px] font-semibold text-accent">좋아요. 이 조건으로 문구와 POP를 만들어 드릴게요.</p>
+          <Link href="/mission/event" className={`${BTN.primary} mt-3 w-full`}>이 조건으로 행사 만들기</Link>
           <button type="button" onClick={() => update((st) => ({ ...st, level2Confirmed: false }))} className="mt-2 min-h-11 w-full text-[14px] font-semibold text-sub">다시 고르기</button>
         </div>
       ) : (

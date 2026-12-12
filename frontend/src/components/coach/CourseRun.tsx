@@ -55,7 +55,7 @@ function P5Course({ course }: { course: Course }) {
   const initial: Stage = c.togetherDone ? 'solo' : c.learnDone ? 'together' : 'learn';
   const [pick, setStage] = useState<Stage | null>(null);
   const stage = pick ?? initial;
-  const back = () => router.push(s.mission.accepted ? '/mission/xmas' : '/coach#courses');
+  const back = () => router.push(s.mission.accepted ? '/mission/xmas' : '/mission#courses');
   const stageIdx = STAGES.findIndex((x) => x.id === stage);
   const goTo = (st: Stage) => {
     // 고 단계에 들어오면 혼자 해 보기 과제를 받은 것으로 친다 (따로 [과제로 받기]를 누르지 않게)
@@ -402,7 +402,7 @@ function CoursePreview({ course }: { course: Course }) {
   const router = useRouter();
   return (
     <main className="flex flex-col gap-3 pb-6">
-      <Head course={course} onBack={() => router.push('/coach#courses')} />
+      <Head course={course} onBack={() => router.push('/mission#courses')} />
       <div>
         <p className="text-[13px] font-bold text-accent">{course.level}</p>
         <Display className="mt-1 text-[26px]">{course.title}</Display>
@@ -435,7 +435,7 @@ function Missing() {
   return (
     <main className="flex min-h-[60dvh] flex-col items-center justify-center gap-3">
       <p className="text-[17px] font-bold">코스를 찾을 수 없어요</p>
-      <Link href="/coach#courses" className="font-semibold text-accent">레디셋 코스 목록 ›</Link>
+      <Link href="/mission#courses" className="font-semibold text-accent">레디셋 코스 목록 ›</Link>
     </main>
   );
 }
