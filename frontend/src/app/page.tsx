@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { isSignedIn } from '@/lib/coach/signin';
+import { MarketingCalendar } from '@/components/coach/MarketingCalendar';
 import { DemoSheet } from '@/components/coach/DemoSheet';
 import { Icon, IconBadge, Pic, type BadgeTone, type IconName } from '@/components/coach/glyphs';
 import { MacoLogo } from '@/components/coach/MacoLogo';
@@ -185,6 +186,9 @@ export default function HomePage() {
           <span className="rounded-full bg-bg px-3 py-1 text-[13px] font-bold text-ink">열기</span>
         </Link>
       )}
+
+      {/* 한 달 달력: 공휴일·마케팅 대목 + 우리 가게 실행 기록 (결과 탭에서 옮겨 옴) */}
+      <MarketingCalendar s={s} />
 
       <DemoSheet open={demo} onClose={() => setDemo(false)} />
     </main>
