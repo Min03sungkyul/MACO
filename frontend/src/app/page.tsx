@@ -2,8 +2,8 @@
 
 /**
  * 홈 탭 (2026-12-12 5차: 한 화면에 "오늘 뭐 해요?"만).
- * ① 추천(파란 카드): AI 할 일 추천(코치 대화에서 추가) + 점검 빈칸, 최대 3개, 동그라미 체크
- * ② 점검·미션·결과 타일 ③ 이번 주 할 일 [오늘 할 일 | 다음 할 일] 탭 (요일이 지나면 저절로 넘어감).
+ * 2026-12-13 리뉴얼 시안 B: ① 파란 배너(오늘 할 일 n개 · 약 m분, 이번 주 진행, 첫 할 일 시작)
+ * ② 점검·미션·결과 숫자 3칸 ③ 밑줄 탭 [추천 | 오늘 미션 | 다음] (추천 = AI 할 일 추천 + 점검 빈칸, 동그라미 체크).
  * 처음 온 사장님은 처음 만나기(/start)로 보낸다.
  */
 import Link from 'next/link';
@@ -12,7 +12,7 @@ import { useEffect, useState } from 'react';
 import { DemoSheet } from '@/components/coach/DemoSheet';
 import { Icon, IconBadge, Pic, type BadgeTone, type IconName } from '@/components/coach/glyphs';
 import { MacoLogo } from '@/components/coach/MacoLogo';
-import { Panel, Segmented } from '@/components/coach/ui';
+import { BTN, LineTabs, ListRow, Panel, Stat } from '@/components/coach/ui';
 import { instaMe, serverStatus } from '@/lib/connect/client';
 import { useKeys } from '@/lib/connect/keys';
 import { splitWeek, startPlan, statusText, streakWeeks, todayDay, todayTodos, useWeekPlan, type Todo } from '@/lib/coach/plan';
@@ -33,7 +33,7 @@ export default function HomePage() {
   const router = useRouter();
   const keys = useKeys();
   const [demo, setDemo] = useState(false);
-  const [weekTab, setWeekTab] = useState<'today' | 'next'>('today');
+  const [weekTab, setWeekTab] = useState<'rec' | 'today' | 'next'>('rec');
 
   useEffect(() => {
     if (mounted && !s.onboarded) router.replace('/start');
@@ -69,7 +69,7 @@ export default function HomePage() {
   const leftMin = left.reduce((n, t) => n + t.minutes, 0);
   const wk = splitWeek(s, plan);
   const dayName = todayDay(s);
-  const shown = weekTab === 'today' ? wk.today : wk.next;
+  const shown = weekTab === 'next' ? wk.next : wk.today;
   const streak = streakWeeks(s);
   const qty = s.qr.reduce((n, e) => n + e.qty, 0);
 
@@ -99,78 +99,80 @@ export default function HomePage() {
         <button type="button" aria-label="시연 도구" onClick={() => setDemo(true)} className="-mr-2 flex size-8 shrink-0 items-center justify-center text-lg text-sub">⋯</button>
       </header>
 
-      {/* 추천 (파란 카드): AI 할 일 추천 + 점검 빈칸 */}
-      <Panel tone="accent" className="coach-rise relative overflow-hidden p-4">
-        <span aria-hidden className="absolute -top-10 -right-10 size-32 rounded-full bg-bg/10" />
-        <div className="relative flex items-center gap-2">
-          <h1 className="text-[18px] font-bold">추천</h1>
-          <span className="rounded-full bg-bg/20 px-2.5 py-0.5 text-[12px] font-bold">{left.length > 0 ? `${left.length}개 · 약 ${leftMin}분` : '다 했어요'}</span>
-          <Link href="/check" className="ml-auto flex items-center text-[13px] font-semibold opacity-85">점검표<Icon name="chevron" className="size-4" /></Link>
+      {/* 이번 주 진행 (파란 배너, 시안 B) */}
+      <Panel tone="accent" className="coach-rise relative overflow-hidden p-5">
+        <span aria-hidden className="absolute -top-12 -right-12 size-36 rounded-full bg-bg/10" />
+        <p className="relative text-caption font-bold opacity-85">이번 주 진행</p>
+        <h1 className="relative mt-1.5 text-title font-extrabold">
+          {left.length > 0 ? <>오늘 할 일 {left.length}개,<br /><span className="text-highlight">약 {leftMin}분</span>이면 끝나요</> : <>오늘 할 일을<br /><span className="text-highlight">다 했어요</span></>}
+        </h1>
+        <div className="relative mt-4">
+          <div className="flex items-center justify-between text-caption font-semibold"><span className="opacity-85">이번 주 미션</span><span><b>{wk.done}</b><span className="opacity-70">/{wk.total} 완료</span></span></div>
+          <span className="mt-1.5 block h-2 overflow-hidden rounded-full bg-bg/25">
+            <span className="block h-full rounded-full bg-bg transition-[width] duration-700" style={{ width: `${wk.total ? Math.max(4, (wk.done / wk.total) * 100) : 0}%` }} />
+          </span>
         </div>
-        {todos.length === 0 ? (
-          <p className="relative mt-3 text-[14px] opacity-90">점검 빈칸을 다 채웠어요. AI 코치에게 이번 달 할 일을 물어보세요.</p>
-        ) : (
-          <ul className="relative mt-2 flex flex-col">
-            {todos.map((t) => (
-              <li key={t.id} className="flex items-center gap-3 border-b border-bg/20 py-2.5 last:border-0 last:pb-0">
-                <button type="button" aria-label={t.done ? `${t.title} 되돌리기` : `${t.title} 했어요`} aria-pressed={t.done} disabled={!t.gap}
-                  onClick={() => t.gap && setSelfFixed(t.id, !t.done)}
-                  className={`flex size-7 shrink-0 items-center justify-center rounded-full border-2 transition ${t.done ? 'border-bg bg-bg text-accent' : 'border-bg/70'}`}>
-                  {t.done && <Icon name="done" className="size-4" strokeWidth={3} />}
-                </button>
-                <button type="button" onClick={() => open(t)} className="flex min-w-0 flex-1 items-center gap-2 text-left">
-                  <span className="min-w-0 flex-1">
-                    <span className={`block truncate text-[15px] font-bold ${t.done ? 'line-through opacity-60' : ''}`}>{t.title}</span>
-                    <span className="mt-0.5 flex items-center gap-1 text-[12px] opacity-85">
-                      {t.coach && <span className="shrink-0 whitespace-nowrap rounded-[6px] bg-bg px-1.5 font-bold text-accent">AI 할 일 추천</span>}
-                      <span className="truncate">{t.coach ? `약 ${t.minutes}분` : `${t.where} · ${t.minutes}분`}</span>
-                    </span>
-                  </span>
-                  <Icon name="chevron" className="size-5 shrink-0 opacity-70" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
+        {left.length > 0
+          ? <button type="button" onClick={() => open(left[0])} className="relative mt-5 flex min-h-13 w-full items-center justify-center rounded-button bg-bg text-[16px] font-bold text-accent transition active:scale-[.98]">첫 번째 할 일 시작하기</button>
+          : <Link href="/coach" className="relative mt-5 flex min-h-13 w-full items-center justify-center rounded-button bg-bg text-[16px] font-bold text-accent transition active:scale-[.98]">AI 코치에게 물어보기</Link>}
       </Panel>
 
-      {/* 점검 · 미션 · 결과 한눈에 */}
+      {/* 점검 · 미션 · 결과 숫자 3칸 */}
       <div className="coach-rise grid grid-cols-3 gap-2">
         <Tile href="/check" icon="check" tone="accent" label="점검" value={sc.started ? `${sc.total}` : '-'} unit={sc.started ? '점' : ''} sub={sc.started ? `고칠 것 ${sc.all.gaps.length}개` : '가게 고르기'} />
         <Tile href="/mission" icon="mission" tone="highlight" label="미션" value={`${wk.done}/${wk.total}`} sub={`${lvl} · 이번 주`} />
         <Tile href="/result" icon="result" tone="good" label="결과" value={`${week.length}`} unit="건" sub="이번 주 올림" />
       </div>
 
-      {/* 오늘 할 일 / 이번 주 할 일 */}
-      <Panel className="coach-rise p-4">
-        <div className="flex items-center justify-between">
-          <span className="text-[16px] font-bold">이번 주 할 일</span>
-          <Link href="/mission" className="flex items-center text-[13px] font-bold text-sub"><span className="text-accent">{wk.done}</span>/{wk.total}<Icon name="chevron" className="size-4" /></Link>
-        </div>
-        <div className="mt-2.5"><Segmented items={[{ id: 'today', label: `오늘 할 일 · ${dayName}` }, { id: 'next', label: `다음 할 일 ${wk.next.length}` }]} value={weekTab} onChange={setWeekTab} /></div>
-        {shown.length === 0 ? (
-          <p className="py-5 text-center text-[14px] text-sub">{weekTab === 'today' ? '오늘 할 미션은 없어요. 다음 할 일을 미리 해도 돼요.' : '이번 주 남은 미션이 없어요.'}</p>
+      {/* 할 일 목록: [추천 | 오늘 미션 | 다음] */}
+      <Panel className="coach-rise px-4 pt-2 pb-2">
+        <LineTabs items={[
+          { id: 'rec', label: `추천 ${left.length}` },
+          { id: 'today', label: `오늘 미션 ${wk.today.length}` },
+          { id: 'next', label: `다음 ${wk.next.length}` },
+        ]} value={weekTab} onChange={setWeekTab} />
+        {weekTab === 'rec' ? (
+          todos.length === 0 ? (
+            <p className="py-6 text-center text-[14px] text-sub">점검 빈칸을 다 채웠어요.<br />AI 코치에게 이번 달 할 일을 물어보세요.</p>
+          ) : (
+            <ul className="flex flex-col">
+              {todos.map((t) => (
+                <li key={t.id} className="flex items-center gap-3 border-b border-line last:border-0">
+                  <button type="button" aria-label={t.done ? `${t.title} 되돌리기` : `${t.title} 했어요`} aria-pressed={t.done} disabled={!t.gap}
+                    onClick={() => t.gap && setSelfFixed(t.id, !t.done)}
+                    className={`flex size-11 shrink-0 items-center justify-center rounded-full transition disabled:opacity-40`}>
+                    <span className={`flex size-7 items-center justify-center rounded-full ${t.done ? 'bg-accent text-bg' : 'border-2 border-line'}`}>{t.done && <Icon name="done" className="size-4" strokeWidth={3} />}</span>
+                  </button>
+                  <ListRow className="-ml-2 min-w-0 flex-1" chevron={false} onClick={() => open(t)}
+                    title={<span className={`block truncate ${t.done ? 'text-sub line-through' : ''}`}>{t.title}</span>}
+                    sub={<span className="flex items-center gap-1">
+                      {t.coach && <span className="shrink-0 font-bold text-accent">AI 할 일 추천 ·</span>}
+                      <span className="truncate">{t.coach ? `약 ${t.minutes}분` : `${t.where} · ${t.minutes}분`}</span>
+                    </span>}
+                    right={<span className={BTN.pill}>{t.done ? '완료' : '하기'}</span>} />
+                </li>
+              ))}
+            </ul>
+          )
+        ) : shown.length === 0 ? (
+          <p className="py-6 text-center text-[14px] text-sub">{weekTab === 'today' ? '오늘 할 미션은 없어요. 다음 미션을 미리 해도 돼요.' : '이번 주 남은 미션이 없어요.'}</p>
         ) : (
-          <ol className="mt-1 flex flex-col">
+          <ul className="flex flex-col">
             {shown.map(({ it, st }) => {
               const xmas = it.id === 'xmas' && s.qr.length > 0;
               const pic = it.id === 'xmas' ? 'cake' : (it.kind as 'reels' | 'post' | 'news' | 'event' | 'fix');
+              const posted = st === 'posted';
               return (
                 <li key={it.id} className="border-b border-line last:border-0">
-                  <button type="button" onClick={() => router.push(startPlan(it))} className="flex w-full items-center gap-3 py-2.5 text-left">
-                    <Pic name={st === 'posted' ? 'done' : pic} className="size-9" />
-                    <span className="min-w-0 flex-1">
-                      <span className={`block truncate text-[15px] font-bold ${st === 'posted' ? 'text-sub line-through' : ''}`}>{it.title}</span>
-                      <span className="block text-[12px] text-sub">{it.day}요일{it.day !== dayName && weekTab === 'today' ? ' · 밀린 것' : ''}</span>
-                    </span>
-                    <span className={`shrink-0 text-[12px] font-bold ${st === 'posted' ? 'text-good' : 'text-accent'}`}>
-                      {xmas ? `예약 ${qty}/${XMAS.limit}` : st === 'posted' ? '완료' : weekTab === 'today' ? '시작' : statusText(it, st)}
-                    </span>
-                  </button>
+                  <ListRow chevron={false} onClick={() => router.push(startPlan(it))}
+                    icon={<Pic name={posted ? 'done' : pic} className="size-10 shrink-0" />}
+                    title={<span className={`block truncate ${posted ? 'text-sub line-through' : ''}`}>{it.title}</span>}
+                    sub={`${it.day}요일${it.day !== dayName && weekTab === 'today' ? ' · 밀린 것' : ''}`}
+                    right={<span className={`${BTN.pill} ${posted ? 'text-good' : ''}`}>{xmas ? `예약 ${qty}/${XMAS.limit}` : posted ? '완료' : weekTab === 'today' ? '하기' : statusText(it, st)}</span>} />
                 </li>
               );
             })}
-          </ol>
+          </ul>
         )}
       </Panel>
 
@@ -189,14 +191,9 @@ export default function HomePage() {
 
 function Tile({ href, icon, tone, label, value, unit, sub }: { href: string; icon: IconName; tone: BadgeTone; label: string; value: string; unit?: string; sub: string }) {
   return (
-    <Link href={href} className="flex flex-col gap-2 rounded-card bg-bg p-3.5 transition active:scale-[.97]">
-      <span className="flex items-center justify-between">
-        <IconBadge name={icon} tone={tone} size="sm" />
-        <Icon name="chevron" className="size-4 text-off" />
-      </span>
-      <span className="text-[14px] font-bold">{label}</span>
-      <span className="-mt-1 font-display text-[26px] leading-none tabular-nums">{value}<span className="ml-0.5 font-sans text-[13px] font-bold text-sub">{unit}</span></span>
-      <span className="truncate text-[11px] font-semibold text-sub">{sub}</span>
+    <Link href={href} className="flex flex-col rounded-card bg-bg p-3.5 shadow-card transition active:scale-[.97]">
+      <Stat icon={<IconBadge name={icon} tone={tone} size="sm" />} label={label} value={value} unit={unit} />
+      <span className="mt-1.5 truncate text-micro font-semibold text-sub">{sub}</span>
     </Link>
   );
 }
