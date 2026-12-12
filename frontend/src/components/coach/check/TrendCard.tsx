@@ -56,11 +56,11 @@ export function TrendCard() {
       </div>
       {edit && (
         <form className="coach-fade mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); const k = text.split(',').map((t) => t.trim()).filter(Boolean).slice(0, 3); if (k.length) setCustom(k); setEdit(false); }}>
-          <input value={text} onChange={(e) => setText(e.target.value)} placeholder="쉼표로 3개까지" className="min-h-11 min-w-0 flex-1 rounded-[10px] border-[1.5px] border-line bg-bg px-2.5 text-[14px]" />
+          <input value={text} onChange={(e) => setText(e.target.value)} placeholder="쉼표로 3개까지" className="min-h-11 min-w-0 flex-1 rounded-[10px] border border-line bg-bg px-2.5 text-[14px]" />
           <button type="submit" className="min-h-11 rounded-[10px] bg-ink px-3 text-[14px] font-bold text-bg">보기</button>
         </form>
       )}
-      {!r ? <div className="mt-3 h-[120px] animate-pulse rounded-[12px] bg-soft" /> : <Chart t={r.data} />}
+      {!r ? <div className="mt-3 h-[120px] animate-pulse rounded-input bg-soft" /> : <Chart t={r.data} />}
       {r && <Reading t={r.data} />}
       <SourceNote source={r?.source} note={r?.note} className="mt-2 text-[12px] text-sub" />
     </Panel>
@@ -99,7 +99,7 @@ function Reading({ t }: { t: Trend }) {
   if (!lines.length) return null;
   const up = [...lines].sort((p, q) => q.pct - p.pct)[0];
   return (
-    <p className="mt-2 rounded-[12px] bg-soft px-3 py-2.5 text-[13px] leading-relaxed text-body">
+    <p className="mt-2 rounded-input bg-soft px-3 py-2.5 text-[13px] leading-relaxed text-body">
       &lsquo;{up.k}&rsquo; 검색이 8주 전보다 <b className={up.pct >= 0 ? 'text-good' : 'text-bad'}>{up.pct >= 0 ? `${up.pct}% 늘었어요` : `${-up.pct}% 줄었어요`}</b>. {up.pct >= 10 ? '이 말을 소식·릴스 첫 문장과 대표 키워드에 넣어요.' : '다른 키워드도 바꿔 보며 손님이 찾는 말을 골라요.'}
     </p>
   );

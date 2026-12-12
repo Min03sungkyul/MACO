@@ -69,12 +69,12 @@ export default function ResultPage() {
       <header className="flex items-end justify-between">
         <div>
           <p className="text-[14px] font-bold text-accent">결과</p>
-          <Display className="mt-1 text-[26px]">한 일과<br />바뀐 숫자</Display>
+          <Display className="mt-1 text-[26px]">한 일과<br /><span className="text-accent">바뀐 숫자</span></Display>
         </div>
         <span className="mb-1 text-[12px] font-semibold text-sub">{mounted ? `${dateLabel(demoToday(s))} 기준` : ''}</span>
       </header>
       <Segmented items={TABS} value={tab} onChange={choose} />
-      {!mounted ? <div className="h-60 animate-pulse rounded-card bg-bg" /> : tab === 'week' ? <Week s={s} /> : <Month s={s} />}
+      {!mounted ? <div className="h-60 animate-pulse rounded-card bg-bg shadow-card" /> : tab === 'week' ? <Week s={s} /> : <Month s={s} />}
     </main>
   );
 }
@@ -144,7 +144,7 @@ function Week({ s }: { s: CoachState }) {
             <ul className="mt-2 flex flex-col gap-1.5">
               {tasks.map((t) => (
                 <li key={t.id}>
-                  <Link href={t.href} className="flex min-h-11 items-center gap-3 rounded-[12px] bg-soft px-3 py-2">
+                  <Link href={t.href} className="flex min-h-11 items-center gap-3 rounded-input bg-soft px-3 py-2">
                     <span className={`flex size-6 shrink-0 items-center justify-center rounded-full ${t.done ? 'bg-good text-bg' : 'border-2 border-off bg-bg'}`}>{t.done && <Icon name="done" className="size-4" strokeWidth={3} />}</span>
                     <span className={`min-w-0 flex-1 text-[14px] font-semibold ${t.done ? 'text-sub line-through' : ''}`}>{t.label}</span>
                     {t.progress && <span className="text-[12px] font-bold text-sub tabular-nums">{t.progress}</span>}
@@ -164,7 +164,7 @@ function Week({ s }: { s: CoachState }) {
 
 /** 큰 숫자 한 칸 (앱 아이콘 + 이름 + 숫자) */
 function Stat({ pic, label, value, unit }: { pic: PicName; label: string; value: string; unit?: string }) {
-  return <StatBase icon={<Pic name={pic} className="size-8" />} label={label} value={value} unit={unit} className="rounded-[14px] bg-soft p-3" />;
+  return <StatBase icon={<Pic name={pic} className="size-8" />} label={label} value={value} unit={unit} className="rounded-input bg-soft p-3" />;
 }
 
 /** 이번 주 7일: 그날 한 일을 작은 표시로 */
@@ -234,9 +234,9 @@ function ScoreBoard({ s, monday }: { s: CoachState; monday: string }) {
         <p className="text-[15px] font-bold">게시물 성적표</p>
         {media && <SourceTag source={media.source} />}
       </div>
-      {!media ? <div className="mt-3 h-24 animate-pulse rounded-[12px] bg-soft" /> : (
+      {!media ? <div className="mt-3 h-24 animate-pulse rounded-input bg-soft" /> : (
         <>
-          <div className="mt-2 grid grid-cols-[1fr_44px_40px_40px] gap-x-2 text-[11px] font-semibold text-sub">
+          <div className="mt-2 grid grid-cols-[1fr_44px_40px_40px] gap-x-2 text-micro font-semibold text-sub">
             <span>최근 게시물</span><span className="text-right">조회</span><span className="text-right">저장</span><span className="text-right">공유</span>
           </div>
           <ul className="divide-y divide-line">
@@ -244,7 +244,7 @@ function ScoreBoard({ s, monday }: { s: CoachState; monday: string }) {
               <li key={r.id} className="grid grid-cols-[1fr_44px_40px_40px] items-center gap-x-2 py-2 text-[13px] tabular-nums">
                 <span className="min-w-0">
                   <span className="block truncate font-semibold">{r.permalink ? <a href={r.permalink} target="_blank" rel="noreferrer">{r.title}</a> : r.title}</span>
-                  <span className="block text-[11px] text-sub">{r.kind} · {r.topic}</span>
+                  <span className="block text-micro text-sub">{r.kind} · {r.topic}</span>
                 </span>
                 <span className="text-right">{r.views != null ? compact(r.views) : `♥${r.likes}`}</span>
                 <span className="text-right font-bold">{r.saved ?? '-'}</span>
@@ -254,11 +254,11 @@ function ScoreBoard({ s, monday }: { s: CoachState; monday: string }) {
             {rows.length === 0 && <li className="py-3 text-center text-[13px] text-sub">아직 게시물이 없어요.</li>}
           </ul>
           {worked && (
-            <p className="mt-2 rounded-[12px] bg-accent-soft px-3 py-2.5 text-[13px] leading-snug" data-testid="what-worked">
+            <p className="mt-2 rounded-input bg-accent-soft px-3 py-2.5 text-[13px] leading-snug" data-testid="what-worked">
               <b className="text-accent">무엇이 통했나</b> {example ? worked.text.replace('다음 주 플랜에 한 번 더 넣을게요.', '(참고 숫자예요. 인스타를 연결하면 우리 가게 숫자로 다음 주 플랜을 짜요)') : worked.text}
             </p>
           )}
-          {example && <p className="mt-1.5 text-[11px] text-sub">인스타를 연결하면 우리 가게 숫자로 바뀌어요 (설정).</p>}
+          {example && <p className="mt-1.5 text-micro text-sub">인스타를 연결하면 우리 가게 숫자로 바뀌어요 (설정).</p>}
         </>
       )}
 
@@ -271,8 +271,8 @@ function ScoreBoard({ s, monday }: { s: CoachState; monday: string }) {
             <li key={c.id} className="flex items-center gap-2 text-[13px]">
               <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${KIND_CLS[c.kind]}`}>{KIND_LABEL[c.kind]}</span>
               <span className="min-w-0 flex-1 truncate">{c.title}</span>
-              <span className="shrink-0 text-[11px] text-sub">{HOW_LABEL[c.how]}{c.example && !demo ? ' · 참고' : ''}</span>
-              {c.how === 'saved' && <button type="button" onClick={() => markPosted(c.id)} className="shrink-0 rounded-full bg-ink px-2 py-0.5 text-[11px] font-bold text-bg">올렸어요</button>}
+              <span className="shrink-0 text-micro text-sub">{HOW_LABEL[c.how]}{c.example && !demo ? ' · 참고' : ''}</span>
+              {c.how === 'saved' && <button type="button" onClick={() => markPosted(c.id)} className="shrink-0 rounded-full bg-ink px-2 py-0.5 text-micro font-bold text-bg">올렸어요</button>}
             </li>
           ))}
         </ul>
@@ -316,11 +316,11 @@ function QrPanel({ s }: { s: CoachState }) {
           ))}
         </ul>
       </div>
-      <p className="mt-3 rounded-[12px] bg-ink px-3 py-2.5 text-[13px] leading-relaxed text-bg"><b className="text-highlight">배운 것</b> {lesson}</p>
+      <p className="mt-3 rounded-input bg-ink px-3 py-2.5 text-[13px] leading-relaxed text-bg"><b className="text-highlight">배운 것</b> {lesson}</p>
       {total > 0 && by[weakest] < top && (
         <p className="mt-1.5 text-[12px] leading-relaxed text-sub">다음 주 제안: {CHANNELS[weakest].label} {by[weakest]}건 · {weakest === 'insta' ? <><Term t="스토리" />에 남은 수량 올리기</> : weakest === 'naver' ? <><Term t="소식" /> 한 번 더 올리기</> : <>POP를 눈높이로 옮기기</>}</p>
       )}
-      <p className="mt-1.5 text-[11px] text-sub">QR로 확인된 예약만 셌어요 (전화·현장 예약 제외). 잘됐어요 = 목표의 3분의 1 이상 (가정값).</p>
+      <p className="mt-1.5 text-micro text-sub">QR로 확인된 예약만 셌어요 (전화·현장 예약 제외). 잘됐어요 = 목표의 3분의 1 이상 (가정값).</p>
     </Panel>
   );
 }
@@ -339,7 +339,7 @@ function SoloTask({ s }: { s: CoachState }) {
       <p className="text-[17px] font-bold">혼자 해 보기 과제</p>
       <p className="mt-1 text-[15px] text-body">다음 주에 소식 1개를 초안 없이 혼자 올리기</p>
       {done ? (
-        <div className="coach-pop mt-4 flex items-center gap-3 rounded-[14px] bg-accent-soft p-3.5">
+        <div className="coach-pop mt-4 flex items-center gap-3 rounded-input bg-accent-soft p-3.5">
           <Stamp label="혼자" size={52} />
           <p className="text-[14px] leading-relaxed"><b>혼자 함 도장을 찍었어요.</b> 기본기 지도의 &lsquo;시즌 사전예약&rsquo; 칸이 바뀌었어요.</p>
         </div>
@@ -388,12 +388,12 @@ function ExecCalendar({ s }: { s: CoachState }) {
       <div className="flex items-center justify-between">
         <p className="text-[17px] font-bold">마케팅 실행 캘린더</p>
         <div className="flex items-center gap-1">
-          <button type="button" aria-label="이전 달" onClick={() => setShift(shift - 1)} className="flex size-9 items-center justify-center rounded-full text-[18px] text-sub">‹</button>
+          <button type="button" aria-label="이전 달" onClick={() => setShift(shift - 1)} className="flex size-9 items-center justify-center rounded-full text-heading text-sub">‹</button>
           <span className="min-w-[64px] text-center text-[14px] font-bold tabular-nums">{y}.{mo + 1}</span>
-          <button type="button" aria-label="다음 달" onClick={() => setShift(shift + 1)} className="flex size-9 items-center justify-center rounded-full text-[18px] text-sub">›</button>
+          <button type="button" aria-label="다음 달" onClick={() => setShift(shift + 1)} className="flex size-9 items-center justify-center rounded-full text-heading text-sub">›</button>
         </div>
       </div>
-      <div className="mt-3 grid grid-cols-7 gap-1 text-center text-[11px] text-sub">
+      <div className="mt-3 grid grid-cols-7 gap-1 text-center text-micro text-sub">
         {WD.map((w) => <span key={w}>{w}</span>)}
       </div>
       <ol className="mt-1 grid grid-cols-7 gap-1" aria-label={`${mo + 1}월 달력`}>
@@ -417,8 +417,8 @@ function ExecCalendar({ s }: { s: CoachState }) {
       <p className="mt-3 flex flex-wrap gap-x-3 gap-y-1.5 text-[12px] text-body">
         <span className="flex items-center gap-1"><span className="size-2.5 rounded-[3px] bg-highlight" />캠페인 기간</span>
         <span className="flex items-center gap-1"><span className="size-2.5 rounded-[3px] ring-2 ring-ink" />오늘</span>
-        <span className="flex items-center gap-1"><b className="text-[11px] text-insta">글 n</b>올린 콘텐츠</span>
-        <span className="flex items-center gap-1"><b className="text-[11px] text-good">QR n</b>그날 예약</span>
+        <span className="flex items-center gap-1"><b className="text-micro text-insta">글 n</b>올린 콘텐츠</span>
+        <span className="flex items-center gap-1"><b className="text-micro text-good">QR n</b>그날 예약</span>
       </p>
     </Panel>
   );
@@ -508,7 +508,7 @@ function ExecRate({ s }: { s: CoachState }) {
             <div className="flex h-[70px] w-full items-end rounded-[8px] bg-soft">
               <div className={`coach-bar w-full rounded-[8px] ${i === rows.length - 1 ? 'bg-accent' : 'bg-accent-2'}`} style={{ height: `${Math.max(4, x.r.pct)}%`, animationDelay: `${i * 50}ms` }} />
             </div>
-            <span className="text-[11px] text-sub">{i === rows.length - 1 ? '이번 주' : `${dateLabel(x.w)}~`}</span>
+            <span className="text-micro text-sub">{i === rows.length - 1 ? '이번 주' : `${dateLabel(x.w)}~`}</span>
           </div>
         ))}
       </div>
@@ -546,7 +546,7 @@ function Growth({ s }: { s: CoachState }) {
           const ser = growthSeries(s, g.key, weeks);
           const { last, pct } = lastChange(ser.values);
           return (
-            <li key={g.key} className="flex flex-col rounded-[16px] bg-soft p-3">
+            <li key={g.key} className="flex flex-col rounded-card bg-soft p-3">
               <div className="flex items-center justify-between gap-1">
                 <IconBadge name={GROWTH_ICON[g.key]?.icon ?? 'trend'} tone={GROWTH_ICON[g.key]?.tone ?? 'accent-soft'} size="sm" />
                 <SourceTag source={SRC_TAG[ser.src]} />
@@ -615,7 +615,7 @@ function MetricForm({ s, weeks, onDone }: { s: CoachState; weeks: string[]; onDo
           <span className="text-[14px] font-bold">{f.label} <span className="font-normal text-sub">· {f.hint}</span></span>
           <span className="flex items-center gap-2">
             <input inputMode="numeric" value={vals[f.key]} onChange={(e) => setVals({ ...vals, [f.key]: e.target.value })} placeholder="비우면 기록 안 함"
-              className="min-h-12 w-full rounded-[12px] border-[1.5px] border-off bg-bg px-3 text-[16px] tabular-nums outline-none focus:border-accent" />
+              className="min-h-12 w-full rounded-input border border-off bg-bg px-3 text-[16px] tabular-nums outline-none focus:border-accent" />
             <span className="w-12 shrink-0 text-[14px] text-sub">{f.unit}</span>
           </span>
         </label>
@@ -630,7 +630,7 @@ function Spark({ values, dashed, label }: { values: (number | null)[]; dashed: b
   const W = 140;
   const H = 36;
   const nums = values.filter((v): v is number => v != null);
-  if (nums.length < 2) return <p className="mt-2 flex h-9 items-center justify-center rounded-[8px] border border-dashed border-off text-[11px] text-sub">2주 넣으면 선이 생겨요</p>;
+  if (nums.length < 2) return <p className="mt-2 flex h-9 items-center justify-center rounded-[8px] border border-dashed border-off text-micro text-sub">2주 넣으면 선이 생겨요</p>;
   const min = Math.min(...nums);
   const max = Math.max(...nums);
   const span = max - min || 1;
@@ -663,7 +663,7 @@ function SalesCycle({ s }: { s: CoachState }) {
       <div className="mt-2 grid grid-cols-3 gap-2">
         {POS_GUIDES.map((g) => (
           <button key={g.id} type="button" onClick={() => setPos(g.id)} aria-pressed={pos === g.id}
-            className={`min-h-12 rounded-[12px] border-[1.5px] px-1 text-[13px] font-bold ${pos === g.id ? 'border-accent bg-accent text-bg' : 'border-off bg-bg'}`}>{g.label}</button>
+            className={`min-h-12 rounded-input border px-1 text-[13px] font-bold ${pos === g.id ? 'border-accent bg-accent text-bg' : 'border-off bg-bg'}`}>{g.label}</button>
         ))}
       </div>
       <ol className="mt-3 flex flex-col gap-1 text-[14px] text-body">
@@ -693,7 +693,7 @@ function SalesCycle({ s }: { s: CoachState }) {
     <Panel className="coach-rise">
       <div className="flex items-center justify-between">
         <p className="flex items-center gap-1.5 text-[17px] font-bold">매출 주기 <SourceTag source="example" /></p>
-        <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${high ? 'bg-good-soft text-good' : 'bg-highlight-soft text-ink'}`}>{high ? '신뢰도 높음' : '신뢰도 낮음'}</span>
+        <span className={`rounded-full px-2 py-0.5 text-micro font-bold ${high ? 'bg-good-soft text-good' : 'bg-highlight-soft text-ink'}`}>{high ? '신뢰도 높음' : '신뢰도 낮음'}</span>
       </div>
       <p className="mt-1 text-[13px] text-sub">{weeks}주 집계 · 원본 파일은 버렸어요</p>
 
@@ -701,7 +701,7 @@ function SalesCycle({ s }: { s: CoachState }) {
       <div className="mt-2 flex h-[120px] items-end gap-2" role="img" aria-label={SALES_WEEKDAY.map((d) => `${d.d} ${d.v}만 원`).join(', ')}>
         {SALES_WEEKDAY.map((d, i) => (
           <div key={d.d} className="flex flex-1 flex-col items-center gap-1.5">
-            <div className={`coach-bar w-full rounded-[6px] ${d.v === maxW ? 'bg-accent' : 'bg-accent-2'}`} style={{ height: `${(d.v / maxW) * 92}px`, animationDelay: `${i * 40}ms` }} />
+            <div className={`coach-bar w-full rounded-tag ${d.v === maxW ? 'bg-accent' : 'bg-accent-2'}`} style={{ height: `${(d.v / maxW) * 92}px`, animationDelay: `${i * 40}ms` }} />
             <span className="text-[12px] text-body">{d.d}</span>
           </div>
         ))}
@@ -719,7 +719,7 @@ function SalesCycle({ s }: { s: CoachState }) {
         ))}
       </ul>
 
-      <p className="mt-4 rounded-[14px] bg-highlight-soft px-4 py-3 text-[14px] leading-relaxed font-bold">비는 시간: 평일 오후 2~5시. <Term t="타임 오퍼" /> 미션 후보로 올려 둘게요.</p>
+      <p className="mt-4 rounded-input bg-highlight-soft px-4 py-3 text-[14px] leading-relaxed font-bold">비는 시간: 평일 오후 2~5시. <Term t="타임 오퍼" /> 미션 후보로 올려 둘게요.</p>
       <p className="mt-3 text-[14px] leading-relaxed text-body">캠페인 기간 화요일 매출은 직전 4주 화요일 평균보다 12% 높았어요. 날씨·행사 같은 다른 이유가 섞였을 수 있어서 캠페인 덕분이라고 단정하진 않을게요.</p>
       <p className="mt-2 text-[12px] text-sub">믿을 수 있는 정도: 4주 낮음 · 8주 높음</p>
 
@@ -748,7 +748,7 @@ function MonthReport({ s, onLevelUp, hideLevel = false }: { s: CoachState; onLev
           <SourceTag source="example" />
         </div>
         <Display as="p" className="mt-2 text-[48px] leading-none text-accent tabular-nums">{profit >= 0 ? '+' : '−'}<Won v={Math.abs(profit)} /></Display>
-        <div className="mt-4 rounded-[14px] bg-soft p-4 text-[14px] leading-relaxed text-body tabular-nums">
+        <div className="mt-4 rounded-input bg-soft p-4 text-[14px] leading-relaxed text-body tabular-nums">
           <p>예약 매출 {qtySum}개 × {XMAS.price.toLocaleString()}원 = {sales.toLocaleString()}원</p>
           <p>− 원가 (홀케이크 {s.costRates.cake}%) {cost.toLocaleString()}원</p>
           <p>− 행사 비용 (POP 출력 등) {event.toLocaleString()}원</p>
@@ -761,9 +761,9 @@ function MonthReport({ s, onLevelUp, hideLevel = false }: { s: CoachState; onLev
             <li key={k} className="flex items-center justify-between">
               <span className="text-[15px]">{label}</span>
               <span className="flex items-center gap-2">
-                <button type="button" aria-label={`${label} 원가율 낮추기`} onClick={() => setRate(k, -5)} className="flex size-11 items-center justify-center rounded-[10px] border-[1.5px] border-off bg-bg text-[18px] font-bold">−</button>
+                <button type="button" aria-label={`${label} 원가율 낮추기`} onClick={() => setRate(k, -5)} className="flex size-11 items-center justify-center rounded-[10px] border border-off bg-bg text-heading font-bold">−</button>
                 <span className="w-12 text-center text-[15px] font-bold tabular-nums">{s.costRates[k]}%</span>
-                <button type="button" aria-label={`${label} 원가율 높이기`} onClick={() => setRate(k, 5)} className="flex size-11 items-center justify-center rounded-[10px] border-[1.5px] border-off bg-bg text-[18px] font-bold">+</button>
+                <button type="button" aria-label={`${label} 원가율 높이기`} onClick={() => setRate(k, 5)} className="flex size-11 items-center justify-center rounded-[10px] border border-off bg-bg text-heading font-bold">+</button>
               </span>
             </li>
           ))}
@@ -782,7 +782,7 @@ function MonthReport({ s, onLevelUp, hideLevel = false }: { s: CoachState; onLev
           <span className="text-[13px] text-sub">혼자 함 {solo}/{SKILLS.length}</span>
         </div>
         <SkillMap skills={s.skills} />
-        <p className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-sub">
+        <p className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-micro text-sub">
           <span className="flex items-center gap-1"><span className="size-2.5 rounded-full bg-accent" />혼자 함</span>
           <span className="flex items-center gap-1"><span className="size-2.5 rounded-full bg-accent-soft" />같이 함</span>
           <span className="flex items-center gap-1"><span className="size-2.5 rounded-full border border-dashed border-accent" />배우는 중</span>
@@ -820,7 +820,7 @@ function SkillMap({ skills }: { skills: Record<string, SkillState> }) {
         return (
           <li key={k.id} className="coach-rise flex flex-col items-center gap-1.5 text-center" style={{ animationDelay: `${i * 30}ms` }}>
             <span className={v === 'none' ? 'opacity-50' : ''}><Stamp label={STAMP[v].label} size={52} tone={STAMP[v].tone} /></span>
-            <span className={`text-[11px] leading-tight ${v === 'solo' ? 'font-bold text-ink' : 'text-sub'}`}>{k.label}</span>
+            <span className={`text-micro leading-tight ${v === 'solo' ? 'font-bold text-ink' : 'text-sub'}`}>{k.label}</span>
           </li>
         );
       })}
@@ -831,9 +831,9 @@ function SkillMap({ skills }: { skills: Record<string, SkillState> }) {
 function LevelUp({ onClose }: { onClose: () => void }) {
   return (
     <div className="coach-fade fixed inset-0 z-[60] flex items-center justify-center bg-overlay px-6" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label="2단계 열림" onClick={(e) => e.stopPropagation()} className="coach-pop relative w-full max-w-[360px] overflow-hidden rounded-[28px] bg-bg px-6 pt-9 pb-6 text-center">
+      <div role="dialog" aria-modal="true" aria-label="2단계 열림" onClick={(e) => e.stopPropagation()} className="coach-pop relative w-full max-w-[360px] overflow-hidden rounded-sheet bg-bg px-6 pt-9 pb-6 text-center">
         <div className="mx-auto flex justify-center gap-1.5">
-          {['레디', '셋', '고'].map((t) => <span key={t} className="rounded-[10px] bg-accent px-3 py-1.5 font-display text-[18px] text-bg"><span className="glyph-mid">{t}</span></span>)}
+          {['레디', '셋', '고'].map((t) => <span key={t} className="rounded-[10px] bg-accent px-3 py-1.5 font-display text-heading text-bg"><span className="glyph-mid">{t}</span></span>)}
         </div>
         <p className="mt-4 text-[13px] font-bold text-accent">1단계 졸업</p>
         <Display as="h2" className="mt-1 text-[28px]">2단계가 열렸어요</Display>

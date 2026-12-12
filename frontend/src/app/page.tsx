@@ -168,7 +168,7 @@ export default function HomePage() {
                     icon={<Pic name={posted ? 'done' : pic} className="size-10 shrink-0" />}
                     title={<span className={`block truncate ${posted ? 'text-sub line-through' : ''}`}>{it.title}</span>}
                     sub={`${it.day}요일${it.day !== dayName && weekTab === 'today' ? ' · 밀린 것' : ''}`}
-                    right={<span className={`${BTN.pill} ${posted ? 'text-good' : ''}`}>{xmas ? `예약 ${qty}/${XMAS.limit}` : posted ? '완료' : weekTab === 'today' ? '하기' : statusText(it, st)}</span>} />
+                    right={<span className={posted ? BTN.pill.replace('text-ink', 'text-good') : BTN.pill}>{xmas ? `예약 ${qty}/${XMAS.limit}` : posted ? '완료' : weekTab === 'today' ? '하기' : statusText(it, st)}</span>} />
                 </li>
               );
             })}

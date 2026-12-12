@@ -94,7 +94,7 @@ export function NaverMap({ places, selectedId, onSelect, keyId }: { places: Plac
   }, [state, places, selectedId, onSelect]);
 
   if (state?.ok && withCoords.length) {
-    return <div ref={el} className="h-[220px] w-full overflow-hidden rounded-[14px] bg-soft" role="application" aria-label="네이버 지도: 핀을 눌러 가게를 고르세요" />;
+    return <div ref={el} className="h-[220px] w-full overflow-hidden rounded-input bg-soft" role="application" aria-label="네이버 지도: 핀을 눌러 가게를 고르세요" />;
   }
   return <MiniMap places={withCoords} selectedId={selectedId} onSelect={onSelect} note={state ? (keyId ? state.reason : '지도 키를 넣으면 네이버 지도로 보여요 (설정 탭)') : '지도를 불러오는 중…'} />;
 }
@@ -107,7 +107,7 @@ function escapeHtml(t: string) {
 function MiniMap({ places, selectedId, onSelect, note }: { places: Place[]; selectedId?: string; onSelect: (p: Place) => void; note: string }) {
   const W = 320;
   const H = 170;
-  if (!places.length) return <p className="rounded-[14px] bg-soft px-4 py-6 text-center text-[13px] text-sub">{note}</p>;
+  if (!places.length) return <p className="rounded-input bg-soft px-4 py-6 text-center text-[13px] text-sub">{note}</p>;
   const lats = places.map((p) => p.lat!);
   const lngs = places.map((p) => p.lng!);
   const [minLat, maxLat, minLng, maxLng] = [Math.min(...lats), Math.max(...lats), Math.min(...lngs), Math.max(...lngs)];
@@ -116,7 +116,7 @@ function MiniMap({ places, selectedId, onSelect, note }: { places: Place[]; sele
   const x = (lng: number) => 30 + ((lng - minLng) / spanLng) * (W - 60);
   const y = (lat: number) => H - 26 - ((lat - minLat) / spanLat) * (H - 52);
   return (
-    <div className="rounded-[14px] bg-soft p-2">
+    <div className="rounded-input bg-soft p-2">
       <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="검색 결과 위치 그림">
         <path d={`M0 ${H * 0.62} L${W} ${H * 0.38}`} className="stroke-off" strokeWidth="10" strokeLinecap="round" />
         <path d={`M${W * 0.35} 0 L${W * 0.42} ${H}`} className="stroke-off" strokeWidth="7" strokeLinecap="round" />
@@ -130,7 +130,7 @@ function MiniMap({ places, selectedId, onSelect, note }: { places: Place[]; sele
           );
         })}
       </svg>
-      <p className="px-1 pb-1 text-[11px] text-sub">{note}</p>
+      <p className="px-1 pb-1 text-micro text-sub">{note}</p>
     </div>
   );
 }

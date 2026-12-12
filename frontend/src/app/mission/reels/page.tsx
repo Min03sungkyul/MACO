@@ -217,7 +217,7 @@ export default function ReelsPage() {
           <p className="text-[14px] text-sub">릴스 · {topic}</p>
           <StepDots total={4} at={step} />
         </div>
-        <Display className="mt-1.5 text-[26px]">장면 {shots.length}개만 찍으면<br />나머지는 코치가</Display>
+        <Display className="mt-1.5 text-[26px]">장면 {shots.length}개만 찍으면<br />나머지는 <span className="text-accent">코치가</span></Display>
       </header>
 
       {/* ① 촬영 가이드 */}
@@ -235,15 +235,15 @@ export default function ReelsPage() {
               <li key={sh.name} className="flex items-center gap-3 border-b border-line py-2 last:border-0">
                 {c ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={c.thumb} alt={`${sh.name} 장면`} className="h-12 w-[34px] shrink-0 rounded-[6px] bg-soft object-cover" />
+                  <img src={c.thumb} alt={`${sh.name} 장면`} className="h-12 w-[34px] shrink-0 rounded-tag bg-soft object-cover" />
                 ) : (
-                  <span className="flex h-12 w-[34px] shrink-0 items-center justify-center rounded-[6px] bg-soft font-display text-[16px] text-sub">{i + 1}</span>
+                  <span className="flex h-12 w-[34px] shrink-0 items-center justify-center rounded-tag bg-soft font-display text-[16px] text-sub">{i + 1}</span>
                 )}
                 <span className="min-w-0 flex-1">
                   <span className="block text-[15px] font-bold">{sh.name} <span className="text-[12px] font-normal text-sub">{sh.sec}초</span></span>
                   <span className="block truncate text-[12px] text-sub">{sh.tip}</span>
                 </span>
-                <button type="button" disabled={making} onClick={() => shoot(i)} className={`min-h-10 shrink-0 rounded-full px-3.5 text-[13px] font-bold ${c ? 'border-[1.5px] border-off text-ink' : 'bg-ink text-bg'}`}>{c ? '다시' : '찍기'}</button>
+                <button type="button" disabled={making} onClick={() => shoot(i)} className={`min-h-10 shrink-0 rounded-full px-3.5 text-[13px] font-bold ${c ? 'border border-off text-ink' : 'bg-ink text-bg'}`}>{c ? '다시' : '찍기'}</button>
               </li>
             );
           })}
@@ -293,7 +293,7 @@ export default function ReelsPage() {
           {level === 'self' && (
             <div className="coach-fade mt-4">
               <label className="flex flex-col gap-1 text-[15px] font-bold" htmlFor="my-hook">첫 문구 (직접 써 보기)</label>
-              <input id="my-hook" value={myHook} onChange={(e) => setMyHook(e.target.value.slice(0, 20))} placeholder={`예: ${hookFor(topic, kw)}`} className="mt-1 min-h-12 w-full rounded-[12px] border-[1.5px] border-line bg-bg px-3 text-[15px]" />
+              <input id="my-hook" value={myHook} onChange={(e) => setMyHook(e.target.value.slice(0, 20))} placeholder={`예: ${hookFor(topic, kw)}`} className="mt-1 min-h-12 w-full rounded-input border border-line bg-bg px-3 text-[15px]" />
               <CoachCheck items={hookChecks(myHook, kw)} />
             </div>
           )}
@@ -318,7 +318,7 @@ export default function ReelsPage() {
           <p className="mt-0.5 text-[12px] text-sub">첫 2초에 크게 나와요. 손이 멈출 말을 고르세요.</p>
           <div className="mt-3 flex flex-col gap-2">
             {Array.from(new Set([plan.hook, ...plan.hooks].filter(Boolean))).slice(0, 4).map((h) => (
-              <button key={h} type="button" onClick={() => void build({ ...plan, hook: h.slice(0, 16) })} className="min-h-12 rounded-[12px] border-[1.5px] border-line bg-bg px-3 text-left text-[16px] font-bold active:border-accent">“{h}”</button>
+              <button key={h} type="button" onClick={() => void build({ ...plan, hook: h.slice(0, 16) })} className="min-h-12 rounded-input border border-line bg-bg px-3 text-left text-[16px] font-bold active:border-accent">“{h}”</button>
             ))}
           </div>
         </Panel>
@@ -331,11 +331,11 @@ export default function ReelsPage() {
             <p className="text-[16px] font-bold">③ 다 만들었어요</p>
             {planSrc && <SourceTag source={planSrc.source} />}
           </div>
-          <video src={out.url} controls playsInline className="mx-auto mt-3 aspect-[9/16] w-full max-w-[240px] rounded-[14px] bg-ink" />
+          <video src={out.url} controls playsInline className="mx-auto mt-3 aspect-[9/16] w-full max-w-[240px] rounded-input bg-ink" />
           <p className="mt-2 text-center text-[12px] text-sub">{(plan.scenes.reduce((n, x) => n + x.duration, 0) + 2.5).toFixed(0)}초 · 720×1280 · {out.mime.startsWith('video/mp4') ? 'mp4' : 'webm'} · {(out.blob.size / 1024 / 1024).toFixed(1)}MB</p>
           <SourceNote source={planSrc?.source} note={planSrc?.note} className="mt-1 text-center text-[12px] text-sub" />
 
-          <div className="mt-3 rounded-[14px] bg-accent-soft p-3.5" data-testid="coach-notes">
+          <div className="mt-3 rounded-input bg-accent-soft p-3.5" data-testid="coach-notes">
             <p className="text-[13px] font-bold text-accent">코치 해설 · 왜 이렇게 만들었나요</p>
             <ol className="mt-1.5 flex flex-col gap-1 text-[13px] leading-snug text-body">
               {plan.why.slice(0, 3).map((w, i) => <li key={i}>{i + 1}. {w}</li>)}
@@ -343,13 +343,13 @@ export default function ReelsPage() {
             {plan.tryNext && <p className="mt-2 text-[13px] font-semibold">다음엔 직접: {plan.tryNext}</p>}
           </div>
 
-          <details className="mt-3 rounded-[12px] bg-soft p-3" open={level === 'self'}>
+          <details className="mt-3 rounded-input bg-soft p-3" open={level === 'self'}>
             <summary className="cursor-pointer text-[14px] font-bold">캡션·해시태그 {level === 'self' ? '고치기' : '보기'}</summary>
-            <textarea aria-label="캡션과 해시태그" value={caption} onChange={(e) => setCaption(e.target.value.slice(0, 2200))} rows={5} className="mt-2 w-full rounded-[12px] border-[1.5px] border-line bg-bg p-3 text-[14px] leading-relaxed" />
+            <textarea aria-label="캡션과 해시태그" value={caption} onChange={(e) => setCaption(e.target.value.slice(0, 2200))} rows={5} className="mt-2 w-full rounded-input border border-line bg-bg p-3 text-[14px] leading-relaxed" />
             {level === 'self' && <CoachCheck items={captionChecks(caption, kw, brief.near)} />}
             <p className="mt-1 text-[12px] text-sub">올리기 좋은 시간: {plan.postTime}</p>
           </details>
-          <details className="mt-2 rounded-[12px] bg-soft p-3">
+          <details className="mt-2 rounded-input bg-soft p-3">
             <summary className="cursor-pointer text-[14px] font-bold">자막 고치기 ({plan.scenes.length}장면)</summary>
             <SubtitleEditor plan={plan} onChange={setPlan} />
             <button type="button" disabled={making} onClick={() => void build(plan)} className={`${BTN.outline} mt-3 min-h-12 w-full`}>고친 자막으로 다시 만들기</button>
@@ -392,7 +392,7 @@ function captionChecks(c: string, kw: string, near: string): Check[] {
 function CoachCheck({ items }: { items: Check[] }) {
   const ok = items.filter((i) => i.ok).length;
   return (
-    <div className="mt-2 rounded-[12px] bg-bg p-3" data-testid="coach-check">
+    <div className="mt-2 rounded-input bg-bg p-3" data-testid="coach-check">
       <p className="text-[12px] font-bold text-accent">코치 첨삭 {ok}/{items.length}</p>
       <ul className="mt-1 flex flex-col gap-0.5 text-[13px]">
         {items.map((i) => <li key={i.text} className={i.ok ? 'text-good' : 'text-body'}>{i.ok ? '✓' : '○'} {i.text}</li>)}
@@ -416,18 +416,18 @@ function SubtitleEditor({ plan, onChange }: { plan: ReelsPlan; onChange: (p: Ree
     <div className="mt-3 flex flex-col gap-2">
       <label className="flex flex-col gap-1 text-[12px] font-semibold text-sub">
         첫 장면 큰 문구
-        <input value={plan.hook} maxLength={20} onChange={(e) => onChange({ ...plan, hook: e.target.value })} className="min-h-11 rounded-[10px] border-[1.5px] border-line bg-bg px-2.5 text-[15px] font-normal text-ink" />
+        <input value={plan.hook} maxLength={20} onChange={(e) => onChange({ ...plan, hook: e.target.value })} className="min-h-11 rounded-[10px] border border-line bg-bg px-2.5 text-[15px] font-normal text-ink" />
       </label>
       {plan.scenes.map((sc, i) => (
         <label key={i} className="flex flex-col gap-1 text-[12px] font-semibold text-sub">
           장면 {i + 1} · 클립 {sc.clip + 1} · {sc.duration.toFixed(1)}초
-          <input value={sc.subtitle} maxLength={30} onChange={(e) => onChange({ ...plan, scenes: plan.scenes.map((x, j) => (j === i ? { ...x, subtitle: e.target.value } : x)) })} className="min-h-11 rounded-[10px] border-[1.5px] border-line bg-bg px-2.5 text-[15px] font-normal text-ink" />
+          <input value={sc.subtitle} maxLength={30} onChange={(e) => onChange({ ...plan, scenes: plan.scenes.map((x, j) => (j === i ? { ...x, subtitle: e.target.value } : x)) })} className="min-h-11 rounded-[10px] border border-line bg-bg px-2.5 text-[15px] font-normal text-ink" />
         </label>
       ))}
       <label className="flex flex-col gap-1 text-[12px] font-semibold text-sub">
         끝 장면 (가게 이름 · 위치)
-        <input value={plan.endLine1} maxLength={20} onChange={(e) => onChange({ ...plan, endLine1: e.target.value })} className="min-h-11 rounded-[10px] border-[1.5px] border-line bg-bg px-2.5 text-[15px] font-normal text-ink" />
-        <input value={plan.endLine2} maxLength={30} onChange={(e) => onChange({ ...plan, endLine2: e.target.value })} className="min-h-11 rounded-[10px] border-[1.5px] border-line bg-bg px-2.5 text-[15px] font-normal text-ink" />
+        <input value={plan.endLine1} maxLength={20} onChange={(e) => onChange({ ...plan, endLine1: e.target.value })} className="min-h-11 rounded-[10px] border border-line bg-bg px-2.5 text-[15px] font-normal text-ink" />
+        <input value={plan.endLine2} maxLength={30} onChange={(e) => onChange({ ...plan, endLine2: e.target.value })} className="min-h-11 rounded-[10px] border border-line bg-bg px-2.5 text-[15px] font-normal text-ink" />
       </label>
     </div>
   );

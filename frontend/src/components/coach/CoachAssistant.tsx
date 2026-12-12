@@ -144,7 +144,7 @@ export function CoachAssistant() {
       {showFab && <div aria-hidden className="h-[60px]" />}
       {showFab && !open && (
         <button type="button" onClick={() => { setOpen(true); setView('chat'); }} aria-label="코치에게 묻기"
-          className="coach-rise fixed right-[max(16px,calc(50%-var(--container-app)/2+16px))] bottom-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+14px)] z-40 flex h-[52px] items-center gap-1.5 rounded-full border border-line bg-bg pr-4 pl-1.5 text-ink shadow-[0_8px_24px_rgb(0_0_0/0.16)] transition active:scale-95">
+          className="coach-rise fixed right-[max(16px,calc(50%-var(--container-app)/2+16px))] bottom-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+14px)] z-40 flex h-[52px] items-center gap-1.5 rounded-full border border-line bg-bg pr-4 pl-1.5 text-ink shadow-float transition active:scale-95">
           <span className="relative flex">
             <Pic name="coach" className="size-10" />
             <span className="absolute right-0 bottom-0.5 size-2.5 rounded-full border-2 border-bg bg-good" aria-hidden />
@@ -156,7 +156,7 @@ export function CoachAssistant() {
       {open && (
         <div className="coach-fade fixed inset-0 z-[70] flex items-end justify-center bg-overlay" onClick={close}>
           <div role="dialog" aria-modal="true" aria-label="코치에게 묻기" onClick={(e) => e.stopPropagation()}
-            className="coach-sheet flex h-[88dvh] w-full max-w-app flex-col overflow-hidden rounded-t-[24px] bg-bg">
+            className="coach-sheet flex h-[88dvh] w-full max-w-app flex-col overflow-hidden rounded-t-sheet bg-bg">
             {/* 머리 */}
             <div className="flex items-center gap-3 border-b border-line px-4 py-3">
               <Pic name="coach" className="size-11" />
@@ -189,7 +189,7 @@ export function CoachAssistant() {
                   {msgs.length === 0 && (
                     <div className="mt-3 flex flex-col items-start gap-2">
                       {samples.map((t) => (
-                        <button key={t} type="button" onClick={() => void send(t)} className="rounded-full border-[1.5px] border-accent bg-accent-soft px-3.5 py-2 text-left text-[14px] font-semibold text-accent">{t}</button>
+                        <button key={t} type="button" onClick={() => void send(t)} className="rounded-full border border-accent bg-accent-soft px-3.5 py-2 text-left text-[14px] font-semibold text-accent">{t}</button>
                       ))}
                     </div>
                   )}
@@ -210,7 +210,7 @@ export function CoachAssistant() {
                   <textarea id="coach-chat" value={draft} rows={1} maxLength={600} placeholder="코치에게 물어보세요"
                     onChange={(e) => setDraft(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(draft); } }}
-                    className="max-h-28 min-h-12 flex-1 resize-none rounded-[16px] bg-soft px-4 py-3 text-[15px] leading-snug outline-none focus:ring-2 focus:ring-accent" />
+                    className="max-h-28 min-h-12 flex-1 resize-none rounded-card bg-soft px-4 py-3 text-[15px] leading-snug outline-none focus:ring-2 focus:ring-accent" />
                   <button type="submit" disabled={busy || !draft.trim()} aria-label="보내기"
                     className="flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-bg disabled:bg-off"><Icon name="send" className="size-5" /></button>
                 </form>
@@ -226,11 +226,11 @@ export function CoachAssistant() {
 /** 코치 제안 카드: [할 일에 추가] → 홈 오늘 할 일 맨 위 */
 function OfferCard({ item, added, onAdd, onSkip, onGo }: { item: Offer; added: boolean; onAdd: () => void; onSkip: () => void; onGo: () => void }) {
   return (
-    <div className="coach-pop mt-2 ml-11 rounded-[18px] border-[1.5px] border-accent bg-bg p-3.5 shadow-[0_6px_18px_rgb(0_0_0/0.08)]">
+    <div className="coach-pop mt-2 ml-11 rounded-card border border-accent bg-bg p-3.5 shadow-float">
       <div className="flex items-center gap-3">
         <Pic name={item.id === 'xmas' ? 'cake' : 'event'} className="size-12" />
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-bold text-accent">AI 할 일 추천</p>
+          <p className="text-micro font-bold text-accent">AI 할 일 추천</p>
           <p className="text-[15px] leading-snug font-bold">{item.title}</p>
           <p className="text-[12px] text-sub">{item.sub} · 약 {item.minutes}분</p>
         </div>
@@ -242,8 +242,8 @@ function OfferCard({ item, added, onAdd, onSkip, onGo }: { item: Offer; added: b
         </div>
       ) : (
         <div className="mt-3 grid grid-cols-[1fr_auto] gap-2">
-          <button type="button" onClick={onAdd} className="min-h-11 rounded-[12px] bg-accent text-[15px] font-bold text-bg">할 일에 추가</button>
-          <button type="button" onClick={onSkip} className="min-h-11 rounded-[12px] bg-soft px-4 text-[14px] font-semibold text-sub">괜찮아요</button>
+          <button type="button" onClick={onAdd} className="min-h-11 rounded-input bg-accent text-[15px] font-bold text-bg">할 일에 추가</button>
+          <button type="button" onClick={onSkip} className="min-h-11 rounded-input bg-soft px-4 text-[14px] font-semibold text-sub">괜찮아요</button>
         </div>
       )}
     </div>
@@ -255,7 +255,7 @@ function Bubble({ role, children }: { role: Msg['role']; children: React.ReactNo
   return (
     <div className={`mt-3 flex ${me ? 'justify-end' : 'justify-start'} gap-2`}>
       {!me && <Pic name="coach" className="size-9" />}
-      <p className={`max-w-[80%] rounded-[18px] px-4 py-2.5 text-[15px] leading-relaxed whitespace-pre-wrap ${me ? 'rounded-br-[6px] bg-accent text-bg' : 'rounded-tl-[6px] bg-soft text-ink'}`}>{children}</p>
+      <p className={`max-w-[80%] rounded-card px-4 py-2.5 text-[15px] leading-relaxed whitespace-pre-wrap ${me ? 'rounded-br-[6px] bg-accent text-bg' : 'rounded-tl-[6px] bg-soft text-ink'}`}>{children}</p>
     </div>
   );
 }

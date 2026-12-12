@@ -18,7 +18,7 @@ export default function MissionAllPage() {
     <main className="flex flex-col gap-3 pb-4">
       <header className="flex h-14 items-center gap-1">
         <button type="button" aria-label="뒤로" onClick={() => router.push('/mission')} className="-ml-2 flex size-10 items-center justify-center text-[24px]">‹</button>
-        <h1 className="text-[22px] font-extrabold">전략 미션</h1>
+        <h1 className="text-title font-extrabold">전략 미션</h1>
       </header>
       <p className="px-1 text-[15px] leading-relaxed text-body">앱 사용법이 아니라 마케팅 원리를 익히는 미션이에요. 코치가 점검 결과를 보고 한 주에 하나씩 골라 드려요.</p>
 
@@ -58,7 +58,7 @@ export default function MissionAllPage() {
         {picked && (
           <>
             <p className="text-[15px] text-body"><b>담긴 원리</b> · {picked.principle}</p>
-            <p className="mt-2 rounded-[12px] bg-soft px-4 py-3 text-[14px]"><b>이렇게 써요</b> · {picked.example}</p>
+            <p className="mt-2 rounded-input bg-soft px-4 py-3 text-[14px]"><b>이렇게 써요</b> · {picked.example}</p>
             <p className="mt-3 text-[13px] text-sub">한 주에 미션 하나. 이번 주 미션을 끝내면 코치가 결과를 보고 다음 미션을 골라 드려요. <span className="font-semibold">[준비 중]</span></p>
           </>
         )}

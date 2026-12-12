@@ -22,7 +22,7 @@ const TONE: Record<Source | 'none', string> = {
 export function SourceTag({ source, className = '' }: { source: Source | 'none'; className?: string }) {
   const s = useCoach();
   if (source === 'example' && isDemoStore(s)) return null;
-  return <span className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-bold ${TONE[source]} ${className}`}>{LABEL[source]}</span>;
+  return <span className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-micro font-bold ${TONE[source]} ${className}`}>{LABEL[source]}</span>;
 }
 
 /** 출처 메모 (예: "AI 키가 없어 기본 문안으로 만들었어요"). 안양 카페의 기본값 메모와 내부 코드(NO_KEY)는 숨긴다 */

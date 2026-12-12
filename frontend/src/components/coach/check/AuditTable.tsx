@@ -85,9 +85,9 @@ export function AuditTable({ rows, title = '판정표' }: { rows: Row[]; title?:
                       <SourceTag source={r.source} />
                     </button>
                     {on && (
-                      <div className="coach-fade mx-3 mb-3 rounded-[12px] bg-soft p-3 text-[13px] leading-relaxed">
+                      <div className="coach-fade mx-3 mb-3 rounded-input bg-soft p-3 text-[13px] leading-relaxed">
                         <p className="text-body">{r.why}</p>
-                        <p className="mt-1.5"><b>기준</b> <span className="text-body">{r.rule}</span> <span className="text-[11px] text-sub">(가정값)</span></p>
+                        <p className="mt-1.5"><b>기준</b> <span className="text-body">{r.rule}</span> <span className="text-micro text-sub">(가정값)</span></p>
                         <p><b>지금</b> <span className="text-body">{r.status === 'unknown' ? GROUPS[r.group].unknown : r.value}</span></p>
                         {guide && r.status !== 'good' && r.status !== 'unknown' && <p className="mt-1.5"><b>고치는 곳</b> <span className="text-body">{guide.where}</span></p>}
                         {r.fix && r.status !== 'good' && r.status !== 'unknown' && (

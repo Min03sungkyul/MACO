@@ -23,14 +23,14 @@ export default function FixPage() {
     return () => clearTimeout(t);
   }, [mounted]);
 
-  if (!mounted) return <main className="pt-5"><div className="h-60 animate-pulse rounded-card bg-bg" /></main>;
+  if (!mounted) return <main className="pt-5"><div className="h-60 animate-pulse rounded-card bg-bg shadow-card" /></main>;
 
   return (
     <main className="flex flex-col gap-3 pt-4">
       <button type="button" onClick={() => router.push('/mission')} className="-ml-1 flex min-h-8 items-center gap-1 self-start text-[14px] text-sub">‹ 미션</button>
       <header>
         <p className="text-[14px] text-sub">정보 채우기 · 플레이스 · 인스타</p>
-        <Display className="mt-1.5 text-[26px]">{gaps.length ? <>빈칸 {gaps.length}개,<br />급한 것부터 채워요</> : <>채울 빈칸이 없어요</>}</Display>
+        <Display className="mt-1.5 text-[26px]">{gaps.length ? <>빈칸 <span className="text-accent">{gaps.length}개</span>,<br />급한 것부터 채워요</> : <>채울 빈칸이 없어요</>}</Display>
         <p className="mt-2 text-[13px] text-sub">스마트플레이스·인스타 앱에서 직접 고치고 [고쳤어요]를 눌러요. 점수에 바로 반영되고, 캡처를 다시 올리면 캡처 값으로 다시 판정해요.</p>
       </header>
 
@@ -48,7 +48,7 @@ export default function FixPage() {
           <Panel key={r.id} className={`coach-rise ${on ? 'opacity-60' : ''}`}>
             <div id={`fix-${r.id}`} className="scroll-mt-20" />
             <div className="flex items-center gap-3">
-              <span className="w-5 font-display text-[22px] text-accent">{i + 1}</span>
+              <span className="w-5 font-display text-title text-accent">{i + 1}</span>
               <StatusDot status={r.status} />
               <div className="min-w-0 flex-1">
                 <p className="text-[16px] font-bold">{r.label} <span className="text-[13px] font-semibold text-sub">· {STATUS_TEXT[r.status]}</span></p>
@@ -57,7 +57,7 @@ export default function FixPage() {
             </div>
             <p className="mt-2 text-[14px] leading-relaxed text-body">{r.why}</p>
             {g ? (
-              <div className="mt-3 rounded-[12px] bg-soft p-3">
+              <div className="mt-3 rounded-input bg-soft p-3">
                 <p className="text-[13px] font-bold">{g.where}</p>
                 <ol className="mt-1.5 flex flex-col gap-1 text-[13px] leading-relaxed text-body">
                   {g.steps.map((t, j) => <li key={t}>{j + 1}. {t}</li>)}

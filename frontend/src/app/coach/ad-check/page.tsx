@@ -34,7 +34,7 @@ export default function AdCheckPage() {
       <Panel className="p-3">
         <label htmlFor="ad-text" className="sr-only">받은 광고 문자</label>
         <textarea id="ad-text" value={text} onChange={(e) => { setText(e.target.value.slice(0, 1000)); setChecked(false); }} rows={5} placeholder="예: [네이버 공식 협력사] 사장님, 플레이스 상위노출 1위 보장…"
-          className="w-full resize-none rounded-[12px] bg-soft p-3 text-[15px] leading-relaxed outline-none placeholder:text-sub focus:ring-2 focus:ring-accent/40" />
+          className="w-full resize-none rounded-input bg-soft p-3 text-[15px] leading-relaxed outline-none placeholder:text-sub focus:ring-2 focus:ring-accent/40" />
         <div className="mt-2 flex flex-wrap gap-1.5">
           <span className="self-center text-[12px] text-sub">자주 오는 문자:</span>
           {AD_SAMPLES.map((t, i) => (
@@ -49,7 +49,7 @@ export default function AdCheckPage() {
         <>
           <Panel className="coach-pop">
             <AdSignals text={text} detail />
-            <p className={`mt-4 rounded-[12px] px-4 py-3 text-[14px] font-semibold ${n >= 3 ? 'bg-bad-soft text-bad' : n >= 1 ? 'bg-highlight-soft text-ink' : 'bg-good-soft text-good'}`}>{verdict}</p>
+            <p className={`mt-4 rounded-input px-4 py-3 text-[14px] font-semibold ${n >= 3 ? 'bg-bad-soft text-bad' : n >= 1 ? 'bg-highlight-soft text-ink' : 'bg-good-soft text-good'}`}>{verdict}</p>
           </Panel>
           <Panel tone="soft">
             <p className="text-[15px] font-bold">계약 전에 물어볼 3가지</p>

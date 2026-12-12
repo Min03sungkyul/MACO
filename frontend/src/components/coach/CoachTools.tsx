@@ -87,9 +87,9 @@ export function CoachTools() {
             return (
               <li key={r.id}>
                 {r.href ? (
-                  <Link href={r.href} className="flex min-h-14 items-center gap-3 px-3 py-2">{inner}</Link>
+                  <Link href={r.href} className="flex min-h-13 items-center gap-3 px-3 py-2">{inner}</Link>
                 ) : (
-                  <button type="button" onClick={r.on} className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left">{inner}</button>
+                  <button type="button" onClick={r.on} className="flex min-h-13 w-full items-center gap-3 px-3 py-2 text-left">{inner}</button>
                 )}
               </li>
             );
@@ -126,15 +126,15 @@ function AskCoach() {
       <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); void ask(q); }}>
         <label className="sr-only" htmlFor="coach-q">질문</label>
         <input id="coach-q" value={q} onChange={(e) => setQ(e.target.value)} maxLength={200} placeholder="예: 릴스는 몇 초가 좋아요?"
-          className="min-h-12 min-w-0 flex-1 rounded-[12px] border-[1.5px] border-line bg-bg px-3 text-[15px] outline-none focus:border-accent" />
-        <button type="submit" disabled={busy || !q.trim()} className="min-h-12 shrink-0 rounded-[12px] bg-ink px-4 text-[15px] font-bold text-bg disabled:bg-off">{busy ? '…' : '묻기'}</button>
+          className="min-h-12 min-w-0 flex-1 rounded-input border border-line bg-bg px-3 text-[15px] outline-none focus:border-accent" />
+        <button type="submit" disabled={busy || !q.trim()} className="min-h-12 shrink-0 rounded-input bg-ink px-4 text-[15px] font-bold text-bg disabled:bg-off">{busy ? '…' : '묻기'}</button>
       </form>
       <div className="mt-2 flex flex-wrap gap-1.5">
         {SAMPLE_Q.map((t) => <Chip key={t} onClick={() => void ask(t)}>{t}</Chip>)}
       </div>
       {busy && <p className="mt-3 animate-pulse text-[14px] text-sub">코치가 생각하는 중…</p>}
       {ans && !busy && (
-        <div className="coach-fade mt-3 rounded-[14px] bg-soft p-4">
+        <div className="coach-fade mt-3 rounded-input bg-soft p-4">
           <div className="flex items-center justify-between gap-2">
             <p className="text-[13px] font-bold text-sub">Q. {ans.q}</p>
             <SourceTag source={ans.source} />
@@ -171,7 +171,7 @@ export function Courses() {
               <ul className="coach-fade pb-2">
                 {items.map((c, i) => (
                   <li key={c.id}>
-                    <Link href={`/course/${c.id}`} className="flex items-center gap-3 rounded-[12px] py-2.5">
+                    <Link href={`/course/${c.id}`} className="flex items-center gap-3 rounded-input py-2.5">
                       <span className={`flex size-8 shrink-0 items-center justify-center rounded-full text-[13px] font-bold tabular-nums ${c.ready ? 'bg-accent text-bg' : 'bg-soft text-sub'}`}>{i + 1}</span>
                       <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{c.title}</span>
                       <span className="shrink-0 text-[12px] text-sub">{c.ready ? '바로 가능' : c.level}</span>

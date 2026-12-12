@@ -126,13 +126,13 @@ export default function SettingsPage() {
   return (
     <main className="flex flex-col gap-3 pt-5">
       <header>
-        <h1 className="text-[22px] font-extrabold">설정</h1>
+        <h1 className="text-title font-extrabold">설정</h1>
         <p className="mt-0.5 text-[12px] text-sub">코치에게 얼마나 맡길지 정해요</p>
       </header>
 
       {/* 우리 가게 한 줄 */}
-      {!mounted || !brief ? <div className="h-16 animate-pulse rounded-card bg-bg" /> : (
-        <div className="coach-rise flex items-center gap-2 rounded-card bg-bg px-4 py-3">
+      {!mounted || !brief ? <div className="h-16 animate-pulse rounded-card bg-bg shadow-card" /> : (
+        <div className="coach-rise flex items-center gap-2 rounded-card bg-bg shadow-card px-4 py-3">
           <div className="min-w-0 flex-1">
             <p className="truncate text-[16px] font-bold">{brief.name} <span className="text-[12px] font-semibold text-sub">· {s.place ? (s.place.source === 'example' ? '우리 가게' : '네이버 정보') : `시연 가게`}</span></p>
             <p className="truncate text-[12px] text-sub">{brief.category} · 대표 메뉴 {brief.signature} · {TONES.find((t) => t.id === s.profile.tone)?.label}</p>
@@ -144,7 +144,7 @@ export default function SettingsPage() {
       {/* 마케팅 수준 (처음 만나기 진단) */}
       {mounted && (
         <Panel className="coach-rise flex items-center gap-3 p-4">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-accent text-[15px] font-bold text-bg">{SKILL_LABEL[skillOf(s.profile.experience)]}</span>
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-input bg-accent text-[15px] font-bold text-bg">{SKILL_LABEL[skillOf(s.profile.experience)]}</span>
           <div className="min-w-0 flex-1">
             <p className="text-[16px] font-bold">마케팅 수준 · {SKILL_LABEL[skillOf(s.profile.experience)]}</p>
             <p className="text-[12px] text-sub">{s.profile.diag ? `진단 ${s.profile.diag.score}점 · 이번 주 미션 난이도가 여기에 맞춰져요` : '진단하면 이번 주 미션 난이도가 맞춰져요'}</p>
@@ -210,12 +210,12 @@ export default function SettingsPage() {
                     <span className="block text-[15px] font-bold">{c.name}</span>
                     <span className="block truncate text-[12px] text-sub">{c.does}</span>
                   </span>
-                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${state === 'none' ? 'bg-soft text-sub' : 'bg-good-soft text-good'}`}>{STATE_LABEL[state]}</span>
+                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-micro font-bold ${state === 'none' ? 'bg-soft text-sub' : 'bg-good-soft text-good'}`}>{STATE_LABEL[state]}</span>
                   <span aria-hidden className="w-4 text-center text-sub">{on ? '−' : '+'}</span>
                 </button>
                 {on && (
                   <div className="coach-fade px-3 pb-4">
-                    <ol className="flex flex-col gap-1 rounded-[12px] bg-soft p-3 text-[13px] leading-relaxed text-body">
+                    <ol className="flex flex-col gap-1 rounded-input bg-soft p-3 text-[13px] leading-relaxed text-body">
                       {c.how.map((h, i) => <li key={h}>{i + 1}. {h}</li>)}
                       <li className="text-[12px] text-sub">사이트: {c.site}</li>
                     </ol>
@@ -266,10 +266,10 @@ export default function SettingsPage() {
         </div>
         <button type="button" disabled={healthBusy} onClick={() => void runHealth()} className={`${BTN.dark} mt-3 w-full`}>{healthBusy ? '점검 중…' : '전체 점검하기'}</button>
         {health && (
-          <ul className="coach-fade mt-3 flex flex-col divide-y divide-line rounded-[12px] border border-line">
+          <ul className="coach-fade mt-3 flex flex-col divide-y divide-line rounded-input border border-line">
             {health.map((h) => (
               <li key={h.label} className="flex items-start gap-2 px-3 py-2.5 text-[13px]">
-                <span className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${h.ok ? 'bg-good text-bg' : 'bg-off text-ink'}`}>{h.ok ? '✓' : '–'}</span>
+                <span className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full text-micro font-bold ${h.ok ? 'bg-good text-bg' : 'bg-off text-ink'}`}>{h.ok ? '✓' : '–'}</span>
                 <span className="w-28 shrink-0 font-semibold">{h.label}</span>
                 <span className="min-w-0 flex-1 text-body">{h.state}</span>
               </li>
@@ -282,13 +282,13 @@ export default function SettingsPage() {
         <div className="flex flex-col">
           <Row href="/demo">시연 순서·엔딩 카드</Row>
           <Row href={mounted ? `/c/pop?r=${s.room}` : '#'}>손님 예약 화면 열기 (이 기기)</Row>
-          <button type="button" disabled={s.weekOffset >= 4} onClick={() => { skipFourWeeks(); router.push('/result#month'); }} className="flex min-h-13 items-center justify-between rounded-[12px] px-3 text-left text-[15px] font-semibold disabled:text-sub">
+          <button type="button" disabled={s.weekOffset >= 4} onClick={() => { skipFourWeeks(); router.push('/result#month'); }} className="flex min-h-13 items-center justify-between rounded-input px-3 text-left text-[15px] font-semibold disabled:text-sub">
             4주 넘기기 (기록 채우기)<span className="text-sub">{s.weekOffset >= 4 ? '완료' : '⏩'}</span>
           </button>
-          <button type="button" onClick={() => clearKeys()} className="flex min-h-13 items-center justify-between rounded-[12px] px-3 text-left text-[15px] font-semibold">
+          <button type="button" onClick={() => clearKeys()} className="flex min-h-13 items-center justify-between rounded-input px-3 text-left text-[15px] font-semibold">
             이 기기에 저장한 키 모두 지우기<span className="text-sub">⌫</span>
           </button>
-          <button type="button" onClick={() => setResetAsk(true)} className="flex min-h-13 items-center justify-between rounded-[12px] px-3 text-left text-[15px] font-semibold text-bad">
+          <button type="button" onClick={() => setResetAsk(true)} className="flex min-h-13 items-center justify-between rounded-input px-3 text-left text-[15px] font-semibold text-bad">
             처음부터 다시 (초기화)<span>↺</span>
           </button>
         </div>
@@ -306,7 +306,7 @@ export default function SettingsPage() {
               <Field label="라스트오더" value={s.profile.lastOrder} placeholder="21:20" onChange={(v) => patch.profile({ lastOrder: v.slice(0, 5) })} />
               <label className="flex flex-col gap-1 text-[12px] font-semibold text-sub">
                 쉬는 날
-                <select value={s.profile.closedDay} onChange={(e) => patch.profile({ closedDay: e.target.value })} className="min-h-11 rounded-[10px] border-[1.5px] border-line bg-bg px-2 text-[15px] font-normal text-ink">
+                <select value={s.profile.closedDay} onChange={(e) => patch.profile({ closedDay: e.target.value })} className="min-h-11 rounded-[10px] border border-line bg-bg px-2 text-[15px] font-normal text-ink">
                   {CLOSED_DAYS.map((d) => <option key={d}>{d}</option>)}
                 </select>
               </label>
@@ -315,7 +315,7 @@ export default function SettingsPage() {
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {TONES.map((t) => <Chip key={t.id} on={s.profile.tone === t.id} onClick={() => patch.profile({ tone: t.id })}>{t.label}</Chip>)}
             </div>
-            <p className="mt-2 rounded-[12px] bg-soft px-3 py-2 text-[13px] text-body">예: {TONES.find((t) => t.id === s.profile.tone)?.sample}</p>
+            <p className="mt-2 rounded-input bg-soft px-3 py-2 text-[13px] text-body">예: {TONES.find((t) => t.id === s.profile.tone)?.sample}</p>
           </>
         )}
         <Link href="/check#pick" className={`${BTN.outline} mt-4 min-h-12 w-full`}>지도에서 다시 고르기</Link>
@@ -333,14 +333,14 @@ export default function SettingsPage() {
 }
 
 function Row({ href, children }: { href: string; children: ReactNode }) {
-  return <Link href={href} className="flex min-h-13 items-center justify-between rounded-[12px] px-3 text-[15px] font-semibold">{children}<span className="text-sub">›</span></Link>;
+  return <Link href={href} className="flex min-h-13 items-center justify-between rounded-input px-3 text-[15px] font-semibold">{children}<span className="text-sub">›</span></Link>;
 }
 
 function Field({ label, value, placeholder, onChange }: { label: string; value: string; placeholder: string; onChange: (v: string) => void }) {
   return (
     <label className="flex flex-col gap-1 text-[12px] font-semibold text-sub">
       {label}
-      <input value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} className="min-h-11 min-w-0 rounded-[10px] border-[1.5px] border-line bg-bg px-2.5 text-[15px] font-normal text-ink outline-none focus:border-accent" />
+      <input value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} className="min-h-11 min-w-0 rounded-[10px] border border-line bg-bg px-2.5 text-[15px] font-normal text-ink outline-none focus:border-accent" />
     </label>
   );
 }
@@ -357,7 +357,7 @@ function KeyInput({ label, placeholder, secret, value, onSave }: { label: string
           <span className="block text-[12px] font-semibold text-sub">{label}</span>
           <span className="block truncate text-[14px] font-semibold">{masked}</span>
         </span>
-        <button type="button" onClick={() => { setDraft(''); setEditing(true); }} className="min-h-10 rounded-[10px] border-[1.5px] border-off px-3 text-[13px] font-bold">바꾸기</button>
+        <button type="button" onClick={() => { setDraft(''); setEditing(true); }} className="min-h-10 rounded-[10px] border border-off px-3 text-[13px] font-bold">바꾸기</button>
         <button type="button" onClick={() => onSave('')} className="min-h-10 rounded-[10px] px-2 text-[13px] font-bold text-bad">지우기</button>
       </div>
     );
@@ -367,7 +367,7 @@ function KeyInput({ label, placeholder, secret, value, onSave }: { label: string
       <span className="text-[12px] font-semibold text-sub">{label}</span>
       <div className="flex gap-2">
         <input type={secret ? 'password' : 'text'} autoComplete="off" spellCheck={false} value={draft} placeholder={placeholder} onChange={(e) => setDraft(e.target.value.trim())}
-          className="min-h-11 min-w-0 flex-1 rounded-[10px] border-[1.5px] border-line bg-bg px-2.5 text-[14px] outline-none focus:border-accent" />
+          className="min-h-11 min-w-0 flex-1 rounded-[10px] border border-line bg-bg px-2.5 text-[14px] outline-none focus:border-accent" />
         <button type="submit" disabled={!draft} className="min-h-11 shrink-0 rounded-[10px] bg-ink px-3.5 text-[14px] font-bold text-bg disabled:bg-off">저장</button>
       </div>
     </form>

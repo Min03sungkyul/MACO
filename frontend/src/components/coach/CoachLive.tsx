@@ -56,7 +56,7 @@ export function CoachLive() {
 function LiveToast({ toast }: { toast: { key: number; text: string } }) {
   return (
     <div key={toast.key} role="status" className="coach-toast fixed inset-x-0 top-0 z-[60] mx-auto max-w-app px-3 pt-[calc(env(safe-area-inset-top)+10px)]">
-      <div className="flex items-center gap-3 rounded-[18px] bg-deep px-4 py-3 text-bg shadow-[0_8px_24px_rgb(0_0_0/0.25)]">
+      <div className="flex items-center gap-3 rounded-card bg-deep px-4 py-3 text-bg shadow-[0_8px_24px_rgb(0_0_0/0.25)]">
         <span className="relative flex size-9 shrink-0 items-center justify-center">
           <span aria-hidden className="coach-ping absolute inset-0 rounded-full bg-achieve/60" />
           <span className="relative flex size-9 items-center justify-center rounded-full bg-achieve text-lg">🔔</span>

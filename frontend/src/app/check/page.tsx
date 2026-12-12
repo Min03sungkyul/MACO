@@ -15,7 +15,7 @@ import { InstaAudit } from '@/components/coach/check/InstaAudit';
 import { RadarCard } from '@/components/coach/check/RadarCard';
 import { StorePicker } from '@/components/coach/check/StorePicker';
 import { TrendCard } from '@/components/coach/check/TrendCard';
-import { Display, Panel } from '@/components/coach/ui';
+import { BTN, Display, Panel } from '@/components/coach/ui';
 import { checkScore } from '@/lib/coach/score';
 import { patch, useCoach, useMounted } from '@/lib/coach/state';
 
@@ -53,7 +53,7 @@ export default function CheckPage() {
     return () => clearTimeout(t);
   }, [mounted]);
 
-  if (!mounted) return <main className="pt-5"><div className="h-60 animate-pulse rounded-card bg-bg" /></main>;
+  if (!mounted) return <main className="pt-5"><div className="h-60 animate-pulse rounded-card bg-bg shadow-card" /></main>;
   const started = !!s.place || !!s.insta;
   const pick = (t: Tab | null) => {
     setTab(t);
@@ -117,7 +117,7 @@ export default function CheckPage() {
       {started && <SummaryCard top={all.top} />}
 
       {started && (
-        <Link href="/mission" onClick={() => patch.check({ seen: true })} className="coach-pop mt-1 flex min-h-14 w-full items-center justify-center rounded-button bg-accent text-[17px] font-bold text-bg">
+        <Link href="/mission" onClick={() => patch.check({ seen: true })} className={`${BTN.primary} coach-pop mt-1 w-full`}>
           이 빈칸으로 이번 주 플랜 받기 →
         </Link>
       )}
