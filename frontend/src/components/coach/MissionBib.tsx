@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { DisplayNum } from './ui';
 
 /**
  * 이번 주 할 일 "배번" 카드 (Figma Mission bib). 레디·셋·고 달리기 콘셉트:
@@ -26,7 +27,7 @@ export function MissionBib({ head, week, big, title, sub, steps, note, tone = 'a
         <span key={pos} aria-hidden className={`absolute ${pos} z-10 size-3.5 rounded-full border-2 border-ink bg-bg`} />
       ))}
       <div className="px-6 pt-1 pb-6 text-center">
-        <p className={`font-display leading-[1.05] tracking-[-0.02em] text-ink tabular-nums ${stamp ? 'pr-14 text-[76px]' : 'text-[92px]'}`}>{big}</p>
+        <p className={`glyph-mid font-display leading-[1.05] tracking-[-0.02em] text-ink tabular-nums pr-[0.03em] ${stamp ? 'text-[76px]' : 'text-[92px]'}`}><DisplayNum text={big} /></p>
         <p className="mt-1 text-[21px] font-extrabold">{title}</p>
         <p className="mt-1 text-[15px] text-body">{sub}</p>
         {steps && (
@@ -38,7 +39,7 @@ export function MissionBib({ head, week, big, title, sub, steps, note, tone = 'a
       </div>
       {stamp && (
         <span className="coach-pop absolute top-[62px] right-4 flex size-16 rotate-12 items-center justify-center rounded-full border-[3px] border-good bg-bg font-display text-[20px] text-good">
-          {stamp}
+          <span className="glyph-mid">{stamp}</span>
         </span>
       )}
     </div>

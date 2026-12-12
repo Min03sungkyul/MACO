@@ -39,10 +39,18 @@ export function Display({ children, className = '', as: Tag = 'h1' }: { children
   return <Tag className={`font-display leading-[1.25] text-ink ${className}`}>{children}</Tag>;
 }
 
+/**
+ * 제목 글꼴에서 영문·숫자가 섞인 큰 글씨 (예: D-13, BT-0001).
+ * Black Han Sans는 숫자가 대문자보다 약 15% 낮게 그려져서, 숫자만 1.17배 키워 대문자와 높이를 맞춘다.
+ */
+export function DisplayNum({ text }: { text: string }) {
+  return <>{text.split(/(\d+)/).map((part, i) => (/^\d+$/.test(part) ? <span key={i} className="text-[1.17em] leading-none">{part}</span> : part))}</>;
+}
+
 /** 기본기 도장 ("혼자" · "같이") */
 export function Stamp({ label = '혼자', size = 52, tone = 'accent' }: { label?: string; size?: number; tone?: 'accent' | 'soft' | 'line' }) {
   const c = { accent: 'bg-accent text-bg', soft: 'bg-accent-soft text-accent', line: 'border-2 border-dashed border-off text-sub' }[tone];
-  return <span className={`inline-flex shrink-0 -rotate-6 items-center justify-center rounded-full font-display ${c}`} style={{ width: size, height: size, fontSize: size * 0.28 }}>{label}</span>;
+  return <span className={`inline-flex shrink-0 -rotate-6 items-center justify-center rounded-full font-display ${c}`} style={{ width: size, height: size, fontSize: size * 0.28 }}><span className="glyph-mid">{label}</span></span>;
 }
 
 /** 아직 재지 않은 숫자 표시 (기획서: 화면과 영상 모두 "예시"로 표시) */
@@ -57,7 +65,7 @@ export function Eyebrow({ children, tone = 'sub' }: { children: ReactNode; tone?
 
 export function SectionTitle({ children, right }: { children: ReactNode; right?: ReactNode }) {
   return (
-    <div className="mt-2 flex items-end justify-between px-1">
+    <div className="mt-2 flex items-end justify-between">
       <h2 className="text-[15px] font-bold text-ink">{children}</h2>
       {right}
     </div>
@@ -73,9 +81,18 @@ export function Chip({ on, children, onClick }: { on?: boolean; children: ReactN
   );
 }
 
+/** 신호 점. 16px 이상이면 색만으로 구분하지 않도록 모양(✓ · ! · ✕)도 같이 넣는다 */
 export function SignalDot({ signal, size = 12 }: { signal: Signal; size?: number }) {
-  const c = { good: 'bg-good', mid: 'bg-highlight', bad: 'bg-bad' }[signal];
-  return <span aria-hidden className={`inline-block shrink-0 rounded-full ${c}`} style={{ width: size, height: size }} />;
+  const c = { good: 'bg-good text-bg', mid: 'bg-highlight text-deep', bad: 'bg-bad text-bg' }[signal];
+  return (
+    <span aria-hidden className={`inline-flex shrink-0 items-center justify-center rounded-full ${c}`} style={{ width: size, height: size }}>
+      {size >= 16 && (
+        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          {signal === 'good' ? <path d="m2.5 6.3 2.3 2.3 4.7-5" /> : signal === 'mid' ? <path d="M6 2.5v4.2M6 9.3v.1" /> : <path d="m3 3 6 6M9 3 3 9" />}
+        </svg>
+      )}
+    </span>
+  );
 }
 export const SIGNAL_TEXT: Record<Signal, string> = { good: '좋아요', mid: '살펴봐요', bad: '비었어요' };
 
@@ -262,5 +279,5 @@ export function useHash() {
 
 // ───────── 채널 색 (QR 레이스·결과 막대에서 같은 색) ─────────
 
-export const CH_BG: Record<'pop' | 'naver' | 'insta', string> = { pop: 'bg-accent', naver: 'bg-good', insta: 'bg-accent-2' };
-export const CH_TEXT: Record<'pop' | 'naver' | 'insta', string> = { pop: 'text-accent', naver: 'text-good', insta: 'text-accent-2' };
+export const CH_BG: Record<'pop' | 'naver' | 'insta', string> = { pop: 'bg-accent', naver: 'bg-good', insta: 'bg-insta' };
+export const CH_TEXT: Record<'pop' | 'naver' | 'insta', string> = { pop: 'text-accent', naver: 'text-good', insta: 'text-insta' };

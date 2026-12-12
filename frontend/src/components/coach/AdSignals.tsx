@@ -12,7 +12,7 @@ export function AdSignals({ text, detail = false }: { text: string; detail?: boo
   return (
     <div>
       <div className="flex items-center gap-3">
-        <span className={`font-display text-[44px] leading-none tabular-nums ${tone}`}>{n}/{AD_FLAGS.length}</span>
+        <span className={`glyph-num font-display text-[44px] leading-none tabular-nums ${tone}`}>{n}/{AD_FLAGS.length}</span>
         <span className="text-[16px] font-bold">{n === 0 ? '큰 위험 신호는 없어요.' : `위험 신호가 ${n}개예요.`}</span>
       </div>
       <ul className="mt-3 flex flex-col gap-2">

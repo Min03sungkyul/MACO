@@ -29,12 +29,7 @@ export const SEARCH_RESULTS = [
   { id: 'other-2', name: '부평 예시 베이커리', address: '인천 부평구 예시로 2', category: '베이커리' },
 ] as const;
 
-// ───────── 시연 날짜 ─────────
-
-/** 시연 첫 주 월요일. 4주 넘기기는 여기에 7일씩 더한다 (가상 날짜) */
-export const DEMO_START = '2026-12-07';
-/** 시연 "오늘" = 첫 주 화요일 */
-export const DEMO_TODAY_OFFSET = 1;
+// 날짜: 앱은 기기의 실제 오늘을 쓴다 (lib/coach/state.ts realToday). 4주 넘기기는 실제 오늘에 7일씩 더한다.
 
 // ───────── ① 처음 만나기 선택지 ─────────
 
@@ -42,7 +37,7 @@ export const WORRIES = ['새 손님이 잘 안 늘어요', '한 번 온 손님�
 export const EXPERIENCES = [
   { id: 'none', label: '거의 해 본 적 없어요', sub: '' },
   { id: 'agency', label: '대행에 맡겨 봤어요', sub: '' },
-  { id: 'self', label: '조금 직접 해 봤어요', sub: '확인 질문 1개로 건너뛸 수 있어요' },
+  { id: 'self', label: '조금 직접 해 봤어요', sub: '아는 단계는 짧게 넘어가요' },
 ] as const;
 export const TOOLS = ['네이버 플레이스', '인스타그램', '카카오톡 채널', '당근 비즈프로필'] as const;
 export const CLOSED_DAYS = ['없음', '월', '화', '수', '목', '금', '토', '일'] as const;
@@ -110,7 +105,7 @@ export const XMAS = {
   deadlineLabel: '12/21(월) 마감',
   pickupDay: '2026-12-24',
   pickupLabel: '12월 24일',
-  pickups: ['오후 2시', '오후 5시', '오후 8시'],
+  pickups: ['오전 11시', '오후 2시', '오후 4시', '오후 6시', '오후 8시'],
   maxQty: 3,
   price: 32000, // [예시] 사장님 확인 전
   products: [
@@ -164,16 +159,6 @@ export const SALES_WEEKDAY = [
 /** 시간대별 시간당 평균 매출 (가장 많은 때 = 100) [예시] */
 export const SALES_SLOT = [
   { d: '아침', sub: '8~11시', v: 72 }, { d: '점심', sub: '11~2시', v: 90 }, { d: '오후', sub: '2~5시', v: 33 }, { d: '저녁', sub: '5~8시', v: 100 }, { d: '밤', sub: '8~9시', v: 47 },
-];
-
-/** 실행 캘린더 일별 매출 선 (12/1~12/27, 만 원) [예시] */
-export const DAILY_SALES = [48, 46, 52, 44, 50, 70, 64, 50, 54, 57, 59, 74, 69, 47, 49, 58, 62, 64, 80, 72, 55, 60, 63, 78, 82, 70, 66];
-/** 실행 캘린더 표시 (상권 레이더·날씨는 자동 표시) [예시] */
-export const CALENDAR_MARKS = [
-  { day: '2026-12-04', kind: 'rival' as const, label: '새 가게' },
-  { day: '2026-12-07', kind: 'check' as const, label: '점검' },
-  { day: '2026-12-08', kind: 'run' as const, label: '실행' },
-  { day: '2026-12-14', kind: 'rain' as const, label: '비' },
 ];
 
 // ───────── 기본기 지도 12칸 ─────────
@@ -234,4 +219,4 @@ export const POS_GUIDES = [
 ];
 
 /** 30초 마감 기록 메모 칩 */
-export const CLOSE_CHIPS = ['비가 왔어요', '단체 손님', '행사 날', '재료가 일찍 떨어졌어요', '특별한 일 없음'] as const;
+export const CLOSE_CHIPS = ['단체 손님', '예약 픽업 많음', '재료가 일찍 떨어졌어요', '직원 부족', '근처 행사·공사', '특별한 일 없음'] as const;

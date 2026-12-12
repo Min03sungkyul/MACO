@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { BTN, Display, Ex, Panel, SectionTitle, Sheet, SIGNAL_TEXT, SignalDot } from '@/components/coach/ui';
 import { DIAGNOSIS, JOURNEY, MISSIONS, RADAR, STORE } from '@/lib/coach/seed';
 
@@ -24,6 +24,7 @@ export default function CheckPage() {
   const mounted = useMounted();
   const [pick, setPick] = useState('decide');
   const [capOpen, setCapOpen] = useState(false);
+  const [more, setMore] = useState<string | null>(null);
   const [reading, setReading] = useState(false);
   const first = mounted && !s.check.seen && !s.mission.accepted;
   
@@ -42,7 +43,7 @@ export default function CheckPage() {
   return (
     <main className="flex flex-col gap-3 pt-5">
       <header>
-        <p className="text-[15px] text-body">{STORE.name} 첫 점검</p>
+        <p className="text-[15px] text-body">점검 · 우리 가게 빈칸 찾기</p>
         <Display className="mt-1.5 text-[27px]">손님이 찾는 힘은 강해요.<br />첫인상만 다듬으면 돼요.</Display>
       </header>
 
@@ -54,7 +55,7 @@ export default function CheckPage() {
       {/* 손님 여정 5칸 */}
       <Panel className="coach-rise">
         <p className="text-[18px] font-bold">손님 여정 5칸</p>
-        <p className="mt-1 text-[13px] text-body">칸을 누르면 이유와 고치는 미션이 나와요.</p>
+        <p className="mt-1 text-[13px] text-body">손님이 우리 가게를 찾고 → 오기까지 5단계예요. ✓ 좋아요 · ! 살펴봐요 · ✕ 비었어요. 칸을 누르면 이유와 고치는 미션이 나와요.</p>
         <div className="mt-3 grid grid-cols-5 gap-1.5" role="tablist" aria-label="손님 여정">
           {JOURNEY.map((j) => (
             <button key={j.id} type="button" role="tab" aria-selected={cur.id === j.id} onClick={() => setPick(j.id)}
@@ -78,29 +79,25 @@ export default function CheckPage() {
         <p className="mt-3 text-[12px] text-sub">예시 판정이에요. 파일럿에서 실제 값으로 바뀌어요.</p>
       </Panel>
 
-      {/* 진단 정확도 */}
-      <Panel className="coach-rise">
-        <div className="flex items-center justify-between">
-          <p className="text-[18px] font-bold">진단 정확도</p>
-          <span className="text-[15px] font-bold text-accent">{s.check.captured ? '높음' : '기본'}</span>
-        </div>
+      {/* 더 알아보기: 처음엔 접어 두고 궁금한 것만 펼친다 (점검 탭이 너무 길다는 피드백, 12/12) */}
+      <SectionTitle right={<span className="text-[12px] text-sub">궁금하면 눌러 보세요</span>}>더 알아보기</SectionTitle>
+      <Panel className="coach-rise p-2">
+        <ul className="divide-y divide-line">
+          <Fold id="acc" open={more} onToggle={setMore} title="진단 정확도" badge={s.check.captured ? '높음' : '기본'}>
         <div className="mt-3 flex gap-1.5">
           {[0, 1, 2].map((i) => <span key={i} className={`h-2 flex-1 rounded-full ${i < (s.check.captured ? 3 : 1) ? 'bg-accent' : 'bg-off'}`} />)}
         </div>
         <p className="mt-2.5 text-[14px] leading-relaxed text-body">{s.check.captured ? '스마트플레이스 통계 캡처까지 반영했어요.' : '가게 이름으로 공개 정보만 봤어요. 통계 캡처를 올리면 유입 키워드·길찾기·저장 숫자까지 봐요.'}</p>
         {!s.check.captured && <button type="button" onClick={() => setCapOpen(true)} className={`${BTN.outline} mt-3 w-full`}>통계 캡처 올리기 (선택)</button>}
-      </Panel>
-
-      {/* 몰랐던 사실 하나 */}
-      <Panel className="coach-rise">
-        <p className="text-[13px] font-bold text-accent">몰랐던 사실 하나</p>
+          </Fold>
+          <Fold id="fact" open={more} onToggle={setMore} title="몰랐던 사실 하나" badge="AI 요약">
         <p className="mt-2 text-[16px] leading-relaxed">
           네이버 AI 요약은 우리 가게를 <b>&lsquo;{STORE.aiSummary}&rsquo;</b>으로 소개해요. 사장님이 앞에 세우고 싶은 빵과 같은가요?
         </p>
         {!s.check.factAnswer ? (
           <div className="mt-3 flex gap-2">
-            <button type="button" onClick={() => patch.check({ factAnswer: 'same' })} className={`${BTN.outline} min-h-12 flex-1 text-[15px]`}>네, 우유식빵이에요</button>
-            <button type="button" onClick={() => patch.check({ factAnswer: 'diff' })} className={`${BTN.outline} min-h-12 flex-1 text-[15px]`}>다른 빵이에요</button>
+            <button type="button" onClick={() => patch.check({ factAnswer: 'same' })} className={`${BTN.outline} min-h-12 flex-[1.4] px-3 text-[15px]`}>네, 우유식빵이에요</button>
+            <button type="button" onClick={() => patch.check({ factAnswer: 'diff' })} className={`${BTN.outline} min-h-12 flex-1 px-3 text-[15px]`}>다른 빵이에요</button>
           </div>
         ) : (
           <p className="coach-fade mt-3 rounded-[12px] bg-soft px-4 py-3 text-[14px] leading-relaxed text-body">
@@ -112,11 +109,8 @@ export default function CheckPage() {
         <p className="mt-3 border-t border-line pt-3 text-[14px] text-body">
           <b className="text-ink">&lsquo;{DIAGNOSIS.keyword.word}&rsquo;</b>은 한 달에 <b className="text-ink">{DIAGNOSIS.keyword.monthly.toLocaleString()}번</b> 검색돼요<Ex /> <span className="text-[12px] text-sub">· 검색광고 도구 월간 검색 수</span>
         </p>
-      </Panel>
-
-      {/* 상권 레이더 */}
-      <SectionTitle right={<span className="text-[12px] text-sub">주 1회 확인 <Ex /></span>}>우리 동네 상권 레이더</SectionTitle>
-      <Panel className="coach-rise">
+          </Fold>
+          <Fold id="radar" open={more} onToggle={setMore} title="우리 동네 상권 레이더" badge="새 가게 1 · 폐업 1">
         <div className="flex items-center gap-4">
           <Radar />
           <div className="min-w-0 flex-1">
@@ -134,6 +128,8 @@ export default function CheckPage() {
           ))}
         </ul>
         <p className="mt-3 text-[11px] text-sub">{RADAR.checkedLabel}. 실시간이 아니에요.</p>
+          </Fold>
+        </ul>
       </Panel>
 
       {/* 첫 점검 뒤: 미션으로 */}
@@ -149,10 +145,11 @@ export default function CheckPage() {
 
       <Sheet open={capOpen} onClose={() => setCapOpen(false)} title="스마트플레이스 통계 캡처">
         <p className="text-[15px] leading-relaxed text-body">통계 화면을 캡처해 올리면 유입 키워드·길찾기·저장 숫자로 진단이 더 정확해져요. 사장님 동의 후, 닉네임·전화번호는 지우고 읽어요.</p>
-        <ol className="mt-3 flex flex-col gap-1.5 text-[14px] text-body">
-          <li>1. 스마트플레이스 → 통계</li>
-          <li>2. &lsquo;유입 키워드&rsquo;와 &lsquo;유입 채널&rsquo; 화면 캡처</li>
-          <li>3. 아래 버튼으로 올리기</li>
+        <ol className="mt-3 flex flex-col gap-2 text-[14px] leading-relaxed text-body">
+          <li><b className="text-ink">1.</b> 휴대폰에서 <b className="text-ink">네이버 스마트플레이스</b> 앱(또는 smartplace.naver.com)을 열어요.</li>
+          <li><b className="text-ink">2.</b> 가게를 고르고 <b className="text-ink">통계</b> 메뉴로 들어가요.</li>
+          <li><b className="text-ink">3.</b> <b className="text-ink">유입 키워드</b> 목록 화면을 1장, <b className="text-ink">유입 채널</b> 목록 화면을 1장 캡처해요. 기간은 &lsquo;최근 4주&rsquo;로 골라 주세요.</li>
+          <li><b className="text-ink">4.</b> 아래 버튼으로 2장을 올려요.</li>
         </ol>
         <p className="mt-3 rounded-[12px] bg-soft px-3 py-2 text-[12px] text-sub">프로토타입은 예시 값으로 읽어요.</p>
         <button type="button" disabled={reading || s.check.captured} onClick={upload} className="mt-4 min-h-13 w-full rounded-button bg-accent font-bold text-bg disabled:bg-off">
@@ -160,6 +157,21 @@ export default function CheckPage() {
         </button>
       </Sheet>
     </main>
+  );
+}
+
+/** 접히는 한 줄 (하나만 펼친다) */
+function Fold({ id, open, onToggle, title, badge, children }: { id: string; open: string | null; onToggle: (v: string | null) => void; title: string; badge: string; children: ReactNode }) {
+  const on = open === id;
+  return (
+    <li>
+      <button type="button" onClick={() => onToggle(on ? null : id)} aria-expanded={on} className="flex w-full items-center gap-3 px-3 py-3.5 text-left">
+        <span className="min-w-0 flex-1 text-[16px] font-bold">{title}</span>
+        <span className="shrink-0 rounded-full bg-soft px-2.5 py-1 text-[12px] font-bold text-body">{badge}</span>
+        <span aria-hidden className="w-4 text-center text-sub">{on ? '−' : '+'}</span>
+      </button>
+      {on && <div className="coach-fade px-3 pb-4">{children}</div>}
+    </li>
   );
 }
 

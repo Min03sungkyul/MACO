@@ -22,5 +22,6 @@ export { QuestionCard, type QuestionAnswer } from './QuestionCard';
 export { RankRow } from './RankRow';
 export { Spinner } from './Spinner';
 export { TabBar } from './TabBar';
+export { ThemeSwitch, setTheme, THEME_KEY } from './ThemeSwitch';
 export { TopStatusBar } from './TopStatusBar';
 export { XpToastProvider, useXpToast } from './XpToast';

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type ReactElement, type ReactNode } from 'react';
 import { CHANNELS, JUDGE, MISSIONS, POST_BADGES, STAFF_MESSAGE, TONES, XMAS, XMAS_POST, type Channel } from '@/lib/coach/seed';
-import { patch, qrByChannel, remaining, ticket, update, useCoach, useMounted } from '@/lib/coach/state';
+import { demoToday, patch, qrByChannel, remaining, ticket, update, useCoach, useMounted } from '@/lib/coach/state';
 import { PopPoster } from './PopPoster';
 import { BTN, CH_BG, CH_TEXT, CopyButton, Display, Panel, QrImage, Segmented, Sheet, StuckButton, Term, copyText, useHash } from './ui';
 
@@ -44,8 +44,9 @@ export function MissionRun({ id }: { id: string }) {
   const router = useRouter();
   const hash = useHash();
   const [tabPick, setTab] = useState<Tab | null>(null);
-  const tab: Tab = tabPick ?? (hash === 'race' ? 'race' : hash === 'pop' ? 'pop' : 'post');
+  const tab: Tab = tabPick ?? (hash === 'race' ? 'race' : hash === 'pop' ? 'pop' : hash === 'post' ? 'post' : s.mission.done ? 'race' : 'post');
   const [toneOpen, setToneOpen] = useState(false);
+  const [draft, setDraft] = useState<string | null>(null);
   const [whyOpen, setWhyOpen] = useState(false);
   const [storePrint, setStorePrint] = useState(false);
   const [counter, setCounter] = useState(false);
@@ -64,8 +65,12 @@ export function MissionRun({ id }: { id: string }) {
   }
 
   const m = s.mission;
-  const post = `${XMAS_POST[s.profile.tone]}\n\n예약 ▶ ${mounted ? channelUrl('naver', s.room) : ''}`;
-  const doneN = [m.copied, m.posted, m.pop, !!m.predict].filter(Boolean).length;
+  const body = m.customPost ?? XMAS_POST[s.profile.tone];
+  const post = `${body}\n\n예약 ▶ ${mounted ? channelUrl('naver', s.room) : ''}`;
+  // 체크리스트 3칸 (QR 예측은 선택 사항이라 세지 않는다)
+  const doneN = [m.copied, m.posted, m.pop].filter(Boolean).length;
+  const TOTAL = 3;
+  const left = [!m.copied && '문구 복사', !m.posted && '소식 올리기', !m.pop && 'POP 붙이기'].filter(Boolean) as string[];
   const tone = TONES.find((t) => t.id === s.profile.tone) ?? TONES[0];
 
   const go = (t: Tab) => {
@@ -77,6 +82,7 @@ export function MissionRun({ id }: { id: string }) {
     update((st) => ({
       ...st,
       mission: { ...st.mission, accepted: true, done: true },
+      doneDay: st.doneDay ?? demoToday(st),
       skills: { ...st.skills, xmas: st.skills.xmas === 'solo' ? 'solo' : 'together', pop: st.skills.pop === 'none' ? 'learning' : st.skills.pop },
     }));
     setFinish(true);
@@ -96,20 +102,27 @@ export function MissionRun({ id }: { id: string }) {
         <Segmented items={[{ id: 'post', label: '소식 문구' }, { id: 'pop', label: '매장 POP' }, { id: 'race', label: 'QR 레이스' }]} value={tab} onChange={setTab} />
       </div>
 
+      {m.done && (
+        <Link href="/result" className="coach-fade flex min-h-12 items-center gap-2 rounded-[14px] bg-good-soft px-4 text-[14px] font-bold text-good">
+          <span className="min-w-0 flex-1">✓ 이번 주 할 일 끝 · 다음은 결과 확인</span>
+          <span aria-hidden>결과 탭 →</span>
+        </Link>
+      )}
+
       {tab === 'post' && (
         <Panel className="coach-fade">
           <div className="flex flex-wrap gap-1.5">
             {POST_BADGES.map((b) => <span key={b} className="rounded-full bg-accent-soft px-2.5 py-1 text-[12px] font-bold text-accent">{b}</span>)}
           </div>
           <div className="mt-3 rounded-[14px] bg-soft p-4 text-[15px] leading-relaxed">
-            <Marked text={XMAS_POST[s.profile.tone]} />
+            {m.customPost ? <span className="whitespace-pre-line">{m.customPost}</span> : <Marked text={XMAS_POST[s.profile.tone]} />}
           </div>
           <p className="mt-2 text-[12px] text-sub">색칠한 곳이 손님을 &ldquo;지금 예약&rdquo;하게 만드는 <Term t="오퍼" />예요. 마감일과 픽업일은 예시예요. 사장님 확인 후 바뀌어요.</p>
           <div className="mt-3 grid grid-cols-2 gap-2">
             <button type="button" onClick={() => setToneOpen(true)} className={BTN.outline}>조금 고치기</button>
             <CopyButton text={post} variant="dark" onCopied={() => patch.mission({ copied: true, accepted: true })} />
           </div>
-          <p className="mt-2 text-[13px] text-sub">말투: {tone.label} · 예약 링크는 복사할 때 함께 붙어요</p>
+          <p className="mt-2 text-[13px] text-sub">{m.customPost ? '직접 고친 문구' : `말투: ${tone.label}`} · 예약 링크는 복사할 때 함께 붙어요</p>
         </Panel>
       )}
 
@@ -136,39 +149,59 @@ export function MissionRun({ id }: { id: string }) {
       {/* 순서대로 하기 */}
       <Panel className="coach-rise">
         <div className="flex items-center justify-between">
-          <p className="text-[17px] font-bold">순서대로 하기</p>
-          <span className="text-[15px] font-bold text-accent tabular-nums">{doneN}/4</span>
+          <p className="text-[17px] font-bold">체크리스트</p>
+          <span className="text-[15px] font-bold text-accent tabular-nums">{doneN}/{TOTAL}</span>
         </div>
         <ol className="mt-3 flex flex-col gap-2">
           <CheckRow done={m.copied} title="문구 복사" stuck="copy" onOpen={() => go('post')} />
           <CheckRow done={m.posted} title="스마트플레이스에 소식 올리기" stuck="post">
             {!m.posted && (
               <div className="mt-3 flex flex-col gap-2">
+                <div className="rounded-[14px] bg-bg p-3.5">
+                  <p className="text-[14px] font-bold">처음이면 화면을 보며 같이 올려요 · 약 3분</p>
+                  <ol className="mt-2 grid grid-cols-3 gap-1.5 text-center text-[12px] leading-tight text-body">
+                    <li className="rounded-[10px] bg-soft px-1 py-2"><b className="block text-ink">1분 설명</b>잘 쓴 소식 보기</li>
+                    <li className="rounded-[10px] bg-soft px-1 py-2"><b className="block text-ink">같이 올리기</b>화면 그림 따라</li>
+                    <li className="rounded-[10px] bg-soft px-1 py-2"><b className="block text-ink">다음엔 혼자</b>다음 주 과제</li>
+                  </ol>
+                </div>
                 <Link href="/course/p5" onClick={() => patch.mission({ accepted: true })} className="flex min-h-14 items-center justify-between rounded-[14px] bg-accent px-4 text-bg">
-                  <span className="flex flex-col leading-tight"><span className="text-[12px] opacity-85">처음이에요</span><span className="text-[16px] font-bold">레디셋 코스로 같이 하기</span></span><span aria-hidden className="text-lg">→</span>
+                  <span className="flex flex-col leading-tight"><span className="text-[12px] opacity-85">처음이에요</span><span className="text-[16px] font-bold">화면 보며 같이 올리기</span></span><span aria-hidden className="text-lg">→</span>
                 </Link>
-                <button type="button" onClick={() => patch.mission({ posted: true, accepted: true })} className="min-h-11 rounded-[14px] border-[1.5px] border-off bg-bg text-[14px] font-bold">이미 올렸어요</button>
+                <button type="button" onClick={() => patch.mission({ posted: true, accepted: true })} className="min-h-10 text-[13px] font-semibold text-sub underline underline-offset-2">올릴 줄 알아요 · 혼자 올렸어요 (코스 건너뛰기)</button>
               </div>
             )}
           </CheckRow>
           <CheckRow done={m.pop} title="POP 출력해 계산대에 붙이기" stuck="pop" onOpen={() => go('pop')} />
-          <CheckRow done={!!m.predict} title="어느 QR이 이길지 찍기" sub={m.predict ? `내 예측: ${CHANNELS[m.predict].label}` : 'QR 레이스 탭에서 골라요'} onOpen={() => go('race')} />
         </ol>
+        <p className="mt-2 text-[12px] text-sub">순서는 상관없어요. 3개를 다 하면 [고! 실행 완료]가 켜지고, 누르면 도장이 찍혀요.{!m.predict && !m.done ? ' QR 레이스 예측은 해도 되고 안 해도 돼요.' : ''}</p>
         {!m.done ? (
-          <button type="button" disabled={doneN < 4} onClick={complete} className={`${BTN.primary} mt-4 w-full`}>
-            {doneN < 4 ? `${4 - doneN}단계 남았어요` : '고! 실행 완료'}
+          <button type="button" disabled={doneN < TOTAL} onClick={complete} className={`${BTN.primary} mt-4 w-full`}>
+            {doneN < TOTAL ? `남은 것: ${left.join(' · ')}` : '고! 실행 완료'}
           </button>
-        ) : (
+        ) : tab !== 'race' ? (
           <button type="button" onClick={() => go('race')} className="mt-4 min-h-13 w-full rounded-button bg-good-soft font-bold text-good">✓ 출발했어요 · QR 레이스 보기</button>
+        ) : (
+          <p className="mt-4 flex min-h-13 items-center justify-center rounded-button bg-good-soft font-bold text-good">✓ 이번 주 할 일을 다 했어요</p>
         )}
       </Panel>
+
+      {/* 미션을 끝낸 뒤 다음 단계: 결과 */}
+      {m.done && (
+        <Panel tone="deep" className="coach-rise">
+          <p className="text-[13px] font-bold text-highlight">다음 단계 · 결과</p>
+          <p className="mt-1.5 text-[18px] leading-snug font-bold">이제 손님 반응을 기다려요</p>
+          <p className="mt-1.5 text-[14px] leading-relaxed text-deep-sub">손님이 QR로 예약할 때마다 결과 탭에 쌓여요. 채널별 성적과 이번 주에 배운 점을 거기서 확인해요.</p>
+          <Link href="/result" className="mt-4 flex min-h-13 w-full items-center justify-center rounded-button bg-bg text-[16px] font-bold text-ink">결과 보러 가기 →</Link>
+        </Panel>
+      )}
 
       {/* 왜 이 미션? */}
       <Sheet open={whyOpen} onClose={() => setWhyOpen(false)} title="왜 이 미션인가요?">
         <ol className="flex flex-col gap-2">
           {XMAS.why.map((w, i) => (
             <li key={w.title} className="flex gap-3 rounded-[14px] bg-soft p-4">
-              <span className="font-display text-[22px] leading-none text-accent">{i + 1}</span>
+              <span className="glyph-num font-display text-[22px] leading-none text-accent">{i + 1}</span>
               <div><p className="font-bold">{w.title}</p><p className="mt-0.5 text-[14px] text-body">{w.body}</p></div>
             </li>
           ))}
@@ -176,18 +209,26 @@ export function MissionRun({ id }: { id: string }) {
         <p className="mt-3 rounded-[14px] bg-highlight-soft px-4 py-3 text-[14px]"><b>원리 · <Term t={XMAS.principle.term} /></b> {XMAS.principle.body}</p>
       </Sheet>
 
-      {/* 말투 */}
-      <Sheet open={toneOpen} onClose={() => setToneOpen(false)} title="말투만 조금 고치기">
-        <div className="flex flex-col gap-2">
+      {/* 조금 고치기: 말투 고르기 + 내용 직접 고치기 */}
+      <Sheet open={toneOpen} onClose={() => { setToneOpen(false); setDraft(null); }} title="조금 고치기">
+        <p className="text-[14px] font-bold">말투</p>
+        <div className="mt-2 flex flex-col gap-2">
           {TONES.map((t) => (
-            <button key={t.id} type="button" onClick={() => { patch.profile({ tone: t.id }); setToneOpen(false); }} aria-pressed={s.profile.tone === t.id}
-              className={`rounded-[14px] border-[1.5px] p-3.5 text-left ${s.profile.tone === t.id ? 'border-accent bg-accent-soft' : 'border-line'}`}>
+            <button key={t.id} type="button" onClick={() => { patch.profile({ tone: t.id }); patch.mission({ customPost: undefined }); setDraft(null); }} aria-pressed={!m.customPost && s.profile.tone === t.id}
+              className={`rounded-[14px] border-[1.5px] p-3.5 text-left ${!m.customPost && s.profile.tone === t.id ? 'border-accent bg-accent-soft' : 'border-line'}`}>
               <p className="font-bold">{t.label}</p>
               <p className="mt-0.5 text-[13px] text-sub">{t.sample}</p>
             </button>
           ))}
         </div>
-        <p className="mt-3 text-[12px] text-sub">한정 수량·마감 날짜·예약 링크는 말투가 바뀌어도 그대로 남아요.</p>
+        <label htmlFor="post-edit" className="mt-5 block text-[14px] font-bold">내용 직접 고치기</label>
+        <textarea id="post-edit" rows={6} value={draft ?? body} onChange={(e) => setDraft(e.target.value)}
+          className="mt-2 w-full min-w-0 rounded-[14px] border-[1.5px] border-off bg-bg p-3.5 text-[15px] leading-relaxed outline-none focus:border-accent" />
+        <p className="mt-1 text-[12px] text-sub">한정 수량·마감 날짜는 남겨 두는 게 좋아요. 예약 링크는 복사할 때 저절로 붙어요.</p>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <button type="button" onClick={() => { setToneOpen(false); setDraft(null); }} className={BTN.outline}>닫기</button>
+          <button type="button" disabled={draft === null || !draft.trim()} onClick={() => { patch.mission({ customPost: draft!.trim() }); setToneOpen(false); setDraft(null); }} className={BTN.primary}>이대로 저장</button>
+        </div>
       </Sheet>
 
       {counter && mounted && (
@@ -224,7 +265,7 @@ function CheckRow({ done, title, sub, stuck, onOpen, children }: { done: boolean
 
 /**
  * 채널마다 다른 QR 3개가 달리는 경주. 먼저 우승선(JUDGE.good건)에 닿는 채널이 이긴다.
- * 출발 전에 사장님이 우승 채널을 찍어 두고, 결과 탭에서 예측과 실제를 맞춰 본다 ("이번 주에 배운 것 한 줄").
+ * 출발 전에 사장님이 우승 채널을 찍어 둘 수 있다(선택). 찍었으면 결과 탭에서 예측과 실제를 맞춰 본다.
  */
 function QrRace() {
   const s = useCoach();
@@ -268,7 +309,7 @@ function QrRace() {
                     {s.mission.predict === ch && <span className="rounded-full bg-highlight px-1.5 py-0.5 text-[10px] font-bold text-ink">내 예측</span>}
                     {leaders.includes(ch) && <span className="rounded-full bg-ink px-1.5 py-0.5 text-[10px] font-bold text-bg">선두</span>}
                   </span>
-                  <span className={`font-display text-[18px] tabular-nums ${CH_TEXT[ch]}`}>{n}<span className="ml-0.5 font-sans text-[12px] text-sub">건</span></span>
+                  <span className={`glyph-num font-display text-[18px] tabular-nums ${CH_TEXT[ch]}`}>{n}<span className="ml-0.5 font-sans text-[12px] text-sub">건</span></span>
                 </div>
                 <div className="relative h-9 overflow-hidden rounded-full bg-soft">
                   <div aria-hidden className="absolute inset-y-0 right-0 w-2.5 bg-[repeating-linear-gradient(0deg,var(--color-ink)_0_4.5px,var(--color-bg)_4.5px_9px)] opacity-80" />
@@ -291,8 +332,8 @@ function QrRace() {
       </Panel>
 
       <Panel>
-        <p className="text-[15px] font-bold">{s.mission.predict ? '사장님 예측' : '출발 전에 찍어 보세요'}</p>
-        <p className="mt-0.5 text-[13px] text-sub">{locked ? '예약이 들어오기 시작해서 예측을 잠갔어요. 결과 탭에서 맞혔는지 알려 드려요.' : '어느 채널이 우승할까요? 감으로 골라도 돼요. 결과 탭에서 맞혀 봐요.'}</p>
+        <p className="text-[15px] font-bold">{s.mission.predict ? '사장님 예측' : '재미로 찍어 보기'} <span className="text-[12px] font-medium text-sub">· 선택</span></p>
+        <p className="mt-0.5 text-[13px] text-sub">{locked ? (s.mission.predict ? '예약이 들어오기 시작해서 예측을 잠갔어요. 결과 탭에서 맞혔는지 알려 드려요.' : '예약이 들어오기 시작해서 예측은 닫혔어요.') : '안 찍어도 미션은 끝낼 수 있어요. 찍어 두면 결과 탭에서 맞혔는지 알려 드려요.'}</p>
         <div className="mt-3 grid grid-cols-3 gap-2">
           {CH_ORDER.map((ch) => {
             const on = s.mission.predict === ch;
@@ -382,7 +423,7 @@ function Finish({ onClose, onRace }: { onClose: () => void; onRace: () => void }
   return (
     <div className="coach-fade fixed inset-0 z-[60] flex items-end justify-center bg-overlay">
       <div role="dialog" aria-modal="true" aria-label="실행 완료" className="coach-sheet max-h-[92dvh] w-full max-w-app overflow-y-auto rounded-t-[28px] bg-bg px-5 pt-8 pb-[calc(env(safe-area-inset-bottom)+24px)] text-center">
-        <div className="coach-pop mx-auto flex size-20 -rotate-6 items-center justify-center rounded-full bg-highlight font-display text-[30px] text-ink">고!</div>
+        <div className="coach-pop mx-auto flex size-20 -rotate-6 items-center justify-center rounded-full bg-highlight font-display text-[30px] text-ink"><span className="glyph-mid">고!</span></div>
         <Display as="h2" className="mt-4 text-[26px]">사장님이 직접 출발했어요</Display>
         <p className="mt-2 text-[15px] text-body">
           {s.mission.predict ? <>예측은 <b>{CHANNELS[s.mission.predict].label}</b>. </> : null}
@@ -395,10 +436,16 @@ function Finish({ onClose, onRace }: { onClose: () => void; onRace: () => void }
           <button type="button" onClick={share} className="mt-3 min-h-11 w-full rounded-button bg-kakao font-semibold text-ink">{sent ? '✓ 보냈어요' : '직원에게 카톡 보내기'}</button>
         </div>
 
-        <div className="mt-5 grid grid-cols-2 gap-2">
-          <button type="button" onClick={onClose} className={BTN.outline}>닫기</button>
+        <p className="mt-5 text-left text-[13px] font-bold text-sub">다음은 이렇게 해요</p>
+        <ol className="mt-1.5 flex flex-col gap-1 text-left text-[14px] text-body">
+          <li>1. QR 레이스에서 손님 예약이 들어오는지 지켜봐요.</li>
+          <li>2. 결과 탭에서 어느 채널이 잘됐는지 확인해요.</li>
+        </ol>
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <Link href="/result" className={BTN.outline}>결과 탭으로</Link>
           <button type="button" onClick={onRace} className={BTN.primary}>QR 레이스 보기</button>
         </div>
+        <button type="button" onClick={onClose} className="mt-2 min-h-11 w-full text-[14px] text-sub">닫기</button>
       </div>
     </div>
   );

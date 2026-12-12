@@ -42,6 +42,8 @@
   --color-highlight: #ffd34e;
   --color-highlight-soft: #fff6d6;
   --color-accent-2: #5b6ff0;
+  /* 인스타그램 채널 점 (인스타 느낌의 분홍) */
+  --color-insta: #d62976;
 
   --font-display: var(--font-bhs), "Pretendard Variable", Pretendard, sans-serif;
   --font-sans: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;

@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { BTN, Display } from '@/components/coach/ui';
 import { CLOSED_DAYS, EXPERIENCES, SEARCH_RESULTS, STORE, TONES, TOOLS, WORRIES, josa, type ToneId } from '@/lib/coach/seed';
-import { patch, update, useCoach } from '@/lib/coach/state';
+import { patch, realToday, update, useCoach } from '@/lib/coach/state';
 
 /**
  * ① 처음 만나기 (최종 기획서 6장, Figma ①~①-6). 한 화면에 질문 하나씩 6단계:
@@ -12,6 +12,13 @@ import { patch, update, useCoach } from '@/lib/coach/state';
  * 원가율과 매출은 여기서 묻지 않는다 (처음부터 많이 물으면 그만둔다).
  */
 const STEPS = 6;
+/** 라스트오더 − / + 한 번에 바뀌는 시간 (분) */
+const LAST_ORDER_STEP = 10;
+
+/** 도구·고민 고르기: 목록에 없는 답은 '기타:직접 쓴 말', 도구를 아무것도 안 쓰면 NO_TOOL 하나만 */
+const ETC = '기타:';
+const NO_TOOL = '아직 아무것도 안 써요';
+const WORRY_UNSURE = '아직 잘 모르겠어요';
 
 export default function StartPage() {
   const router = useRouter();
@@ -24,7 +31,7 @@ export default function StartPage() {
   const next = () => setStep((n) => n + 1);
   const finish = () => {
     setReading(true);
-    update((st) => ({ ...st, onboarded: true }));
+    update((st) => ({ ...st, onboarded: true, startDay: st.startDay ?? realToday() }));
   };
 
   if (reading) return <Reading onDone={() => router.replace('/check')} />;
@@ -33,17 +40,17 @@ export default function StartPage() {
     return (
       <main className="flex min-h-dvh flex-col pt-14 pb-6">
         <div className="coach-rise flex flex-1 flex-col">
-          <span className="w-fit rounded-[10px] bg-accent px-2.5 py-1 font-display text-[18px] text-bg">MACO</span>
+          <span className="w-fit rounded-[10px] bg-accent px-2.5 py-1 font-display text-[18px] text-bg"><span className="glyph-mid">MACO</span></span>
           <Display className="mt-6 text-[34px]">혼자 하던 마케팅,<br />이제 같이 키워요</Display>
           <p className="mt-4 text-[16px] leading-relaxed text-body">마케팅 몰라도 괜찮아요.<br />준비는 같이, 출발은 사장님이 해요.</p>
-          <div className="mt-10 overflow-hidden rounded-[20px] bg-ink p-2">
+          <div className="mt-10 overflow-hidden rounded-[20px] bg-deep p-2">
             {[
-              ['레디', '우리 가게 숫자로 빈칸을 찾아요', 'bg-accent text-bg'],
+              ['레디', '손님이 우리 가게를 덜 찾는 이유를 찾아 드려요', 'bg-accent text-bg'],
               ['셋', '이번 주 할 일 하나를 완성품으로 드려요', 'bg-highlight text-ink'],
               ['고', '사장님 손으로 올리고, 결과를 같이 봐요', 'bg-bg text-ink'],
             ].map(([k, t, c], i) => (
               <div key={k} className="coach-rise flex items-center gap-3 rounded-[14px] p-2" style={{ animationDelay: `${150 + i * 120}ms` }}>
-                <span className={`flex size-12 shrink-0 items-center justify-center rounded-[12px] font-display text-[18px] ${c}`}>{k}</span>
+                <span className={`flex size-12 shrink-0 items-center justify-center rounded-[12px] font-display text-[18px] ${c}`}><span className="glyph-mid">{k}</span></span>
                 <p className="text-[15px] font-semibold text-bg">{t}</p>
               </div>
             ))}
@@ -56,13 +63,15 @@ export default function StartPage() {
   }
 
   const results = SEARCH_RESULTS.filter((r) => q.trim() && (r.name.includes(q.trim()) || r.address.includes(q.trim())));
-  const canNext = [!!p.storeId, !!p.worry, !!p.experience, p.tools.length > 0, true, !!p.tone][step];
-  const label = ['이 가게가 맞아요', '다음', '다음', `${p.tools.length}개 골랐어요`, '다음', '첫 점검 받기'][step];
+  const etc = p.tools.find((x) => x.startsWith(ETC));
+  const etcOn = !!etc;
+  const canNext = [!!p.storeId, !!p.worry && p.worry.trim() !== ETC, !!p.experience, p.tools.length > 0, true, !!p.tone][step];
+  const label = ['이 가게가 맞아요', '다음', '다음', p.tools.includes(NO_TOOL) ? '다음' : `${p.tools.length}개 골랐어요`, '다음', '첫 점검 받기'][step];
 
   return (
     <main className="flex min-h-dvh flex-col pt-5 pb-6">
       <div className="flex h-8 items-center gap-3">
-        {step > 0 ? <button type="button" onClick={() => setStep(step - 1)} className="text-[14px] font-bold text-body">이전</button> : <span className="w-0" />}
+        {step > 0 ? <button type="button" onClick={() => setStep(step - 1)} className="text-[14px] font-bold text-body">이전</button> : null}
         <div className="flex flex-1 gap-1.5" aria-label={`${STEPS}단계 중 ${step + 1}단계`}>
           {Array.from({ length: STEPS }, (_, i) => <span key={i} className={`h-1.5 flex-1 rounded-full transition-colors ${i <= step ? 'bg-accent' : 'bg-off'}`} />)}
         </div>
@@ -73,7 +82,7 @@ export default function StartPage() {
         {step === 0 && (
           <Q title="우리 가게를 찾아 주세요" sub="가게 이름을 치면 바로 찾아요.">
             <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="가게 이름" placeholder="예: 브레드톡"
-              className="min-h-14 rounded-[14px] border-[1.5px] border-line bg-bg px-5 text-[16px] outline-none focus:border-accent" />
+              className="min-h-14 rounded-[14px] border-[1.5px] border-line bg-bg px-4 text-[16px] outline-none focus:border-accent" />
             <p className="mt-2.5 text-[13px] text-body">카카오 지도에 등록된 가게에서 찾아요.</p>
             <div className="mt-3 flex flex-col gap-2">
               {results.map((r) => (
@@ -92,6 +101,13 @@ export default function StartPage() {
         {step === 1 && (
           <Q title="요즘 가장 큰 고민은 뭐예요?" sub="하나만 골라 주세요.">
             {WORRIES.map((w) => <Choice key={w} on={p.worry === w} onClick={() => patch.profile({ worry: w })}>{w}</Choice>)}
+            <Choice on={p.worry === WORRY_UNSURE} sub="괜찮아요. 점검 결과로 가장 급한 것부터 알려 드려요." onClick={() => patch.profile({ worry: WORRY_UNSURE })}>{WORRY_UNSURE}</Choice>
+            <Choice on={p.worry.startsWith(ETC)} onClick={() => patch.profile({ worry: p.worry.startsWith(ETC) ? '' : ETC })}>기타 (직접 쓰기)</Choice>
+            {p.worry.startsWith(ETC) && (
+              <input value={p.worry.slice(ETC.length)} maxLength={40} aria-label="고민 직접 쓰기" placeholder="예: 배달 주문이 줄었어요" autoFocus
+                onChange={(e) => patch.profile({ worry: ETC + e.target.value })}
+                className="coach-rise min-h-13 w-full min-w-0 rounded-[16px] border-[1.5px] border-off bg-bg px-4 text-[16px] outline-none focus:border-accent" />
+            )}
           </Q>
         )}
 
@@ -101,18 +117,25 @@ export default function StartPage() {
             {p.experience && (
               <div className="coach-fade rounded-[16px] bg-highlight-soft p-4">
                 <p className="text-[15px] font-bold">1단계 초급부터 시작해요</p>
-                <p className="mt-1 text-[14px] leading-relaxed text-body">우리 가게 숫자로 고른 베스트 1안을 완성품으로 드려요.{p.experience === 'self' && ' 해 본 코스는 확인 질문 하나로 건너뛸 수 있어요.'}</p>
+                <p className="mt-1 text-[14px] leading-relaxed text-body">우리 가게 점검 결과로 고른 이번 주 할 일 하나를 완성품으로 드려요.{p.experience === 'self' && ' 해 본 코스는 확인 질문 하나로 건너뛸 수 있어요.'}</p>
               </div>
             )}
           </Q>
         )}
 
         {step === 3 && (
-          <Q title="지금 쓰는 도구를 모두 골라 주세요" sub="안 쓰는 건 비워 두셔도 돼요.">
+          <Q title="지금 쓰는 도구를 모두 골라 주세요" sub="여러 개 골라도 돼요. 아무것도 안 쓰면 맨 아래를 골라 주세요.">
             {TOOLS.map((t) => {
               const on = p.tools.includes(t);
-              return <Choice key={t} on={on} check onClick={() => patch.profile({ tools: on ? p.tools.filter((x) => x !== t) : [...p.tools, t] })}>{t}</Choice>;
+              return <Choice key={t} on={on} check onClick={() => patch.profile({ tools: on ? p.tools.filter((x) => x !== t) : [...p.tools.filter((x) => x !== NO_TOOL), t] })}>{t}</Choice>;
             })}
+            <Choice on={etcOn} check onClick={() => patch.profile({ tools: etcOn ? p.tools.filter((x) => !x.startsWith(ETC)) : [...p.tools.filter((x) => x !== NO_TOOL), ETC] })}>기타 (직접 쓰기)</Choice>
+            {etcOn && (
+              <input value={etc?.slice(ETC.length) ?? ''} maxLength={20} aria-label="기타 도구 이름" placeholder="예: 배달의민족, 블로그"
+                onChange={(e) => patch.profile({ tools: [...p.tools.filter((x) => !x.startsWith(ETC)), ETC + e.target.value] })}
+                className="coach-rise min-h-13 w-full min-w-0 rounded-[16px] border-[1.5px] border-off bg-bg px-4 text-[16px] outline-none focus:border-accent" />
+            )}
+            <Choice on={p.tools.includes(NO_TOOL)} check onClick={() => patch.profile({ tools: p.tools.includes(NO_TOOL) ? [] : [NO_TOOL] })}>{NO_TOOL}</Choice>
           </Q>
         )}
 
@@ -121,18 +144,18 @@ export default function StartPage() {
             <div className="rounded-[20px] bg-bg p-5">
               <p className="text-[14px] font-bold">라스트오더</p>
               <div className="mt-3 flex items-center justify-center gap-4">
-                <button type="button" aria-label="30분 앞당기기" onClick={() => patch.profile({ lastOrder: shift(p.lastOrder, -30) })} className="flex size-12 items-center justify-center rounded-[12px] border-[1.5px] border-off text-2xl font-bold">−</button>
-                <span className="min-w-[128px] text-center font-display text-[44px] tabular-nums">{p.lastOrder}</span>
-                <button type="button" aria-label="30분 늦추기" onClick={() => patch.profile({ lastOrder: shift(p.lastOrder, 30) })} className="flex size-12 items-center justify-center rounded-[12px] border-[1.5px] border-off text-2xl font-bold">+</button>
+                <button type="button" aria-label="10분 앞당기기" onClick={() => patch.profile({ lastOrder: shift(p.lastOrder, -LAST_ORDER_STEP) })} className="flex size-12 items-center justify-center rounded-[12px] border-[1.5px] border-off text-2xl font-bold">−</button>
+                <span className="glyph-num min-w-[128px] text-center font-display text-[44px] tabular-nums">{p.lastOrder}</span>
+                <button type="button" aria-label="10분 늦추기" onClick={() => patch.profile({ lastOrder: shift(p.lastOrder, LAST_ORDER_STEP) })} className="flex size-12 items-center justify-center rounded-[12px] border-[1.5px] border-off text-2xl font-bold">+</button>
               </div>
               <p className="mt-3 text-center text-[13px] text-body">네이버 플레이스에 적힌 시간으로 채웠어요.</p>
             </div>
             <div className="rounded-[20px] bg-bg p-5">
               <p className="text-[14px] font-bold">쉬는 날</p>
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-3 grid grid-cols-4 gap-2">
                 {CLOSED_DAYS.map((d) => (
                   <button key={d} type="button" onClick={() => patch.profile({ closedDay: d })} aria-pressed={p.closedDay === d}
-                    className={`flex size-11 items-center justify-center rounded-full border-[1.5px] text-[14px] font-bold transition ${d === '없음' ? 'w-[52px]' : ''} ${p.closedDay === d ? 'border-accent bg-accent text-bg' : 'border-off bg-bg'}`}>
+                    className={`flex h-11 items-center justify-center rounded-full border-[1.5px] text-[14px] font-bold transition ${p.closedDay === d ? 'border-accent bg-accent text-bg' : 'border-off bg-bg'}`}>
                     {d}
                   </button>
                 ))}
@@ -191,7 +214,7 @@ function Choice({ on, check, sub, onClick, children }: { on: boolean; check?: bo
 
 function shift(hhmm: string, min: number) {
   const [h, m] = hhmm.split(':').map(Number);
-  const t = Math.min(23 * 60 + 30, Math.max(17 * 60, h * 60 + m + min));
+  const t = Math.min(23 * 60 + 50, Math.max(17 * 60, h * 60 + m + min));
   return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
 }
 
@@ -210,7 +233,7 @@ function Reading({ onDone }: { onDone: () => void }) {
     <main className="flex min-h-dvh flex-col justify-center gap-6 pb-20">
       <div className="relative mx-auto flex size-24 items-center justify-center">
         <span className="coach-ping absolute inset-0 rounded-full bg-accent/30" />
-        <span className="relative flex size-20 items-center justify-center rounded-full bg-accent font-display text-[20px] text-bg">레디</span>
+        <span className="relative flex size-20 items-center justify-center rounded-full bg-accent font-display text-[20px] text-bg"><span className="glyph-mid">레디</span></span>
       </div>
       <Display as="p" className="text-center text-[24px]">{josa(STORE.name, '을', '를')} 점검하고 있어요</Display>
       <ul className="mx-auto flex w-full max-w-xs flex-col gap-3">

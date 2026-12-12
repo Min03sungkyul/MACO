@@ -5,16 +5,9 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { DemoSheet } from '@/components/coach/DemoSheet';
 import { LevelDots, MissionBib } from '@/components/coach/MissionBib';
-import { BTN, CopyButton, Display, Ex, Panel } from '@/components/coach/ui';
-import { LEVEL_UP_SOLO, STORE, XMAS, type ToneId } from '@/lib/coach/seed';
-import { canLevelUp, dDay, dateLabel, demoToday, patch, qrByChannel, remaining, soloCount, useCoach, useMounted } from '@/lib/coach/state';
-
-/** 오늘의 10초 소식 (날씨·라스트오더에 맞춘 스토리 초안) [예시] */
-const STORY: Record<ToneId, string> = {
-  warm: `비 오는 저녁, 따끈한 우유식빵 아직 남아 있어요. ${STORE.lastOrder}까지 들러 주세요.`,
-  artisan: `비 오는 저녁입니다. 우유식빵 몇 개 남았습니다. ${STORE.lastOrder}까지 받습니다.`,
-  lively: `비 와도 1번 출구 바로 앞! 우유식빵 아직 있어요 🍞 ${STORE.lastOrder}까지!`,
-};
+import { BTN, Display, Ex, Panel } from '@/components/coach/ui';
+import { LEVEL_UP_SOLO, STORE, XMAS } from '@/lib/coach/seed';
+import { addDays, canLevelUp, dDay, dateLabel, startDayOf, demoToday, patch, qrByChannel, remaining, soloCount, useCoach, useMounted } from '@/lib/coach/state';
 
 const ORD = ['첫째', '둘째', '셋째', '넷째', '다섯째'];
 function weekLabel(iso: string) {
@@ -23,7 +16,8 @@ function weekLabel(iso: string) {
 }
 
 /**
- * 홈 탭 (최종 기획서 5장, Figma 홈): 이번 주 할 일 "배번" 하나, 손님 QR 소식, 오늘의 10초 소식, 마감 기록.
+ * 홈 탭 (최종 기획서 5장, Figma 홈): 이번 주 흐름(점검 → 미션 → 실행 → 결과), 이번 주 할 일 "배번" 하나, 손님 QR 소식, 마감 기록.
+ * 오늘의 10초 소식은 사용자 평가 피드백(12/11)에 따라 홈에서 뺐다 (할 일을 하나로 보이게).
  * 처음 온 사장님은 ① 처음 만나기로 보낸다.
  */
 export default function HomePage() {
@@ -46,6 +40,8 @@ export default function HomePage() {
   const up = canLevelUp(s);
   const d = dDay(s, XMAS.deadline);
   const today = demoToday(s);
+  // 이번 주 흐름에서 지금 단계 (0 점검 · 1 미션 · 2 실행 · 3 결과)
+  const flow = month && up ? 1 : !s.check.seen && !m.accepted ? 0 : !m.accepted ? 1 : !m.done ? 2 : 3;
   const next = !m.copied ? '먼저 소식 문구를 복사해요.' : !m.posted ? '문구 확인 끝. 다음은 소식 올리기예요.' : !m.pop ? '문구 확인, 소식 올리기 끝. 다음은 POP 붙이기예요.' : !m.done ? '거의 다 왔어요. 실행 완료만 누르면 돼요.' : '실행 완료! 이제 손님 QR을 기다려요.';
 
   return (
@@ -65,11 +61,13 @@ export default function HomePage() {
         </div>
       </header>
 
+      <FlowRow step={flow} runHref={month ? '/mission' : '/mission/xmas'} />
+
       {/* 한 달 리포트 */}
       {month && (
         <Link href="/result#month" className="coach-pop block">
           <Panel tone="deep" className="relative overflow-hidden">
-            <p className="text-[13px] font-bold text-highlight">한 달 리포트 · {dateLabel('2026-12-07')}~{dateLabel('2027-01-03')}</p>
+            <p className="text-[13px] font-bold text-highlight">한 달 리포트 · {dateLabel(startDayOf(s))}~{dateLabel(addDays(startDayOf(s), 27))}</p>
             <p className="mt-2 text-[19px] leading-snug font-bold">확인된 추가 이익과<br />2단계가 기다리고 있어요</p>
             <span className="mt-3 inline-flex rounded-full bg-bg px-3 py-1.5 text-[13px] font-bold text-ink">리포트 열기 ›</span>
             <span aria-hidden className="absolute -right-2 -bottom-3 font-display text-[84px] text-bg/10">GO</span>
@@ -96,9 +94,11 @@ export default function HomePage() {
 
       <div className="flex gap-2">
         {month && up ? (
-          <Link href="/mission" className={`${BTN.primary} flex-1`}>2단계 미션 보기</Link>
+          <Link href="/mission" className={`${BTN.primary} flex-1`}>{s.level2Confirmed ? '2단계 미션 이어서 하기' : '2단계 미션 보기'}</Link>
+        ) : !m.accepted && !s.check.seen ? (
+          <Link href="/check" className={`${BTN.primary} flex-1`}>우리 가게 점검 결과 보기</Link>
         ) : !m.accepted ? (
-          <Link href="/mission" className={`${BTN.primary} flex-1`}>왜 이게 1순위인지 보기</Link>
+          <Link href="/mission" className={`${BTN.primary} flex-1`}>이번 주 할 일 보기</Link>
         ) : m.restWeek ? (
           <button type="button" onClick={() => patch.mission({ restWeek: false })} className={`${BTN.primary} flex-1`}>다시 시작하기</button>
         ) : !m.done ? (
@@ -107,12 +107,12 @@ export default function HomePage() {
             <button type="button" onClick={() => patch.mission({ restWeek: true })} className={`${BTN.outline} flex-1`}>이번 주 쉬기</button>
           </>
         ) : (
-          <Link href="/mission/xmas#race" className={`${BTN.primary} flex-1`}>QR 레이스 보기</Link>
+          <Link href="/result" className={`${BTN.primary} flex-1`}>결과 확인하기</Link>
         )}
       </div>
 
-      {/* 손님 QR */}
-      {m.accepted && (
+      {/* 손님 QR (4주가 지나면 크리스마스는 끝났으니 한 달 리포트로 대신한다) */}
+      {m.accepted && !month && (
         <Link href="/mission/xmas#race" className="coach-rise block">
           <Panel className="flex items-center gap-3 py-4">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-accent-soft text-[13px] font-black text-accent">QR</span>
@@ -133,25 +133,15 @@ export default function HomePage() {
       {s.course.soloAssigned && !s.course.soloDone && (
         <Link href="/result#solo" className="coach-rise block">
           <Panel className="flex items-center gap-3 py-4">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-highlight font-display text-[17px] text-ink">고</span>
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-highlight font-display text-[17px] text-ink"><span className="glyph-mid">고</span></span>
             <div className="min-w-0 flex-1">
-              <p className="text-[12px] text-sub">레디셋 코스 P-5 · 혼자 해 보기 과제</p>
-              <p className="text-[15px] font-bold">소식 1개를 초안 없이 올려 보기</p>
+              <p className="text-[12px] text-sub">다음 주 과제 · 혼자 해 보기</p>
+              <p className="text-[15px] font-bold">소식 1개를 초안 없이 혼자 올려 보기</p>
             </div>
             <span className="text-sub">›</span>
           </Panel>
         </Link>
       )}
-
-      {/* 오늘의 10초 소식 */}
-      <Panel className="coach-rise">
-        <div className="flex items-center justify-between">
-          <p className="text-[17px] font-bold">오늘의 10초 소식</p>
-          <p className="text-[12px] text-body">비 · 라스트오더 2시간 전<Ex /></p>
-        </div>
-        <p className="mt-3 rounded-[14px] bg-soft px-4 py-3.5 text-[15px] leading-relaxed">{STORY[s.profile.tone]}</p>
-        <div className="mt-3"><CopyButton text={STORY[s.profile.tone]} label="스토리 초안 복사하기" variant="dashed" /></div>
-      </Panel>
 
       {/* 마감 기록 */}
       <Link href="/close" className="coach-rise block">
@@ -171,10 +161,42 @@ export default function HomePage() {
   );
 }
 
+const FLOW = [
+  { label: '점검', sub: '빈칸 찾기', href: '/check' },
+  { label: '미션', sub: '할 일 하나', href: '/mission' },
+  { label: '실행', sub: '올리고 붙이기', href: '/mission/xmas' },
+  { label: '결과', sub: '돈이 됐나', href: '/result' },
+] as const;
+
+/** 이번 주 흐름: 앱이 매주 도는 4단계와 지금 위치. 누르면 그 단계 화면으로 간다 */
+function FlowRow({ step, runHref }: { step: number; runHref: string }) {
+  return (
+    <nav aria-label="이번 주 흐름" className="coach-rise rounded-card bg-bg px-4 pt-3.5 pb-3">
+      <p className="text-[13px] font-bold text-body">매주 이렇게 돌아가요</p>
+      <ol className="mt-2.5 grid grid-cols-4 gap-1.5">
+        {FLOW.map((f, i) => {
+          const cur = i === step;
+          return (
+            <li key={f.label}>
+              <Link href={f.label === '실행' ? runHref : f.href} aria-current={cur ? 'step' : undefined} className="flex flex-col gap-1.5">
+                <span className={`h-1.5 rounded-full ${i < step ? 'bg-accent' : cur ? 'bg-highlight' : 'bg-off'}`} />
+                <span className={`text-[14px] leading-tight ${cur ? 'font-bold text-ink' : i < step ? 'font-semibold text-body' : 'text-sub'}`}>
+                  {i < step ? '✓ ' : ''}{f.label}
+                </span>
+                <span className="text-[11px] leading-tight text-sub">{cur ? '지금 여기' : f.sub}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}
+
 function Splash() {
   return (
     <main className="flex min-h-[80dvh] flex-col items-center justify-center gap-3">
-      <span className="rounded-[12px] bg-accent px-3 py-1.5 font-display text-[28px] text-bg">MACO</span>
+      <span className="rounded-[12px] bg-accent px-3 py-1.5 font-display text-[28px] text-bg"><span className="glyph-mid">MACO</span></span>
       <p className="text-sm text-sub">같이하는 가치성장</p>
     </main>
   );

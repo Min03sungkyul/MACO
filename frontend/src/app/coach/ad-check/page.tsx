@@ -26,7 +26,7 @@ export default function AdCheckPage() {
         <h1 className="text-[20px] font-extrabold">광고 문자 감별</h1>
       </header>
 
-      <div className="px-1">
+      <div>
         <Display as="p" className="text-[24px]">받은 문자를 붙여 넣어 주세요</Display>
         <p className="mt-1 text-[14px] text-sub">이 휴대폰 안에서만 확인하고 어디에도 보내지 않아요.</p>
       </div>
@@ -38,7 +38,7 @@ export default function AdCheckPage() {
         <div className="mt-2 flex flex-wrap gap-1.5">
           <span className="self-center text-[12px] text-sub">예시로 해 보기:</span>
           {AD_SAMPLES.map((t, i) => (
-            <button key={t} type="button" onClick={() => { setText(t); setChecked(true); }} className={BTN.pill}>문자 {i + 1}</button>
+            <button key={t} type="button" onClick={() => { setText(t); setChecked(false); }} className={BTN.pill}>문자 {i + 1}</button>
           ))}
         </div>
       </Panel>
