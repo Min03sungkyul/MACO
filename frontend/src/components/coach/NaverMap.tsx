@@ -27,16 +27,24 @@ declare global {
 
 let loading: Promise<{ ok: boolean; reason: string }> | null = null;
 let loadingId = '';
+/** 인증 실패는 스크립트가 읽힌 뒤 늦게 올 수 있다. 그때 이미 그린 지도를 대체 그림으로 바꾸려고 알린다. */
+const AUTH_FAIL = { ok: false, reason: '지도 키 인증 실패 · NCP 콘솔 Application의 Web 서비스 URL에 이 앱 주소를 넣어 주세요' };
+let authFailed = false;
+const failSubs = new Set<() => void>();
 
 export function loadNaverMaps(keyId: string): Promise<{ ok: boolean; reason: string }> {
   if (!keyId) return Promise.resolve({ ok: false, reason: '지도 키가 없어요' });
+  if (authFailed && loadingId === keyId) return Promise.resolve(AUTH_FAIL);
   if (loading && loadingId === keyId) return loading;
+  authFailed = false;
   loadingId = keyId;
   loading = new Promise((resolve) => {
     let failed = false;
     window.navermap_authFailure = () => {
       failed = true;
-      resolve({ ok: false, reason: '지도 키 인증 실패 · NCP 콘솔의 Web 서비스 URL에 이 앱 주소가 있는지 확인해 주세요' });
+      authFailed = true;
+      resolve(AUTH_FAIL);
+      failSubs.forEach((fn) => fn());
     };
     const sc = document.createElement('script');
     sc.src = `https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=${encodeURIComponent(keyId)}`;
@@ -58,14 +66,23 @@ export function NaverMap({ places, selectedId, onSelect, keyId }: { places: Plac
   useEffect(() => {
     let alive = true;
     loadNaverMaps(keyId).then((r) => alive && setState(r));
-    return () => { alive = false; };
+    const onFail = () => alive && setState(AUTH_FAIL);
+    failSubs.add(onFail);
+    return () => { alive = false; failSubs.delete(onFail); };
   }, [keyId]);
 
   useEffect(() => {
     const maps = window.naver?.maps;
     if (!state?.ok || !maps || !el.current || !withCoords.length) return;
     const first = withCoords[0];
-    const map = new maps.Map(el.current, { center: new maps.LatLng(first.lat!, first.lng!), zoom: 16, scaleControl: false, mapDataControl: false });
+    let map: NMap;
+    try {
+      map = new maps.Map(el.current, { center: new maps.LatLng(first.lat!, first.lng!), zoom: 16, scaleControl: false, mapDataControl: false });
+    } catch {
+      // 지도 라이브러리 오류로 화면 전체가 멈추지 않게 대체 그림으로 넘어간다
+      queueMicrotask(() => setState({ ok: false, reason: '지도를 그리지 못했어요' }));
+      return;
+    }
     const markers: NMarker[] = [];
     let bounds: (object & { extend(p: LatLng): void }) | null = null;
     withCoords.forEach((p, i) => {
@@ -86,8 +103,10 @@ export function NaverMap({ places, selectedId, onSelect, keyId }: { places: Plac
     });
     if (withCoords.length > 1 && bounds) map.fitBounds(bounds, { top: 40, right: 30, bottom: 20, left: 30 });
     return () => {
-      markers.forEach((m) => m.setMap(null));
-      map.destroy?.();
+      try {
+        markers.forEach((m) => m.setMap(null));
+        map.destroy?.();
+      } catch { /* 이미 정리된 지도 */ }
     };
     // withCoords 는 places 에서 나온다
     // eslint-disable-next-line react-hooks/exhaustive-deps
