@@ -152,7 +152,7 @@ function AskCoach() {
   );
 }
 
-function Courses() {
+export function Courses() {
   const [group, setGroup] = useState<Course['group'] | null>('place');
   return (
     <ul className="divide-y divide-line">

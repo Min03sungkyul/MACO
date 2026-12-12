@@ -40,13 +40,13 @@ export async function POST(req: Request) {
         const a = keyOf(req, 'naverId');
         const b = keyOf(req, 'naverSecret');
         if (!a || !b) return ok({ ok: false, message: '키가 없어요' }, 'api');
-        const r = await localSearch('부평역 빵집', a, b);
+        const r = await localSearch('범계역 카페', a, b);
         return ok({ ok: true, message: `검색 결과 ${r.length}곳을 받았어요` }, 'api');
       }
       case 'dataGoKr': {
         const k = keyOf(req, 'dataGoKr');
         if (!k) return ok({ ok: false, message: '키가 없어요' }, 'api');
-        const r = await radarAround(k, 37.4893, 126.7238, 100, '베이커리', '');
+        const r = await radarAround(k, 37.3899, 126.9516, 100, '카페', '');
         return ok({ ok: true, message: `반경 100m 상가 ${r.total}곳을 받았어요` }, 'api');
       }
       case 'claude': {

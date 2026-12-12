@@ -1,248 +1,402 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useState, type ReactNode } from 'react';
-import { BTN, Display } from '@/components/coach/ui';
-import { CLOSED_DAYS, EXPERIENCES, SEARCH_RESULTS, STORE, TONES, TOOLS, WORRIES, josa, type ToneId } from '@/lib/coach/seed';
-import { patch, realToday, update, useCoach } from '@/lib/coach/state';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Bar, Icon, IconBadge, ScoreRing, type IconName } from '@/components/coach/glyphs';
+import { MacoLogo } from '@/components/coach/MacoLogo';
+import { SourceTag } from '@/components/coach/SourceTag';
+import { StoreFind } from '@/components/coach/start/StoreFind';
+import { BTN, Display, Panel } from '@/components/coach/ui';
+import { DIAG, SKILL_INFO, scoreDiag } from '@/lib/coach/diag';
+import type { Skill } from '@/lib/coach/planRules';
+import { realToday, update, useCoach, useMounted } from '@/lib/coach/state';
+import { EXAMPLE_PLACE } from '@/lib/connect/examples';
+import type { Place, Source } from '@/lib/connect/types';
 
 /**
- * ① 처음 만나기 (최종 기획서 6장, Figma ①~①-6). 한 화면에 질문 하나씩 6단계:
- * 가게 찾기 → 고민 → 마케팅 경험 → 쓰는 도구 → 라스트오더·쉬는 날 → 말투 → 첫 점검.
- * 원가율과 매출은 여기서 묻지 않는다 (처음부터 많이 물으면 그만둔다).
+ * ① 처음 만나기 (2026-12-12 3차). 파란 첫 화면 → 로그인(시연용) → 가게 있음/없음
+ * → (있음) 지도에서 고르기 / (없음) 예시 가게 '안양 카페'로 테스트 → 마케팅 수준 진단 6문항 → 결과 → 홈.
+ * 진단 점수로 초급·중급·고급을 정하고, 이번 주 미션 난이도와 코치에게 맡기는 정도를 맞춘다.
  */
-const STEPS = 6;
-/** 라스트오더 − / + 한 번에 바뀌는 시간 (분) */
-const LAST_ORDER_STEP = 10;
+type Screen = 'splash' | 'login' | 'store' | 'find' | 'confirm' | 'diag' | 'reading' | 'result';
+type PickedPlace = Place & { source: Source };
 
-/** 도구·고민 고르기: 목록에 없는 답은 '기타:직접 쓴 말', 도구를 아무것도 안 쓰면 NO_TOOL 하나만 */
-const ETC = '기타:';
-const NO_TOOL = '아직 아무것도 안 써요';
-const WORRY_UNSURE = '아직 잘 모르겠어요';
+/** 진단 보기를 누른 뒤 다음 질문으로 넘어가기까지 (ms) */
+const AUTO_NEXT_MS = 260;
 
 export default function StartPage() {
   const router = useRouter();
   const s = useCoach();
-  const [step, setStep] = useState(-1); // -1 = 환영
-  const [q, setQ] = useState<string>(STORE.name);
-  const [reading, setReading] = useState(false);
+  const mounted = useMounted();
+  const [screen, setScreen] = useState<Screen>('splash');
+  const [mode, setMode] = useState<'start' | 'login'>('start');
+  const [place, setPlace] = useState<PickedPlace | null>(null);
+  const [signature, setSignature] = useState('');
+  const [answers, setAnswers] = useState<number[]>([]);
+  const [qi, setQi] = useState(0);
 
-  const p = s.profile;
-  const next = () => setStep((n) => n + 1);
-  const finish = () => {
-    setReading(true);
-    update((st) => ({ ...st, onboarded: true, startDay: st.startDay ?? realToday() }));
+  const lock = useRef(false);
+  const hashRead = useRef(false);
+
+  const goLogin = (m: 'start' | 'login') => { setMode(m); setScreen('login'); };
+  const afterLogin = () => (mode === 'login' && s.onboarded ? router.replace('/') : setScreen('store'));
+
+  // 설정의 [다시 진단하기] (/start#diag): 고른 가게 그대로 진단 질문부터
+  useEffect(() => {
+    if (!mounted || hashRead.current) return;
+    hashRead.current = true;
+    if (window.location.hash !== '#diag' || !s.onboarded) return;
+    const t = setTimeout(() => {
+      if (s.place) setPlace(s.place);
+      setSignature(s.profile.signature ?? '');
+      setQi(0);
+      setScreen('diag');
+    }, 0);
+    return () => clearTimeout(t);
+  }, [mounted, s.onboarded, s.place, s.profile.signature]);
+
+  const pickExample = () => {
+    setPlace({ ...EXAMPLE_PLACE, source: 'example' });
+    setSignature('딸기 케이크');
+    setScreen('confirm');
   };
 
-  if (reading) return <Reading onDone={() => router.replace('/check')} />;
+  const answer = (i: number) => {
+    if (lock.current) return;
+    lock.current = true;
+    setAnswers([...answers.slice(0, qi), i]);
+    setTimeout(() => {
+      lock.current = false;
+      if (qi < DIAG.length - 1) setQi(qi + 1);
+      else setScreen('reading');
+    }, AUTO_NEXT_MS);
+  };
 
-  if (step === -1) {
-    return (
-      <main className="flex min-h-dvh flex-col pt-14 pb-6">
-        <div className="coach-rise flex flex-1 flex-col">
-          <span className="w-fit rounded-[10px] bg-accent px-2.5 py-1 font-display text-[18px] text-bg"><span className="glyph-mid">MACO</span></span>
-          <Display className="mt-6 text-[34px]">혼자 하던 마케팅,<br />이제 같이 키워요</Display>
-          <p className="mt-4 text-[16px] leading-relaxed text-body">마케팅 몰라도 괜찮아요.<br />준비는 같이, 출발은 사장님이 해요.</p>
-          <div className="mt-10 overflow-hidden rounded-[20px] bg-deep p-2">
-            {[
-              ['레디', '손님이 우리 가게를 덜 찾는 이유를 찾아 드려요', 'bg-accent text-bg'],
-              ['셋', '이번 주 할 일 하나를 완성품으로 드려요', 'bg-highlight text-ink'],
-              ['고', '사장님 손으로 올리고, 결과를 같이 봐요', 'bg-bg text-ink'],
-            ].map(([k, t, c], i) => (
-              <div key={k} className="coach-rise flex items-center gap-3 rounded-[14px] p-2" style={{ animationDelay: `${150 + i * 120}ms` }}>
-                <span className={`flex size-12 shrink-0 items-center justify-center rounded-[12px] font-display text-[18px] ${c}`}><span className="glyph-mid">{k}</span></span>
-                <p className="text-[15px] font-semibold text-bg">{t}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-        <p className="mb-3 text-center text-[12px] text-sub">같이하는 가치성장 · 팀 레디셋</p>
-        <button type="button" onClick={next} className={`${BTN.primary} w-full`}>시작하기</button>
-      </main>
-    );
-  }
+  const result = scoreDiag(answers);
 
-  const results = SEARCH_RESULTS.filter((r) => q.trim() && (r.name.includes(q.trim()) || r.address.includes(q.trim())));
-  const etc = p.tools.find((x) => x.startsWith(ETC));
-  const etcOn = !!etc;
-  const canNext = [!!p.storeId, !!p.worry && p.worry.trim() !== ETC, !!p.experience, p.tools.length > 0, true, !!p.tone][step];
-  const label = ['이 가게가 맞아요', '다음', '다음', p.tools.includes(NO_TOOL) ? '다음' : `${p.tools.length}개 골랐어요`, '다음', '첫 점검 받기'][step];
+  const finish = () => {
+    const info = SKILL_INFO[result.skill];
+    const worry = DIAG[0].options[answers[0] ?? 3]?.label ?? '';
+    const day = realToday();
+    update((st) => ({
+      ...st,
+      onboarded: true,
+      startDay: st.startDay ?? day,
+      place: place ?? st.place,
+      checkDay: st.checkDay ?? day,
+      radar: undefined,
+      plan: undefined,
+      profile: {
+        ...st.profile,
+        storeId: place?.id ?? st.profile.storeId,
+        storeName: place?.id === 'example' ? undefined : st.profile.storeName,
+        signature: signature.trim() || undefined,
+        worry,
+        experience: result.skill,
+        level: info.level,
+        diag: { answers, score: result.score, day },
+      },
+    }));
+    router.replace('/');
+  };
+
+  if (screen === 'splash') return <Splash onStart={() => goLogin('start')} onLogin={() => goLogin('login')} />;
+  if (screen === 'login') return <Login mode={mode} onBack={() => setScreen('splash')} onDone={afterLogin} />;
+  if (screen === 'reading') return <Reading name={place?.name ?? '우리 가게'} onDone={() => setScreen('result')} />;
+  if (screen === 'result') return <Result name={place?.name ?? '우리 가게'} skill={result.skill} score={result.score} areas={result.areas} onDone={finish} onRetry={() => { setAnswers([]); setQi(0); setScreen('diag'); }} />;
+
+  // 가게 고르기 · 확인 · 진단 (위에 진행 막대)
+  const stepNo = screen === 'diag' ? 2 : 1;
+  const back = () => {
+    if (screen === 'store') setScreen('login');
+    else if (screen === 'find') setScreen('store');
+    else if (screen === 'confirm') setScreen(place?.id === 'example' ? 'store' : 'find');
+    else if (screen === 'diag') {
+      if (qi > 0) setQi(qi - 1);
+      else setScreen('confirm');
+    }
+  };
+  const progress = screen === 'diag' ? (qi + (answers[qi] !== undefined ? 1 : 0)) / DIAG.length : screen === 'confirm' ? 1 : 0.5;
 
   return (
-    <main className="flex min-h-dvh flex-col pt-5 pb-6">
-      <div className="flex h-8 items-center gap-3">
-        {step > 0 ? <button type="button" onClick={() => setStep(step - 1)} className="text-[14px] font-bold text-body">이전</button> : null}
-        <div className="flex flex-1 gap-1.5" aria-label={`${STEPS}단계 중 ${step + 1}단계`}>
-          {Array.from({ length: STEPS }, (_, i) => <span key={i} className={`h-1.5 flex-1 rounded-full transition-colors ${i <= step ? 'bg-accent' : 'bg-off'}`} />)}
+    <main className="flex min-h-dvh flex-col pt-4 pb-6">
+      <div className="flex h-10 items-center gap-3">
+        <button type="button" onClick={back} aria-label="이전" className="-ml-2 flex size-10 items-center justify-center rounded-full text-ink">
+          <Icon name="chevron" className="size-6 rotate-180" />
+        </button>
+        <div className="flex flex-1 gap-1.5" aria-label={`2단계 중 ${stepNo}단계`}>
+          {[1, 2].map((n) => (
+            <span key={n} className="h-1.5 flex-1 overflow-hidden rounded-full bg-off">
+              <span className="block h-full rounded-full bg-accent transition-[width] duration-300" style={{ width: `${n < stepNo ? 100 : n === stepNo ? progress * 100 : 0}%` }} />
+            </span>
+          ))}
         </div>
-        <span className="text-[14px] font-semibold text-body tabular-nums">{step + 1} / {STEPS}</span>
+        <span className="w-14 text-right text-[13px] font-bold text-sub tabular-nums">{screen === 'diag' ? `${qi + 1} / ${DIAG.length}` : '가게'}</span>
       </div>
 
-      <div key={step} className="coach-rise mt-5 flex flex-col">
-        {step === 0 && (
-          <Q title="우리 가게를 찾아 주세요" sub="가게 이름을 치면 바로 찾아요.">
-            <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="가게 이름" placeholder="예: 안양 카페"
-              className="min-h-14 rounded-[14px] border-[1.5px] border-line bg-bg px-4 text-[16px] outline-none focus:border-accent" />
-            <p className="mt-2.5 text-[13px] text-body">카카오 지도에 등록된 가게에서 찾아요.</p>
-            <div className="mt-3 flex flex-col gap-2">
-              {results.map((r) => (
-                <button key={r.id} type="button" onClick={() => patch.profile({ storeId: r.id })} aria-pressed={p.storeId === r.id}
-                  className={`rounded-[16px] border-[1.5px] bg-bg p-4 text-left transition ${p.storeId === r.id ? 'border-accent' : 'border-line'}`}>
-                  <p className="text-[16px] font-bold">{r.name}</p>
-                  <p className="mt-1 text-[15px] text-body">{r.id === 'breadtalk' ? `인천 부평구 · ${STORE.near}` : r.address}</p>
-                  <p className="mt-1 text-[13px] text-sub">{r.category}{r.id === 'breadtalk' && ` · 리뷰 ${STORE.reviews.toLocaleString()}`}</p>
-                </button>
-              ))}
-              {!results.length && <p className="rounded-[16px] bg-bg p-4 text-[14px] text-sub">찾는 가게가 없어요. 이름을 다시 확인해 주세요.</p>}
-            </div>
-          </Q>
-        )}
+      {screen === 'store' && (
+        <div className="coach-rise mt-6 flex flex-1 flex-col">
+          <Display className="text-[28px]">운영하는 가게가<br />있으신가요?</Display>
+          <p className="mt-2.5 text-[15px] text-body">가게에 맞춰 점검하고 이번 주 할 일을 골라 드려요.</p>
+          <div className="mt-7 flex flex-col gap-3">
+            <BigChoice icon="store" tone="accent" title="네, 우리 가게가 있어요" sub="지도에서 바로 골라요" onClick={() => setScreen('find')} />
+            <BigChoice icon="spark" tone="highlight" title="예시 가게로 테스트하기" sub="가상의 '안양 카페'로 둘러봐요" onClick={pickExample} />
+          </div>
+          <p className="mt-auto flex items-center justify-center gap-1.5 pt-8 text-[12px] text-sub"><Icon name="shield" className="size-4" />가게 공개 정보만 읽어요. 비밀번호는 받지 않아요.</p>
+        </div>
+      )}
 
-        {step === 1 && (
-          <Q title="마케팅, 어디서 가장 막혀요?" sub="하나만 골라 주세요. 코치가 거기부터 도와요.">
-            {WORRIES.map((w) => <Choice key={w} on={p.worry === w} onClick={() => patch.profile({ worry: w })}>{w}</Choice>)}
-            <Choice on={p.worry === WORRY_UNSURE} sub="괜찮아요. 점검 결과로 가장 급한 것부터 알려 드려요." onClick={() => patch.profile({ worry: WORRY_UNSURE })}>{WORRY_UNSURE}</Choice>
-            <Choice on={p.worry.startsWith(ETC)} onClick={() => patch.profile({ worry: p.worry.startsWith(ETC) ? '' : ETC })}>기타 (직접 쓰기)</Choice>
-            {p.worry.startsWith(ETC) && (
-              <input value={p.worry.slice(ETC.length)} maxLength={40} aria-label="고민 직접 쓰기" placeholder="예: 배달 주문이 줄었어요" autoFocus
-                onChange={(e) => patch.profile({ worry: ETC + e.target.value })}
-                className="coach-rise min-h-13 w-full min-w-0 rounded-[16px] border-[1.5px] border-off bg-bg px-4 text-[16px] outline-none focus:border-accent" />
-            )}
-          </Q>
-        )}
+      {screen === 'find' && (
+        <div className="coach-rise mt-6 flex flex-col">
+          <Display className="text-[28px]">우리 가게를 찾아 주세요</Display>
+          <p className="mt-2.5 mb-5 text-[15px] text-body">이름을 치고 지도에서 골라요.</p>
+          <StoreFind onPick={(p) => { setPlace(p); setSignature(''); setScreen('confirm'); }} />
+        </div>
+      )}
 
-        {step === 2 && (
-          <Q title="마케팅은 얼마나 해 보셨어요?">
-            {EXPERIENCES.map((e) => <Choice key={e.id} on={p.experience === e.id} sub={e.sub} onClick={() => patch.profile({ experience: e.id })}>{e.label}</Choice>)}
-            {p.experience && (
-              <div className="coach-fade rounded-[16px] bg-highlight-soft p-4">
-                <p className="text-[15px] font-bold">1단계 초급부터 시작해요</p>
-                <p className="mt-1 text-[14px] leading-relaxed text-body">우리 가게 점검 결과로 고른 이번 주 할 일 하나를 완성품으로 드려요.{p.experience === 'self' && ' 해 본 코스는 확인 질문 하나로 건너뛸 수 있어요.'}</p>
-              </div>
-            )}
-          </Q>
-        )}
-
-        {step === 3 && (
-          <Q title="지금 쓰는 도구를 모두 골라 주세요" sub="여러 개 골라도 돼요. 아무것도 안 쓰면 맨 아래를 골라 주세요.">
-            {TOOLS.map((t) => {
-              const on = p.tools.includes(t);
-              return <Choice key={t} on={on} check onClick={() => patch.profile({ tools: on ? p.tools.filter((x) => x !== t) : [...p.tools.filter((x) => x !== NO_TOOL), t] })}>{t}</Choice>;
-            })}
-            <Choice on={etcOn} check onClick={() => patch.profile({ tools: etcOn ? p.tools.filter((x) => !x.startsWith(ETC)) : [...p.tools.filter((x) => x !== NO_TOOL), ETC] })}>기타 (직접 쓰기)</Choice>
-            {etcOn && (
-              <input value={etc?.slice(ETC.length) ?? ''} maxLength={20} aria-label="기타 도구 이름" placeholder="예: 배달의민족, 블로그"
-                onChange={(e) => patch.profile({ tools: [...p.tools.filter((x) => !x.startsWith(ETC)), ETC + e.target.value] })}
-                className="coach-rise min-h-13 w-full min-w-0 rounded-[16px] border-[1.5px] border-off bg-bg px-4 text-[16px] outline-none focus:border-accent" />
-            )}
-            <Choice on={p.tools.includes(NO_TOOL)} check onClick={() => patch.profile({ tools: p.tools.includes(NO_TOOL) ? [] : [NO_TOOL] })}>{NO_TOOL}</Choice>
-          </Q>
-        )}
-
-        {step === 4 && (
-          <Q title="라스트오더와 쉬는 날을 확인해 주세요">
-            <div className="rounded-[20px] bg-bg p-5">
-              <p className="text-[14px] font-bold">라스트오더</p>
-              <div className="mt-3 flex items-center justify-center gap-4">
-                <button type="button" aria-label="10분 앞당기기" onClick={() => patch.profile({ lastOrder: shift(p.lastOrder, -LAST_ORDER_STEP) })} className="flex size-12 items-center justify-center rounded-[12px] border-[1.5px] border-off text-2xl font-bold">−</button>
-                <span className="glyph-num min-w-[128px] text-center font-display text-[44px] tabular-nums">{p.lastOrder}</span>
-                <button type="button" aria-label="10분 늦추기" onClick={() => patch.profile({ lastOrder: shift(p.lastOrder, LAST_ORDER_STEP) })} className="flex size-12 items-center justify-center rounded-[12px] border-[1.5px] border-off text-2xl font-bold">+</button>
-              </div>
-              <p className="mt-3 text-center text-[13px] text-body">네이버 플레이스에 적힌 시간으로 채웠어요.</p>
-            </div>
-            <div className="rounded-[20px] bg-bg p-5">
-              <p className="text-[14px] font-bold">쉬는 날</p>
-              <div className="mt-3 grid grid-cols-4 gap-2">
-                {CLOSED_DAYS.map((d) => (
-                  <button key={d} type="button" onClick={() => patch.profile({ closedDay: d })} aria-pressed={p.closedDay === d}
-                    className={`flex h-11 items-center justify-center rounded-full border-[1.5px] text-[14px] font-bold transition ${p.closedDay === d ? 'border-accent bg-accent text-bg' : 'border-off bg-bg'}`}>
-                    {d}
-                  </button>
-                ))}
+      {screen === 'confirm' && place && (
+        <div className="coach-rise mt-6 flex flex-1 flex-col">
+          <Display className="text-[28px]">이 가게로<br />시작할게요</Display>
+          <Panel className="mt-6 flex flex-col gap-4">
+            <div className="flex items-center gap-3.5">
+              <IconBadge name="store" tone="accent" size="lg" />
+              <div className="min-w-0 flex-1">
+                <p className="flex items-center gap-1.5 text-[19px] font-bold"><span className="truncate">{place.name}</span><SourceTag source={place.source} /></p>
+                <p className="mt-0.5 truncate text-[13px] text-sub">{place.category || '업종 없음'}</p>
               </div>
             </div>
-          </Q>
-        )}
+            <p className="flex items-center gap-2 rounded-[12px] bg-soft px-3 py-2.5 text-[14px] text-body"><Icon name="pin" className="size-5 shrink-0 text-sub" /><span className="truncate">{place.roadAddress || place.address}</span></p>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-[14px] font-bold">대표 메뉴 한 가지 <span className="font-normal text-sub">(선택)</span></span>
+              <input value={signature} onChange={(e) => setSignature(e.target.value)} maxLength={20} placeholder="예: 딸기 케이크"
+                className="min-h-13 rounded-[14px] border-[1.5px] border-line bg-bg px-4 text-[16px] outline-none focus:border-accent" />
+              <span className="text-[12px] text-sub">글과 영상 주제에 이 메뉴를 써요.</span>
+            </label>
+          </Panel>
+          <div className="mt-auto pt-6">
+            <button type="button" onClick={() => { setQi(0); setScreen('diag'); }} className={`${BTN.primary} w-full`}>다음: 마케팅 수준 진단</button>
+            <p className="mt-2.5 text-center text-[13px] text-sub">질문 6개 · 1분이면 끝나요</p>
+          </div>
+        </div>
+      )}
 
-        {step === 5 && (
-          <Q title="가게 말투를 하나 골라 주세요" sub="모든 초안이 이 말투로 이어져요.">
-            {TONES.map((t) => (
-              <button key={t.id} type="button" onClick={() => patch.profile({ tone: t.id as ToneId })} aria-pressed={p.tone === t.id}
-                className={`rounded-[16px] border-[1.5px] bg-bg p-4 text-left transition ${p.tone === t.id ? 'border-accent' : 'border-line'}`}>
-                <p className="text-[16px] font-bold">{t.label}</p>
-                <p className="mt-1.5 text-[15px] text-body">&ldquo;{t.sample}&rdquo;</p>
-              </button>
-            ))}
-            <p className="text-[13px] text-body">매출이나 원가는 지금 묻지 않아요.</p>
-          </Q>
-        )}
-      </div>
-
-      <button type="button" disabled={!canNext} onClick={step === STEPS - 1 ? finish : next} className={`${BTN.primary} mt-5 w-full`}>
-        {label}
-      </button>
+      {screen === 'diag' && <DiagStep key={qi} qi={qi} picked={answers[qi]} onPick={answer} />}
     </main>
   );
 }
 
-function Q({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) {
+// ───────── 첫 화면 ─────────
+
+function Splash({ onStart, onLogin }: { onStart: () => void; onLogin: () => void }) {
+  const tiles: { icon: IconName; label: string }[] = [
+    { icon: 'check', label: '점검' },
+    { icon: 'mission', label: '미션' },
+    { icon: 'result', label: '결과' },
+  ];
   return (
-    <>
-      <Display className="text-[27px]">{title}</Display>
-      {sub && <p className="mt-2.5 text-[15px] text-body">{sub}</p>}
-      <div className="mt-4 flex flex-col gap-3">{children}</div>
-    </>
+    <main className="-mx-4 -mb-10 flex min-h-dvh flex-col bg-accent px-6 pt-[16dvh] pb-[calc(env(safe-area-inset-bottom)+28px)] text-bg">
+      <div className="flex flex-1 flex-col items-center text-center">
+        <div className="coach-pop"><MacoLogo className="h-[52px] w-auto" /></div>
+        <p className="coach-rise mt-6 text-[18px] font-bold" style={{ animationDelay: '150ms' }}>매일 10분, 우리 가게 마케팅 코치</p>
+        <p className="coach-rise mt-2 text-[14px] opacity-80" style={{ animationDelay: '250ms' }}>점검하고, 만들고, 결과를 봐요</p>
+        <div className="mt-12 flex gap-3">
+          {tiles.map((t, i) => (
+            <span key={t.label} className="coach-rise flex w-[84px] flex-col items-center gap-2 rounded-[20px] bg-bg/15 py-4" style={{ animationDelay: `${350 + i * 110}ms` }}>
+              <span className="flex size-11 items-center justify-center rounded-full bg-bg text-accent"><Icon name={t.icon} className="size-6" /></span>
+              <span className="text-[14px] font-bold">{t.label}</span>
+            </span>
+          ))}
+        </div>
+      </div>
+      <div className="coach-rise flex flex-col gap-3" style={{ animationDelay: '600ms' }}>
+        <button type="button" onClick={onStart} className="min-h-14 w-full rounded-button bg-bg text-[17px] font-bold text-accent transition active:scale-[.98]">시작하기</button>
+        <button type="button" onClick={onLogin} className="min-h-14 w-full rounded-button border-[1.5px] border-bg/60 text-[17px] font-bold text-bg transition active:scale-[.98]">로그인하기</button>
+        <p className="mt-2 text-center text-[12px] opacity-70">같이하는 가치성장 · 팀 레디셋</p>
+      </div>
+    </main>
   );
 }
 
-function Choice({ on, check, sub, onClick, children }: { on: boolean; check?: boolean; sub?: string; onClick: () => void; children: ReactNode }) {
+// ───────── 로그인 (시연용) ─────────
+
+function Login({ mode, onBack, onDone }: { mode: 'start' | 'login'; onBack: () => void; onDone: () => void }) {
+  const [busy, setBusy] = useState<'kakao' | 'google' | null>(null);
+  const go = (provider: 'kakao' | 'google' | 'guest') => {
+    if (busy) return;
+    const save = () => update((st) => ({ ...st, profile: { ...st.profile, account: { provider, name: '사장님' } } }));
+    if (provider === 'guest') { save(); onDone(); return; }
+    setBusy(provider);
+    setTimeout(() => { save(); setBusy(null); onDone(); }, 700);
+  };
   return (
-    <button type="button" onClick={onClick} aria-pressed={on}
-      className={`flex min-h-[60px] items-center gap-3.5 rounded-[16px] border-[1.5px] bg-bg px-4 py-3 text-left transition active:scale-[.99] ${on ? 'border-accent' : 'border-line'}`}>
-      {check ? (
-        <span className={`flex size-6 shrink-0 items-center justify-center rounded-[6px] border-[1.5px] text-[13px] ${on ? 'border-accent bg-accent text-bg' : 'border-off'}`}>{on ? '✓' : ''}</span>
-      ) : (
-        <span className={`flex size-6 shrink-0 items-center justify-center rounded-full border-[1.5px] ${on ? 'border-accent bg-accent' : 'border-off'}`}>{on && <span className="size-2.5 rounded-full bg-bg" />}</span>
-      )}
-      <span>
-        <span className="block text-[16px] font-bold">{children}</span>
-        {sub && <span className="mt-0.5 block text-[13px] text-sub">{sub}</span>}
+    <main className="flex min-h-dvh flex-col pt-4 pb-[calc(env(safe-area-inset-bottom)+24px)]">
+      <button type="button" onClick={onBack} aria-label="이전" className="-ml-2 flex size-10 items-center justify-center rounded-full"><Icon name="chevron" className="size-6 rotate-180" /></button>
+      <div className="coach-rise flex flex-1 flex-col items-center justify-center text-center">
+        <span className="flex size-20 items-center justify-center rounded-[24px] bg-accent text-bg shadow-[0_12px_28px_rgb(0_0_0/0.15)]"><MacoLogo className="h-5 w-auto" /></span>
+        <Display className="mt-6 text-[28px]">{mode === 'login' ? '다시 오셨군요!' : '3초 만에 시작해요'}</Display>
+        <p className="mt-2.5 text-[15px] text-body">가게 정보와 진단 결과를 계정에 저장해요.</p>
+      </div>
+      <div className="coach-rise flex flex-col gap-3" style={{ animationDelay: '120ms' }}>
+        <button type="button" onClick={() => go('kakao')} disabled={!!busy}
+          className="relative flex min-h-14 w-full items-center justify-center rounded-button bg-highlight text-[16px] font-bold text-ink transition active:scale-[.98]">
+          <svg viewBox="0 0 24 24" className="absolute left-5 size-6" aria-hidden="true"><path fill="currentColor" d="M12 4C7 4 3 7.1 3 11c0 2.5 1.7 4.7 4.2 5.9l-.9 3.4c-.1.3.3.6.6.4l4-2.7h1.1c5 0 9-3.1 9-7S17 4 12 4Z" /></svg>
+          {busy === 'kakao' ? '카카오 계정 확인 중…' : '카카오로 계속하기'}
+        </button>
+        <button type="button" onClick={() => go('google')} disabled={!!busy}
+          className="relative flex min-h-14 w-full items-center justify-center rounded-button border-[1.5px] border-line bg-bg text-[16px] font-bold text-ink transition active:scale-[.98]">
+          <span className="absolute left-5 flex size-6 items-center justify-center rounded-full border-2 border-accent text-[12px] font-black text-accent">G</span>
+          {busy === 'google' ? 'Google 계정 확인 중…' : 'Google로 계속하기'}
+        </button>
+        <button type="button" onClick={() => go('guest')} disabled={!!busy} className="min-h-12 text-[15px] font-semibold text-sub underline underline-offset-4">로그인 없이 둘러보기</button>
+        <p className="text-center text-[12px] text-sub">시연용 로그인이에요. 실제 계정 정보는 받지 않아요.</p>
+      </div>
+    </main>
+  );
+}
+
+// ───────── 가게 고르기 큰 카드 ─────────
+
+function BigChoice({ icon, tone, title, sub, onClick }: { icon: IconName; tone: 'accent' | 'highlight'; title: string; sub: string; onClick: () => void }) {
+  const box = tone === 'accent' ? 'bg-accent text-bg' : 'bg-bg text-ink';
+  const badge = tone === 'accent' ? 'bg-bg text-accent' : 'bg-highlight text-ink';
+  return (
+    <button type="button" onClick={onClick} className={`flex min-h-[112px] items-center gap-4 rounded-card p-5 text-left transition active:scale-[.98] ${box}`}>
+      <span className={`flex size-14 shrink-0 items-center justify-center rounded-[18px] ${badge}`}><Icon name={icon} className="size-8" /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[18px] font-bold">{title}</span>
+        <span className={`mt-1 block text-[14px] ${tone === 'accent' ? 'opacity-85' : 'text-sub'}`}>{sub}</span>
       </span>
+      <Icon name="chevron" className="size-6 shrink-0 opacity-70" />
     </button>
   );
 }
 
-function shift(hhmm: string, min: number) {
-  const [h, m] = hhmm.split(':').map(Number);
-  const t = Math.min(23 * 60 + 50, Math.max(17 * 60, h * 60 + m + min));
-  return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+// ───────── 진단 질문 ─────────
+
+function DiagStep({ qi, picked, onPick }: { qi: number; picked?: number; onPick: (i: number) => void }) {
+  const q = DIAG[qi];
+  return (
+    <div className="coach-rise mt-6 flex flex-col">
+      <div className="flex items-center gap-2">
+        <IconBadge name={q.icon} tone={q.icon === 'insta' || q.icon === 'reels' ? 'insta' : q.icon === 'naver' ? 'good' : 'accent'} size="sm" />
+        <span className="text-[14px] font-bold text-sub">{q.area}</span>
+      </div>
+      <Display className="mt-3 text-[27px]">{q.title}</Display>
+      <ul className="mt-6 flex flex-col gap-2.5">
+        {q.options.map((o, i) => {
+          const on = picked === i;
+          return (
+            <li key={o.label}>
+              <button type="button" onClick={() => onPick(i)} aria-pressed={on}
+                className={`flex min-h-[68px] w-full items-center gap-3.5 rounded-[18px] border-[1.5px] bg-bg px-4 py-3 text-left transition active:scale-[.99] ${on ? 'border-accent bg-accent-soft' : 'border-transparent'}`}>
+                <span className={`flex size-11 shrink-0 items-center justify-center rounded-[14px] ${on ? 'bg-accent text-bg' : 'bg-soft text-ink'}`}><Icon name={o.icon} className="size-6" /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[16px] font-bold leading-snug">{o.label}</span>
+                  {o.sub && <span className="mt-0.5 block text-[13px] text-sub">{o.sub}</span>}
+                </span>
+                <span className={`flex size-6 shrink-0 items-center justify-center rounded-full border-[1.5px] ${on ? 'border-accent bg-accent text-bg' : 'border-off'}`}>{on && <Icon name="done" className="size-4" strokeWidth={3} />}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {qi === 0 && <p className="mt-4 text-center text-[13px] text-sub">이 답은 점수에 들어가지 않아요. 코치가 거기부터 도와요.</p>}
+    </div>
+  );
 }
 
-/** 첫 점검 읽는 중 (시연은 3초) */
-function Reading({ onDone }: { onDone: () => void }) {
-  const lines = ['플레이스 공개 정보 읽는 중', '반경 300m 상권 확인 중', '검색어 흐름 확인 중'];
+// ───────── 계산 중 ─────────
+
+function Reading({ name, onDone }: { name: string; onDone: () => void }) {
+  const lines = ['답변 6개 정리', '수준에 맞는 미션 고르기', '이번 주 플랜 만들기'];
   const [n, setN] = useState(0);
   useEffect(() => {
-    const t = setInterval(() => setN((x) => x + 1), 900);
+    const t = setInterval(() => setN((x) => x + 1), 650);
     return () => clearInterval(t);
   }, []);
   useEffect(() => {
     if (n > lines.length) onDone();
   }, [n, lines.length, onDone]);
   return (
-    <main className="flex min-h-dvh flex-col justify-center gap-6 pb-20">
+    <main className="flex min-h-dvh flex-col justify-center gap-7 pb-20">
       <div className="relative mx-auto flex size-24 items-center justify-center">
         <span className="coach-ping absolute inset-0 rounded-full bg-accent/30" />
-        <span className="relative flex size-20 items-center justify-center rounded-full bg-accent font-display text-[20px] text-bg"><span className="glyph-mid">레디</span></span>
+        <span className="relative flex size-20 items-center justify-center rounded-full bg-accent text-bg"><Icon name="spark" className="size-9" /></span>
       </div>
-      <Display as="p" className="text-center text-[24px]">{josa(STORE.name, '을', '를')} 점검하고 있어요</Display>
+      <Display as="p" className="text-center text-[23px]">{name}의<br />마케팅 수준을 재고 있어요</Display>
       <ul className="mx-auto flex w-full max-w-xs flex-col gap-3">
         {lines.map((l, i) => (
-          <li key={l} className={`flex items-center gap-3 text-[15px] transition ${i < n ? 'text-ink' : 'text-off'}`}>
-            <span className={`flex size-6 items-center justify-center rounded-full text-[12px] ${i < n ? 'bg-good text-bg' : 'bg-bg'}`}>{i < n ? '✓' : ''}</span>{l}
+          <li key={l} className={`flex items-center gap-3 text-[15px] font-semibold transition ${i < n ? 'text-ink' : 'text-off'}`}>
+            <span className={`flex size-6 items-center justify-center rounded-full ${i < n ? 'bg-good text-bg' : 'bg-bg'}`}>{i < n && <Icon name="done" className="size-4" strokeWidth={3} />}</span>{l}
           </li>
         ))}
       </ul>
     </main>
+  );
+}
+
+// ───────── 진단 결과 ─────────
+
+function Result({ name, skill, score, areas, onDone, onRetry }: {
+  name: string; skill: Skill; score: number; areas: { label: string; icon: IconName; value: number }[]; onDone: () => void; onRetry: () => void;
+}) {
+  const info = SKILL_INFO[skill];
+  const steps: Skill[] = ['beginner', 'intermediate', 'advanced'];
+  return (
+    <main className="flex min-h-dvh flex-col gap-3 pt-8 pb-6">
+      <div className="coach-rise">
+        <p className="text-[14px] font-bold text-accent">진단 결과</p>
+        <Display className="mt-1.5 text-[27px]">{name} 사장님은<br /><span className="text-accent">{info.label}</span>이에요</Display>
+      </div>
+
+      <Panel className="coach-rise flex items-center gap-5" as="div">
+        <ScoreRing value={score} size={108} sub="100점 만점" />
+        <div className="min-w-0 flex-1">
+          <p className="text-[17px] font-bold">{info.title}</p>
+          <p className="mt-1 text-[14px] leading-relaxed text-body">{info.text}</p>
+        </div>
+      </Panel>
+
+      <Panel className="coach-rise" as="div">
+        <div className="grid grid-cols-3 gap-1.5" aria-label={`수준 ${info.label}`}>
+          {steps.map((k) => (
+            <span key={k} className={`flex h-10 items-center justify-center rounded-[12px] text-[15px] font-bold ${k === skill ? 'bg-accent text-bg' : 'bg-soft text-sub'}`}>{SKILL_INFO[k].label}</span>
+          ))}
+        </div>
+        <ul className="mt-5 flex flex-col gap-3.5">
+          {areas.map((a) => (
+            <li key={a.label} className="flex items-center gap-3">
+              <Icon name={a.icon} className="size-5 shrink-0 text-sub" />
+              <span className="w-[74px] shrink-0 text-[14px] font-semibold">{a.label}</span>
+              <span className="flex-1"><Bar value={a.value / 100} tone={a.value >= 100 ? 'good' : 'accent'} /></span>
+              <span className="w-10 shrink-0 text-right text-[13px] font-bold text-sub">{a.value >= 100 ? '잘함' : a.value > 0 ? '가끔' : '시작'}</span>
+            </li>
+          ))}
+        </ul>
+      </Panel>
+
+      <Panel className="coach-rise" as="div">
+        <p className="text-[15px] font-bold">코치가 이렇게 도와요</p>
+        <ul className="mt-3 flex flex-col gap-2.5">
+          {info.help.map((h) => (
+            <Row key={h.text} icon={h.icon}>{h.text}</Row>
+          ))}
+        </ul>
+      </Panel>
+
+      <div className="mt-auto pt-3">
+        <button type="button" onClick={onDone} className={`${BTN.primary} w-full`}>홈으로 시작하기</button>
+        <button type="button" onClick={onRetry} className="mt-1 min-h-11 w-full text-[14px] font-semibold text-sub">다시 진단하기</button>
+      </div>
+    </main>
+  );
+}
+
+function Row({ icon, children }: { icon: IconName; children: ReactNode }) {
+  return (
+    <li className="flex items-center gap-3">
+      <IconBadge name={icon} tone="accent-soft" size="sm" />
+      <span className="text-[15px] font-semibold">{children}</span>
+    </li>
   );
 }

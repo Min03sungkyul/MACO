@@ -115,6 +115,7 @@
 | POST | `/connect/naver/trend` | 데이터랩 검색어 트렌드 (주간 상대 지수) |
 | GET | `/connect/radar?lat&lng&r(300\|500)&cat&name` | 공공데이터 상가정보 반경 조회 (전체·같은 업종·구성·가까운 곳) |
 | POST | `/connect/ai` | `{ task, input, images? }` → task별 JSON (`read-capture`, `read-insta`, `reels-plan`, `post-caption`, `news-post`, `event-plan`, `coach-ask`, `week-plan`) |
+| POST | `/connect/coach` | 코치와 대화 `{ messages: [{ role, content }], context: { store, skill, worry, gaps, plan, scores } }` → 글자 스트림(text/plain). 머리글 `X-Maco-Source: claude\|example`, `X-Maco-Note`. Claude(`ANTHROPIC_API_KEY`)만 쓰고, 키가 없거나 실패하면 예시 답 (메시지 20개·한 개 1,200자 제한, 가정값) |
 | GET·POST | `/connect/instagram` | GET `?what=me\|media` 프로필(소개·웹사이트·사진 포함)·게시물 반응(최근 8개는 인사이트 포함), POST `{ action: create\|status\|publish }` 게시 3단계 |
 | GET | `/connect/instagram/login`, `/connect/instagram/callback` | 인스타그램 공식 로그인 (앱 ID·시크릿이 있을 때) |
 | POST | `/connect/upload` | Vercel Blob 클라이언트 업로드 토큰 |

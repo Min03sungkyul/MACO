@@ -58,7 +58,7 @@ export default function MissionAllPage() {
         {picked && (
           <>
             <p className="text-[15px] text-body"><b>담긴 원리</b> · {picked.principle}</p>
-            <p className="mt-2 rounded-[12px] bg-soft px-4 py-3 text-[14px]">브레드톡 예시: {picked.example}</p>
+            <p className="mt-2 rounded-[12px] bg-soft px-4 py-3 text-[14px]">예시: {picked.example}</p>
             <p className="mt-3 text-[13px] text-sub">한 주에 미션 하나. 이번 주 미션을 끝내면 코치가 결과를 보고 다음 미션을 골라 드려요. <span className="font-semibold">[준비 중]</span></p>
           </>
         )}

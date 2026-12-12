@@ -152,3 +152,42 @@ export async function publishToInstagram(
   onStep('done');
   return r;
 }
+
+/** 코치와 대화: 답을 글자 단위로 받아 onText(지금까지의 답)를 부른다. 서버에 닿지 못하면 짧은 예시 답 */
+export async function coachChat(
+  messages: { role: 'user' | 'assistant'; content: string }[],
+  context: Record<string, unknown>,
+  onText: (text: string) => void,
+  signal?: AbortSignal,
+): Promise<{ source: 'claude' | 'example'; note?: string }> {
+  let r: Response;
+  try {
+    r = await fetch('/connect/coach', { method: 'POST', cache: 'no-store', signal, headers: { 'Content-Type': 'application/json', ...keyHeaders() }, body: JSON.stringify({ messages, context }) });
+  } catch {
+    onText('지금은 인터넷 연결이 불안정해요. 잠시 뒤 다시 물어봐 주세요.');
+    return { source: 'example', note: '인터넷 연결을 확인해 주세요' };
+  }
+  if (!r.ok || !r.body) {
+    let msg = `코치와 연결하지 못했어요 (${r.status})`;
+    try {
+      const j = (await r.json()) as { error?: { message?: string } };
+      if (j.error?.message) msg = j.error.message;
+    } catch { /* 본문 없음 */ }
+    onText(msg);
+    return { source: 'example', note: msg };
+  }
+  const source = r.headers.get('X-Maco-Source') === 'claude' ? 'claude' : 'example';
+  const rawNote = r.headers.get('X-Maco-Note');
+  const reader = r.body.getReader();
+  const dec = new TextDecoder();
+  let text = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    text += dec.decode(value, { stream: true });
+    onText(text);
+  }
+  text += dec.decode();
+  onText(text);
+  return { source, note: rawNote ? decodeURIComponent(rawNote) : undefined };
+}

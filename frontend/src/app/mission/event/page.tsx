@@ -61,8 +61,8 @@ export default function EventPage() {
         <p className="text-[17px] font-bold">어떤 행사를 할까요?</p>
         <div className="mt-3 flex flex-wrap gap-1.5">{TYPES.map((t) => <Chip key={t} on={type === t} onClick={() => setType(t)}>{t}</Chip>)}</div>
         <div className="mt-4 grid grid-cols-[1fr_96px] gap-2">
-          <label className="flex flex-col gap-1 text-[12px] font-semibold text-sub">품목<input value={item} placeholder={brief.signature || '예: 우유식빵'} onChange={(e) => setItem(e.target.value.slice(0, 20))} className="min-h-12 rounded-[10px] border-[1.5px] border-line bg-bg px-3 text-[15px] font-normal text-ink" /></label>
-          <label className="flex flex-col gap-1 text-[12px] font-semibold text-sub">수량<input type="number" min={1} max={999} value={qty} onChange={(e) => setQty(Math.max(1, Math.min(999, Number(e.target.value) || 1)))} className="min-h-12 rounded-[10px] border-[1.5px] border-line bg-bg px-3 text-[15px] font-normal text-ink tabular-nums" /></label>
+          <label className="flex min-w-0 flex-col gap-1 text-[12px] font-semibold text-sub">품목<input value={item} placeholder={brief.signature || '예: 딸기 케이크'} onChange={(e) => setItem(e.target.value.slice(0, 20))} className="min-h-12 w-full min-w-0 rounded-[10px] border-[1.5px] border-line bg-bg px-3 text-[15px] font-normal text-ink" /></label>
+          <label className="flex min-w-0 flex-col gap-1 text-[12px] font-semibold text-sub">수량<input type="number" min={1} max={999} value={qty} onChange={(e) => setQty(Math.max(1, Math.min(999, Number(e.target.value) || 1)))} className="min-h-12 w-full min-w-0 rounded-[10px] border-[1.5px] border-line bg-bg px-3 text-[15px] font-normal text-ink tabular-nums" /></label>
         </div>
         <p className="mt-4 text-[15px] font-bold">언제 할까요?</p>
         <div className="mt-2 flex flex-wrap gap-1.5">{PERIODS.map((p) => <Chip key={p} on={period === p} onClick={() => setPeriod(p)}>{p}</Chip>)}</div>

@@ -1,20 +1,21 @@
 'use client';
 
 /**
- * 점검 탭 (2026-12-12 2차: "우리 가게 뭐가 비었어요?"에 답하는 한 화면).
- * 가게 한 줄 → 요약(플레이스 n/16 · 인스타 n/10 + 이번 달 고칠 3가지) → [플레이스 | 인스타 | 우리 동네] 전환.
+ * 점검 탭 (2026-12-12 3차: "우리 가게는 어느 수준이에요?"를 객관적으로 재는 점검표).
+ * 가게 한 줄 → 점수(100점 만점·등급) + 영역 카드 3개(플레이스·인스타·우리 동네) → 이번 달 고칠 3가지 → 영역별 자세히.
  * 판정표는 빈칸만 먼저 보여 주고 [전체 보기]로 펼친다. 키가 없으면 각 칸이 "예시"로 동작한다.
  */
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { AuditTable, SummaryCard } from '@/components/coach/check/AuditTable';
+import { ScoreCard } from '@/components/coach/check/ScoreCard';
 import { CaptureCard } from '@/components/coach/check/CaptureCard';
 import { InstaAudit } from '@/components/coach/check/InstaAudit';
 import { RadarCard } from '@/components/coach/check/RadarCard';
 import { StorePicker } from '@/components/coach/check/StorePicker';
 import { TrendCard } from '@/components/coach/check/TrendCard';
 import { Display, Panel, Segmented } from '@/components/coach/ui';
-import { judge, judgeInsta, summary } from '@/lib/coach/checkRules';
+import { checkScore } from '@/lib/coach/score';
 import { patch, useCoach, useMounted } from '@/lib/coach/state';
 
 type Tab = 'place' | 'insta' | 'area';
@@ -35,11 +36,8 @@ export default function CheckPage() {
   const s = useCoach();
   const mounted = useMounted();
   const [tab, setTab] = useState<Tab | null>(null);
-  const placeRows = judge(s.place, s.capture);
-  const igRows = judgeInsta(s.insta);
-  const ps = summary(placeRows);
-  const is = summary(igRows);
-  const all = summary([...placeRows, ...igRows]);
+  const sc = checkScore(s);
+  const { placeRows, igRows, all } = sc;
 
   // 주소에 #pick · #capture · #insta · #radar 가 있으면 그 칸을 열고 내린다
   useEffect(() => {
@@ -61,16 +59,17 @@ export default function CheckPage() {
   return (
     <main className="flex flex-col gap-3 pt-5">
       <header>
-        <p className="text-[15px] text-body">점검 · 우리 가게 빈칸 찾기</p>
-        <Display className="mt-1.5 text-[26px]">
-          {!started ? <>우리 가게부터<br />골라 주세요</> : all.top.length ? <>빈칸 {all.gaps.length}개,<br />급한 3개부터 고쳐요</> : <>캡처를 올리면<br />빈칸을 찾아 드려요</>}
+        <p className="text-[14px] font-bold text-accent">우리 가게 마케팅 점검표</p>
+        <Display className="mt-1 text-[26px]">
+          {!started ? <>우리 가게부터<br />골라 주세요</> : <>우리 가게는 지금<br /><span className="text-accent">{sc.total}점</span> · {sc.grade.label}</>}
         </Display>
       </header>
 
       <div id="pick" className="scroll-mt-4" />
       <StorePicker />
 
-      {started && <SummaryCard place={ps} insta={is} top={all.top} onPick={setTab} />}
+      {started && <ScoreCard s={s} sc={sc} cur={cur} onPick={setTab} />}
+      {started && <SummaryCard top={all.top} />}
 
       <Segmented items={TABS} value={cur} onChange={setTab} />
 

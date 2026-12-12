@@ -159,7 +159,7 @@ export function judgeInsta(ig: { read: InstaRead; source: Source } | undefined):
   return [
     {
       id: 'ig-photo', group: 'ig-profile', label: '프로필 사진', priority: 60, status: st(r?.photo), value: yes(r?.photo, '로고·가게 사진', '없음·사람 사진'), rule: '로고나 대표 메뉴 사진', source: src,
-      why: '작은 동그라미만 보고도 "그 빵집"인 걸 알아봐요.', fix: fixInsta('프로필 사진 바꾸기'),
+      why: '작은 동그라미만 보고도 "그 가게"인 걸 알아봐요.', fix: fixInsta('프로필 사진 바꾸기'),
     },
     {
       id: 'ig-bio', group: 'ig-profile', label: '소개: 대표 메뉴', priority: 20, status: st(r?.bioMenu), value: yes(r?.bioMenu, '있음', '없음'), rule: '소개 첫 줄에 대표 메뉴', source: src,
@@ -199,7 +199,7 @@ export function judgeInsta(ig: { read: InstaRead; source: Source } | undefined):
     },
     {
       id: 'ig-grid', group: 'ig-activity', label: '격자 통일감', priority: 65, status: st(r?.grid), value: yes(r?.grid, '한결같음', '제각각'), rule: '최근 9칸 색·톤이 비슷', source: src,
-      why: '프로필에 들어온 사람이 "여기 빵 맛있겠다"를 한눈에 느껴요.', fix: { kind: 'post', label: '같은 자리에서 찍기', href: '/mission/post' },
+      why: '프로필에 들어온 사람이 "여기 맛있겠다"를 한눈에 느껴요.', fix: { kind: 'post', label: '같은 자리에서 찍기', href: '/mission/post' },
     },
   ];
 }
@@ -245,11 +245,11 @@ export const FIX_GUIDE: Record<string, { where: string; steps: string[] }> = {
   talk: { where: '스마트플레이스 → 고객관리 → 톡톡', steps: ['톡톡 버튼을 켜요', '자동 인사말에 영업시간을 적어요'] },
   keywords: { where: '스마트플레이스 → 업체정보 → 대표 키워드', steps: ['손님이 실제로 검색하는 말 5개를 넣어요 (점검 탭 키워드 추세 참고)', '"맛집" 같은 넓은 말보다 동네+메뉴가 좋아요'] },
   amenities: { where: '스마트플레이스 → 업체정보 → 편의시설', steps: ['포장·예약·단체·주차·무선 인터넷 중 해당하는 것을 모두 체크해요'] },
-  category: { where: '스마트플레이스 → 업체정보 → 업종', steps: ['손님이 찾는 말과 같은 업종을 골라요 (예: 베이커리)'] },
+  category: { where: '스마트플레이스 → 업체정보 → 업종', steps: ['손님이 찾는 말과 같은 업종을 골라요 (예: 카페)'] },
   address: { where: '스마트플레이스 → 업체정보 → 주소', steps: ['도로명 주소와 찾아오는 길(예: 역 1번 출구 55m)을 넣어요'] },
   'ig-photo': { where: '인스타 → 프로필 → 프로필 편집 → 사진 바꾸기', steps: ['가게 로고나 대표 메뉴를 가까이 찍은 사진으로 바꿔요', '작은 동그라미에서도 알아보게 배경은 단순하게'] },
-  'ig-bio': { where: '인스타 → 프로필 → 프로필 편집 → 소개', steps: ['첫 줄: 대표 메뉴 한 줄 (예: 매일 아침 굽는 우유식빵)', '둘째 줄: 위치 (예: 부평역 1번 출구 55m)', '셋째 줄: 시간·예약 (예: 08~21시 · 케이크 예약 DM)'] },
-  'ig-place': { where: '인스타 → 프로필 편집 → 소개', steps: ['동네 이름과 역·출구를 한 줄로 넣어요 (예: 부평역 1번 출구 55m)'] },
+  'ig-bio': { where: '인스타 → 프로필 → 프로필 편집 → 소개', steps: ['첫 줄: 대표 메뉴 한 줄 (예: 매일 만드는 딸기 케이크)', '둘째 줄: 위치 (예: 범계역 3번 출구 2분)', '셋째 줄: 시간·예약 (예: 08~21시 · 케이크 예약 DM)'] },
+  'ig-place': { where: '인스타 → 프로필 편집 → 소개', steps: ['동네 이름과 역·출구를 한 줄로 넣어요 (예: 범계역 3번 출구 2분)'] },
   'ig-hours': { where: '인스타 → 프로필 편집 → 소개', steps: ['영업시간과 쉬는 날을 넣어요', '예약을 받으면 "예약은 DM·링크"를 붙여요'] },
   'ig-link': { where: '인스타 → 프로필 편집 → 링크 추가', steps: ['네이버 플레이스 주소(또는 예약 링크)를 넣어요', '링크 이름은 "길찾기·예약"으로'] },
 };
@@ -264,16 +264,17 @@ export function radarReading(same: number, total: number, label: string) {
   return { tone: 'mid' as const, text: `같은 업종(${label})이 ${same}곳으로 보통이에요 (반경 안 가게의 ${pct}%). 사진·소식처럼 비교 단계에서 이기는 칸부터 채워요.` };
 }
 
-/** 주소에서 동네 이름 (예: "인천 부평구 육동로 36" → "부평") */
+/** 주소에서 동네 이름 (예: "경기 안양시 동안구 …" → "안양") */
 export function areaOf(address: string) {
   const t = address.split(/\s+/);
   const gu = t.find((w, i) => i > 0 && /(구|군|시)$/.test(w)) ?? t[1] ?? '';
   return gu.replace(/(구|군|시)$/, '') || '우리 동네';
 }
 
-/** 업종에서 손님이 검색하는 말 (예: "카페,디저트>베이커리" → "빵집") */
+/** 업종에서 손님이 검색하는 말 (예: "카페,디저트>베이커리" → "빵집", "카페,디저트>카페" → "카페") */
 export function categoryWord(category: string) {
   const last = category.split('>').pop()?.split(',').pop()?.trim() ?? '';
   if (/베이커리|제과|빵/.test(category)) return '빵집';
+  if (/카페|커피|디저트/.test(category)) return '카페';
   return last || '맛집';
 }

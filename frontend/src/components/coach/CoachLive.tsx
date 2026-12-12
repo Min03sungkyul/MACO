@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CHANNELS } from '@/lib/coach/seed';
 import { useCoach, useMounted } from '@/lib/coach/state';
 import { useQrPolling } from '@/lib/coach/sync';
+import { CoachAssistant } from './CoachAssistant';
 
 /** 손님 QR 예약을 받는 화면 (실시간 확인) */
 const LIVE_PATHS = ['/', '/result', '/mission/xmas'];
@@ -43,7 +44,15 @@ export function CoachLive() {
     return () => clearTimeout(t);
   }, [toast]);
 
-  if (!toast) return null;
+  return (
+    <>
+      <CoachAssistant />
+      {toast && <LiveToast toast={toast} />}
+    </>
+  );
+}
+
+function LiveToast({ toast }: { toast: { key: number; text: string } }) {
   return (
     <div key={toast.key} role="status" className="coach-toast fixed inset-x-0 top-0 z-[60] mx-auto max-w-app px-3 pt-[calc(env(safe-area-inset-top)+10px)]">
       <div className="flex items-center gap-3 rounded-[18px] bg-deep px-4 py-3 text-bg shadow-[0_8px_24px_rgb(0_0_0/0.25)]">

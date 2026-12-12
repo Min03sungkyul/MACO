@@ -108,7 +108,7 @@ function prompt(task: AiTask, input: Record<string, unknown>): string {
     case 'coach-ask':
       return [
         '사장님 질문에 답한다. answer 2~3문장(쉬운 말), steps 3개 이하(앱에서 누를 순서), missionKind: 이 질문과 이어지는 미션 종류(없으면 빈 문자열).',
-        '앱 구조: 점검 탭(플레이스 판정표·상권 레이더), 미션 탭(릴스·게시물·소식·행사 자동, 코치 도구), 홈, 결과 탭(캘린더·리포트), 설정 탭(가게 정보·API 연결).',
+        '앱 구조: 점검 탭(플레이스·인스타·우리 동네 점수), 미션 탭(이번 주 미션, 릴스·게시물·소식·행사 자동 만들기), 홈(오늘 할 일), 결과 탭(이번 주·한 달 성적표), 설정 탭(가게 정보·API 연결), 오른쪽 아래 코치 버튼.',
         `질문과 가게 상황: ${j}`,
       ].join('\n');
     case 'week-plan':
@@ -117,7 +117,8 @@ function prompt(task: AiTask, input: Record<string, unknown>): string {
         'id: 영어 소문자와 - 만(fix 는 fix-빈칸id), kind: reels(릴스)/post(사진 게시물)/news(플레이스 소식)/event(행사)/fix(플레이스·인스타 정보 채우기).',
         'title 20자 이내, why 한 문장(왜 이번 주에 이걸 하는지), topic: 릴스·게시물 주제(topics 중 하나) 또는 fix 의 빈칸 id, day: 하는 요일 한 글자, 서로 다른 요일로.',
         'reels 에는 hook(첫 문구 14자 이내)과 shots(찍을 장면 4개: name 12자 이내, sec 2~4, tip 한 줄)를 꼭 넣는다. 다른 종류는 hook 빈 문자열, shots 빈 배열.',
-        '릴스는 꼭 하나 넣는다. best 가 있으면 그 주제를 다시 쓴다. 12월이고 xmasDone 이 false 면 크리스마스 사전예약(id xmas, kind event, day 월)을 꼭 넣는다.',
+        'skill(사장님 마케팅 수준)에 맞춘다: beginner 는 사진 게시물·소식·정보 채우기처럼 쉬운 것만(릴스 빼기), intermediate 는 릴스 하나 + 빈칸 하나, advanced 는 릴스(첫 문구 직접) + 행사.',
+        'beginner 가 아니면 릴스를 꼭 하나 넣는다. best 가 있으면 그 주제를 다시 쓴다. 12월이고 xmasDone 이 false 면 크리스마스 사전예약(id xmas, kind event, day 월)을 꼭 넣는다.',
         `상황: ${j}`,
       ].join('\n');
   }
