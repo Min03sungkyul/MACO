@@ -9,7 +9,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { Icon, Pic } from '@/components/coach/glyphs';
+import { CoachAvatar, Icon, Pic } from '@/components/coach/glyphs';
 import { coachChat } from '@/lib/connect/client';
 import { summary } from '@/lib/coach/checkRules';
 import { planNow } from '@/lib/coach/plan';
@@ -146,7 +146,7 @@ export function CoachAssistant() {
         <button type="button" onClick={() => { setOpen(true); setView('chat'); }} aria-label="코치에게 묻기"
           className="coach-rise fixed right-[max(16px,calc(50%-var(--container-app)/2+16px))] bottom-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+14px)] z-40 flex h-[52px] items-center gap-1.5 rounded-full border border-line bg-bg pr-4 pl-1.5 text-ink shadow-float transition active:scale-95">
           <span className="relative flex">
-            <Pic name="coach" className="size-10" />
+            <CoachAvatar className="size-10" />
             <span className="absolute right-0 bottom-0.5 size-2.5 rounded-full border-2 border-bg bg-good" aria-hidden />
           </span>
           <span className="text-[14px] font-bold">AI 코치</span>
@@ -159,7 +159,7 @@ export function CoachAssistant() {
             className="coach-sheet flex h-[88dvh] w-full max-w-app flex-col overflow-hidden rounded-t-sheet bg-bg">
             {/* 머리 */}
             <div className="flex items-center gap-3 border-b border-line px-4 py-3">
-              <Pic name="coach" className="size-11" />
+              <CoachAvatar className="size-11" />
               <div className="min-w-0 flex-1">
                 <p className="text-[16px] font-bold">MACO AI 코치</p>
                 <p className="flex items-center gap-1 text-[12px] text-sub">
@@ -254,7 +254,7 @@ function Bubble({ role, children }: { role: Msg['role']; children: React.ReactNo
   const me = role === 'user';
   return (
     <div className={`mt-3 flex ${me ? 'justify-end' : 'justify-start'} gap-2`}>
-      {!me && <Pic name="coach" className="size-9" />}
+      {!me && <CoachAvatar className="size-9" />}
       <p className={`max-w-[80%] rounded-card px-4 py-2.5 text-[15px] leading-relaxed whitespace-pre-wrap ${me ? 'rounded-br-[6px] bg-accent text-bg' : 'rounded-tl-[6px] bg-soft text-ink'}`}>{children}</p>
     </div>
   );

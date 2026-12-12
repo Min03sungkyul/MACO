@@ -197,3 +197,12 @@ export function Pic({ name, className = 'size-10' }: { name: PicName; className?
     </span>
   );
 }
+
+/** AI 코치 얼굴(고양이). 코치 버튼·대화 머리·답장 옆에 쓴다. */
+export function CoachAvatar({ className = 'size-10' }: { className?: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- 정적 내보내기 대비로 next/image 대신 img
+    <img src="/coach-cat.webp" alt="" aria-hidden="true" draggable={false}
+      className={`inline-block shrink-0 rounded-full bg-soft object-cover ring-2 ring-accent/30 ${className}`} />
+  );
+}
