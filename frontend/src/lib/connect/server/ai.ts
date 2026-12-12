@@ -118,7 +118,7 @@ function prompt(task: AiTask, input: Record<string, unknown>): string {
         'title 20자 이내, why 한 문장(왜 이번 주에 이걸 하는지), topic: 릴스·게시물 주제(topics 중 하나) 또는 fix 의 빈칸 id, day: 하는 요일 한 글자, 서로 다른 요일로.',
         'reels 에는 hook(첫 문구 14자 이내)과 shots(찍을 장면 4개: name 12자 이내, sec 2~4, tip 한 줄)를 꼭 넣는다. 다른 종류는 hook 빈 문자열, shots 빈 배열.',
         'skill(사장님 마케팅 수준)에 맞춘다: beginner 는 사진 게시물·소식·정보 채우기처럼 쉬운 것만(릴스 빼기), intermediate 는 릴스 하나 + 빈칸 하나, advanced 는 릴스(첫 문구 직접) + 행사.',
-        'beginner 가 아니면 릴스를 꼭 하나 넣는다. best 가 있으면 그 주제를 다시 쓴다. 12월이고 xmasDone 이 false 면 크리스마스 사전예약(id xmas, kind event, day 월)을 꼭 넣는다.',
+        'beginner 가 아니면 릴스를 꼭 하나 넣는다. best 가 있으면 그 주제를 다시 쓴다. xmasAdded 가 true 이고 xmasDone 이 false 면 크리스마스 사전예약(id xmas, kind event, day 월)을 맨 앞에 넣는다. xmasAdded 가 아니면 크리스마스 행사는 넣지 않는다 (행사는 사장님이 코치 대화에서 고른다).',
         `상황: ${j}`,
       ].join('\n');
   }
@@ -280,7 +280,7 @@ export async function runAi<T extends AiTask>(
 ): Promise<{ data: AiOutput[T]; source: Provider | 'example'; note?: string }> {
   const order: Provider[] = keys.prefer === 'gemini' ? ['gemini', 'claude'] : ['claude', 'gemini'];
   const usable = order.filter((p) => (p === 'claude' ? keys.claude : keys.gemini));
-  if (!usable.length) return { data: aiExample(task, input), source: 'example', note: 'AI 키가 없어 예시로 만들었어요. 설정 탭에서 Claude 또는 Gemini를 연결하세요.' };
+  if (!usable.length) return { data: aiExample(task, input), source: 'example', note: 'AI 키가 없어 기본 문안으로 만들었어요. 설정 탭에서 Claude 또는 Gemini를 연결하세요.' };
   const p = usable[0];
   const raw = p === 'claude' ? await callClaude(keys.claude, task, input, images) : await callGemini(keys.gemini, keys.geminiModel, task, input, images);
   return { data: shape(task, raw, input), source: p };

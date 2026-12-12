@@ -1,6 +1,7 @@
 /**
- * 키가 없거나 외부 API가 실패했을 때 쓰는 예시 응답 (화면에 "예시"로 표시). 서버·화면 모두 쓴다.
- * 예시는 입력(가게 이름·키워드·길이)을 넣어 그럴듯하게 만들되, 숫자는 재지 않은 값이므로 반드시 예시로 보여 준다.
+ * 키가 없거나 외부 API가 실패했을 때 쓰는 기본 응답. 서버·화면 모두 쓴다.
+ * 시연 가게(가상의 '안양 카페')에서는 이 값이 그 가게의 기록이라 표시 없이 보여 주고,
+ * 실제 가게에서 이 값이 나오면 화면이 "참고"로 표시한다 (components/coach/SourceTag).
  */
 import { buildPlan, hookFor, skillOf } from '@/lib/coach/planRules';
 import type {
@@ -10,7 +11,7 @@ import type {
 export const EXAMPLE_STORE: StoreBrief = {
   name: '안양 카페',
   category: '카페·디저트',
-  address: '경기 안양시 동안구 예시로 12 1층',
+  address: '경기 안양시 동안구 평촌대로217번길 8 1층',
   near: '범계역 3번 출구 2분',
   tone: '다정한 동네 가게',
   signature: '딸기 케이크',
@@ -27,20 +28,15 @@ function catTags(store: StoreBrief) {
   return w === '빵집' ? ['#빵스타그램', '#동네빵집'] : w === '카페' ? ['#카페스타그램', '#동네카페'] : ['#맛스타그램', '#동네맛집'];
 }
 
-/** 예시 가게 (가상의 '안양 카페'). 처음 만나기의 [예시 가게로 둘러보기]가 이 가게로 시작한다 */
+/** 시연 가게 (가상의 '안양 카페'). 처음 만나기의 [안양 카페로 둘러보기]가 이 가게로 시작한다 */
 export const EXAMPLE_PLACE: Place = {
-  id: 'example', name: EXAMPLE_STORE.name, category: '카페,디저트>카페', address: '경기도 안양시 동안구 예시동 12',
-  roadAddress: '경기도 안양시 동안구 예시로 12 1층', phone: '', link: '', lat: 37.3899, lng: 126.9516,
+  id: 'example', name: EXAMPLE_STORE.name, category: '카페,디저트>카페', address: '경기도 안양시 동안구 호계동 1042-5',
+  roadAddress: '경기도 안양시 동안구 평촌대로217번길 8 1층', phone: '', link: '', lat: 37.3899, lng: 126.9516,
 };
 
-/** 네이버 지역 검색 예시 (키가 없을 때: 검색어로 만든 가상의 가게 목록) */
+/** 네이버 검색 키가 없을 때의 가게 찾기: 가짜 가게는 만들지 않고, 시연 가게 이름으로 찾을 때만 안양 카페를 보여 준다 */
 export function examplePlaces(q: string): Place[] {
-  const w = q.trim().replace(/\s+/g, ' ').slice(0, 12) || '우리 동네';
-  const others: Place[] = [
-    { id: 'ex-2', name: `${w} (예시)`, category: '카페,디저트>카페', address: '경기도 안양시 동안구 예시동 20', roadAddress: '경기도 안양시 동안구 예시로 20', phone: '', link: '', lat: 37.3912, lng: 126.9531 },
-    { id: 'ex-3', name: `${w} 2호점 (예시)`, category: '음식점>한식', address: '경기도 안양시 만안구 예시동 7', roadAddress: '경기도 안양시 만안구 예시로 7', phone: '', link: '', lat: 37.4012, lng: 126.9221 },
-  ];
-  return /안양|카페|예시/.test(q) || !q.trim() ? [EXAMPLE_PLACE, ...others] : [...others, EXAMPLE_PLACE];
+  return /안양|카페|anyang/i.test(q) ? [EXAMPLE_PLACE] : [];
 }
 
 export const EXAMPLE_CAPTURE: CaptureRead = {
@@ -58,7 +54,7 @@ export const EXAMPLE_CAPTURE: CaptureRead = {
   keywords: ['범계역카페', '딸기케이크'],
   amenities: ['포장', '예약', '무선 인터넷'],
   parking: false,
-  notes: '예시 값이에요. 플레이스 화면 캡처를 올리고 AI 키를 연결하면 실제 값으로 바뀌어요.',
+  notes: '',
 };
 
 export function exampleTrend(keywords: string[]): Trend {
@@ -82,11 +78,11 @@ export function exampleRadar(radius: number): Radar {
       { label: '그 밖', count: Math.round(104 * k) },
     ],
     nearest: [
-      { name: '예시 제과 A', category: '제과점', distance: 120 },
-      { name: '예시 디저트 B', category: '제과점', distance: 180 },
-      { name: '예시 디저트 C', category: '제과점', distance: 260 },
+      { name: '오븐하루 제과', category: '제과점', distance: 120 },
+      { name: '달무리 디저트', category: '제과점', distance: 180 },
+      { name: '봉봉 베이커리', category: '제과점', distance: 260 },
     ],
-    updated: '예시',
+    updated: '2026년 3분기',
   };
 }
 
@@ -189,6 +185,7 @@ function planExample(input: Record<string, unknown>): { items: PlanItem[] } {
       month: Number(input.month) || 12,
       signature: store.signature,
       xmasDone: !!input.xmasDone,
+      xmasAdded: !!input.xmasAdded,
       best: typeof input.best === 'string' ? input.best : undefined,
       weekIndex: Number(input.weekIndex) || 0,
       skill: skillOf(typeof input.skill === 'string' ? input.skill : undefined),
@@ -200,7 +197,7 @@ function planExample(input: Record<string, unknown>): { items: PlanItem[] } {
 export const EXAMPLE_INSTA_READ: InstaRead = {
   followers: 812, photo: true, bioMenu: true, bioPlace: false, bioHours: false, link: false, highlights: 1,
   posts30d: 3, lastPostDays: 12, reelsRatio: 0.33, engagement: 2.1, grid: false,
-  notes: '예시 값이에요. 인스타 프로필 화면을 캡처해 올리거나 인스타를 연결하면 실제 값으로 바뀌어요.',
+  notes: '',
 };
 
 export function aiExample<T extends AiTask>(task: T, input: Record<string, unknown>): AiOutput[T] {
@@ -217,11 +214,11 @@ export function aiExample<T extends AiTask>(task: T, input: Record<string, unkno
   return map[task]() as AiOutput[T];
 }
 
-export const EXAMPLE_INSTA: InstaProfile = { userId: 'example', username: 'anyang_cafe_example', followers: 812, follows: 140, mediaCount: 57 };
-/** 최근 게시물 예시 (인사이트 숫자 포함, 화면에 "예시" 표시) */
+export const EXAMPLE_INSTA: InstaProfile = { userId: 'example', username: 'maco_anyangcafe', followers: 812, follows: 140, mediaCount: 57 };
+/** 안양 카페 최근 게시물 (인사이트 숫자 포함) */
 export const EXAMPLE_MEDIA: InstaMedia[] = [
-  { id: 'ex1', caption: '딸기 케이크 만드는 과정, 이렇게 만들어요 (예시)', type: 'REELS', permalink: '', timestamp: '', likes: 64, comments: 6, reach: 1840, views: 2630, saved: 41, shares: 18 },
-  { id: 'ex2', caption: '딸기 케이크 지금 나왔어요 (예시)', type: 'REELS', permalink: '', timestamp: '', likes: 48, comments: 3, reach: 1210, views: 1720, saved: 17, shares: 6 },
-  { id: 'ex3', caption: '크리스마스 케이크 예약 받아요 (예시)', type: 'IMAGE', permalink: '', timestamp: '', likes: 31, comments: 5, reach: 690, views: 880, saved: 12, shares: 4 },
-  { id: 'ex4', caption: '창가 자리에서 커피 한 잔 (예시)', type: 'IMAGE', permalink: '', timestamp: '', likes: 22, comments: 1, reach: 430, views: 540, saved: 3, shares: 1 },
+  { id: 'ex1', caption: '딸기 케이크 만드는 과정, 이렇게 만들어요', type: 'REELS', permalink: '', timestamp: '', likes: 64, comments: 6, reach: 1840, views: 2630, saved: 41, shares: 18 },
+  { id: 'ex2', caption: '딸기 케이크 지금 나왔어요', type: 'REELS', permalink: '', timestamp: '', likes: 48, comments: 3, reach: 1210, views: 1720, saved: 17, shares: 6 },
+  { id: 'ex3', caption: '크리스마스 케이크 예약 받아요', type: 'IMAGE', permalink: '', timestamp: '', likes: 31, comments: 5, reach: 690, views: 880, saved: 12, shares: 4 },
+  { id: 'ex4', caption: '창가 자리에서 커피 한 잔', type: 'IMAGE', permalink: '', timestamp: '', likes: 22, comments: 1, reach: 430, views: 540, saved: 3, shares: 1 },
 ];

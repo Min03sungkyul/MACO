@@ -229,6 +229,19 @@ export function instaFromApi(me: InstaProfile, media: InstaMedia[], prev: InstaR
 }
 
 /** 점수와 가장 급한 빈칸 3개 */
+/**
+ * 사장님이 [했어요]로 고친 칸을 판정에 덧씌운다 (출처: 입력).
+ * 고친 날 뒤에 캡처를 새로 읽었으면(캡처 날짜가 더 늦으면) 캡처 판정을 그대로 따른다.
+ */
+export function applyFixed(rows: Row[], fixed: Record<string, string> | undefined, readDay?: string): Row[] {
+  if (!fixed) return rows;
+  return rows.map((r) => {
+    const day = fixed[r.id];
+    if (!day || r.status === 'good' || (readDay && readDay > day)) return r;
+    return { ...r, status: 'good', value: '사장님이 고쳤어요', source: 'input' };
+  });
+}
+
 export function summary(rows: Row[]) {
   const good = rows.filter((r) => r.status === 'good').length;
   const known = rows.filter((r) => r.status !== 'unknown').length;

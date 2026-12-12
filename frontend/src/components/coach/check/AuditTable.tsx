@@ -26,7 +26,7 @@ export function SummaryCard({ top }: { top: Row[] }) {
     <Panel className="coach-rise p-4">
       <p className="text-[16px] font-bold">이번 달 고칠 3가지</p>
       {top.length === 0 ? (
-        <p className="mt-1.5 text-[13px] text-sub">아직 빈칸을 못 찾았어요. 아래에서 캡처를 올리거나 예시로 해 보세요.</p>
+        <p className="mt-1.5 text-[13px] text-sub">아직 빈칸을 못 찾았어요. 아래에서 플레이스 캡처를 올려 주세요.</p>
       ) : (
         <ol className="mt-2 flex flex-col">
           {top.map((r, i) => (
@@ -36,7 +36,7 @@ export function SummaryCard({ top }: { top: Row[] }) {
                 <span className="block truncate text-[15px] font-bold">{r.group.startsWith('ig') ? '인스타 ' : ''}{r.label}</span>
                 <span className={`block text-[12px] font-semibold ${TEXT[r.status]}`}>{STATUS_TEXT[r.status]}</span>
               </span>
-              {r.fix && <Link href={`${r.fix.href}${r.fix.kind === 'fix' ? `#${r.id}` : ''}`} className="shrink-0 rounded-full bg-ink px-3.5 py-2 text-[13px] font-bold text-bg">{r.fix.label}</Link>}
+              {r.fix && <Link href={`${r.fix.href}${r.fix.kind === 'fix' ? `#${r.id}` : ''}`} className="shrink-0 whitespace-nowrap rounded-full bg-ink px-3 py-2 text-[13px] font-bold text-bg">{r.fix.label}</Link>}
             </li>
           ))}
         </ol>

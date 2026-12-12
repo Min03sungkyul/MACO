@@ -12,13 +12,14 @@ const LIVE_PATHS = ['/', '/result', '/mission/xmas'];
 
 /**
  * 사장님 폰에서 손님 QR 예약을 실시간으로 받고, 새 예약이 오면 위에서 알림을 내린다 (기획서 ⑤).
- * 캠페인을 시작한 뒤, 4주 넘기기 전, 위 화면에 있을 때만 가져온다.
+ * 캠페인을 시작했거나(미션 수락 · 코치 대화에서 할 일에 추가 · 크리스마스 미션 화면을 연 때), 4주 넘기기 전, 위 화면에 있을 때만 가져온다.
  */
 export function CoachLive() {
   const s = useCoach();
   const mounted = useMounted();
   const path = usePathname();
-  const enabled = mounted && s.mission.accepted && s.weekOffset === 0 && LIVE_PATHS.includes(path);
+  const started = s.mission.accepted || !!s.coachTodos?.some((t) => t.id === 'xmas') || path === '/mission/xmas';
+  const enabled = mounted && started && s.weekOffset === 0 && LIVE_PATHS.includes(path);
   useQrPolling(enabled);
 
   const live = s.qr.filter((e) => !e.example);

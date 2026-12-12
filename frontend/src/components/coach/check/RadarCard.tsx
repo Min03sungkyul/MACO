@@ -2,7 +2,7 @@
 
 /** 점검 ⑤ (맨 아래): 우리 동네 상권 레이더 (공공데이터 소상공인 상가(상권)정보, 반경 300·500m) */
 import { useEffect, useState } from 'react';
-import { SourceTag } from '@/components/coach/SourceTag';
+import { SourceNote, SourceTag } from '@/components/coach/SourceTag';
 import { Panel, Segmented } from '@/components/coach/ui';
 import { fetchRadar } from '@/lib/connect/client';
 import { examplePlaces } from '@/lib/connect/examples';
@@ -87,7 +87,7 @@ export function RadarCard() {
             </>
           )}
           <p className="mt-3 text-[11px] leading-relaxed text-sub">소상공인시장진흥공단 상가(상권)정보 · 기준 {r.data.updated} · 분기마다 갱신돼요. 실시간 개업·폐업은 아니에요.</p>
-          {r.note && <p className="mt-1 text-[11px] text-sub">{r.note}</p>}
+          <SourceNote source={r.source} note={r.note} className="mt-1 text-[11px] text-sub" />
         </div>
       )}
     </Panel>
