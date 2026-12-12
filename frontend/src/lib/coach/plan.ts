@@ -8,7 +8,7 @@ import { useEffect } from 'react';
 import { runAiTask } from '@/lib/connect/client';
 import type { InstaMedia, MissionKind, PlanItem, Source } from '@/lib/connect/types';
 import { judge, judgeInsta, summary } from './checkRules';
-import { buildPlan, mergePlan, SAVED_MIN, TASK_MIN, topicOf, TOPICS } from './planRules';
+import { buildPlan, mergePlan, SAVED_MIN, skillOf, TASK_MIN, topicOf, TOPICS } from './planRules';
 import { addDays, demoToday, startDayOf, storeBrief, update, weekStart, type CoachState, type ContentItem } from './state';
 
 export const KIND_HREF: Record<MissionKind, string> = { reels: '/mission/reels', post: '/mission/post', news: '/mission/news', event: '/mission/event', fix: '/mission/fix' };
@@ -37,12 +37,13 @@ function planInput(s: CoachState, gaps: string[]) {
     xmasDone: s.mission.done,
     best: s.worked && !s.worked.example ? s.worked.topic : undefined,
     weekIndex,
+    skill: skillOf(s.profile.experience),
   };
 }
 
 function planKey(s: CoachState, gaps: string[]) {
   const p = planInput(s, gaps);
-  return [weekStart(demoToday(s)), p.gaps.slice(0, 3).join(','), p.month, p.xmasDone ? 1 : 0, p.best ?? ''].join('|');
+  return [weekStart(demoToday(s)), p.gaps.slice(0, 3).join(','), p.month, p.xmasDone ? 1 : 0, p.best ?? '', p.skill].join('|');
 }
 
 export type WeekPlan = { items: PlanItem[]; source: Source | 'rule'; key: string; fresh: boolean };

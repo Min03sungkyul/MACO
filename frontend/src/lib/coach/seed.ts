@@ -7,26 +7,24 @@
  * - 숫자 기준(원가율, 승급 기준 등)은 가정값이다.
  */
 
-// ───────── 가게 (플레이스 공개 화면 12/10 기준) ─────────
+// ───────── 예시 가게 (가상의 '안양 카페'. 실제 가게가 아니며 숫자는 모두 예시) ─────────
 
 export const STORE = {
-  name: '브레드톡',
-  category: '베이커리',
-  sign: 'BREAD TALK BAKERY CAFE',
-  address: '인천 부평구 육동로 36 1층',
-  near: '부평역 1번 출구 55m',
-  lastOrder: '21:20',
-  reviews: 1061,
-  aiSummary: '우유식빵과 함께하는 여유로운 아침',
-  tv: '생방송투데이 2362회 (2019)',
-  amenities: ['단체 이용', '포장', '예약', '무선 인터넷', '남/녀 화장실'],
+  name: '안양 카페',
+  category: '카페·디저트',
+  sign: 'ANYANG CAFE',
+  address: '경기 안양시 동안구 예시로 12 1층',
+  near: '범계역 3번 출구 2분',
+  lastOrder: '21:30',
+  reviews: 486,
+  aiSummary: '딸기 케이크가 맛있는 조용한 동네 카페',
+  tv: '',
+  amenities: ['포장', '예약', '무선 인터넷', '콘센트', '남/녀 화장실'],
 } as const;
 
 /** 가게 검색 결과 (카카오 로컬 API 자리. 시연은 이 목록으로 동작) */
 export const SEARCH_RESULTS = [
-  { id: 'breadtalk', name: STORE.name, address: STORE.address, category: '베이커리 카페' },
-  { id: 'other-1', name: `${STORE.name} 예시점`, address: '서울 마포구 예시로 1', category: '카페' },
-  { id: 'other-2', name: '부평 예시 베이커리', address: '인천 부평구 예시로 2', category: '베이커리' },
+  { id: 'example', name: STORE.name, address: STORE.address, category: '카페·디저트' },
 ] as const;
 
 // 날짜: 앱은 기기의 실제 오늘을 쓴다 (lib/coach/state.ts realToday). 4주 넘기기는 실제 오늘에 7일씩 더한다.
@@ -45,17 +43,17 @@ export const CLOSED_DAYS = ['없음', '월', '화', '수', '목', '금', '토', 
 
 export type ToneId = 'warm' | 'artisan' | 'lively';
 export const TONES: { id: ToneId; label: string; sample: string }[] = [
-  { id: 'warm', label: '다정한 동네 빵집', sample: '갓 구운 우유식빵, 따끈할 때 들러 주세요.' },
-  { id: 'artisan', label: '담백한 장인', sample: `오늘 우유식빵 나왔습니다. ${STORE.lastOrder}까지 받습니다.` },
-  { id: 'lively', label: '활기찬 역 앞 카페', sample: '퇴근길 1번 출구! 우유식빵 아직 있어요!' },
+  { id: 'warm', label: '다정한 동네 가게', sample: '오늘 딸기 케이크 나왔어요. 편하게 들러 주세요.' },
+  { id: 'artisan', label: '담백한 장인', sample: `오늘 딸기 케이크 준비했습니다. ${STORE.lastOrder}까지 받습니다.` },
+  { id: 'lively', label: '활기찬 역 앞 가게', sample: '퇴근길에 딱! 딸기 케이크 아직 있어요!' },
 ];
 
 // ───────── ② 점검 ─────────
 
 export const DIAGNOSIS = {
-  oneLine: `부평역 1번 출구에서 55m, 리뷰 ${STORE.reviews.toLocaleString()}개. 그런데 손님이 처음 보는 사진 두 장이 방문자 사진이라, 가게가 보여 주고 싶은 모습과 다를 수 있어요.`,
-  fact: `네이버 AI 요약은 우리 가게를 '${STORE.aiSummary}'으로 소개해요. 사장님이 앞에 세우고 싶은 빵과 같은가요?`,
-  keyword: { word: '부평역 빵집', monthly: 3100, example: true },
+  oneLine: `${STORE.near}, 리뷰 ${STORE.reviews.toLocaleString()}개. 그런데 손님이 처음 보는 사진 두 장이 방문자 사진이라, 가게가 보여 주고 싶은 모습과 다를 수 있어요.`,
+  fact: `네이버 AI 요약은 우리 가게를 '${STORE.aiSummary}'으로 소개해요. 사장님이 앞에 세우고 싶은 메뉴와 같은가요?`,
+  keyword: { word: '범계역 카페', monthly: 3100, example: true },
 };
 
 export type Signal = 'good' | 'mid' | 'bad';
@@ -64,7 +62,7 @@ export type JourneyStep = { id: string; label: string; signal: Signal; why: stri
 /** 손님 여정 5칸 신호등 [예시] */
 export const JOURNEY: JourneyStep[] = [
   { id: 'find', label: '발견', signal: 'good', why: '손님이 우리 가게를 찾는 힘이에요.', evidence: `${STORE.near}, 역 앞이라 지나가는 손님이 많아요.`, fix: "'카페'로 찾는 손님도 만나게 대표 키워드를 보강해요.", missionId: 'keyword', example: true },
-  { id: 'compare', label: '비교', signal: 'mid', why: '손님이 다른 가게와 견줘 보고 믿는 힘이에요.', evidence: `리뷰 ${STORE.reviews.toLocaleString()}개는 큰 자산이에요. 다만 맨 위 사진 2장이 방문자 사진이에요.`, fix: '외관 → 우유식빵 → 매장 안 순서로 가게가 고른 사진을 앞에 세워요.', missionId: 'photo', example: true },
+  { id: 'compare', label: '비교', signal: 'mid', why: '손님이 다른 가게와 견줘 보고 믿는 힘이에요.', evidence: `리뷰 ${STORE.reviews.toLocaleString()}개는 큰 자산이에요. 다만 맨 위 사진 2장이 방문자 사진이에요.`, fix: '외관 → 대표 메뉴 → 매장 안 순서로 가게가 고른 사진을 앞에 세워요.', missionId: 'photo', example: true },
   { id: 'decide', label: '결정', signal: 'mid', why: '손님이 "지금 가야겠다"고 마음먹는 순간이에요.', evidence: '12월인데 시즌 상품을 미리 예약받는 통로가 없어요.', fix: '크리스마스 사전예약 소식으로 지금 결정할 이유를 줘요.', missionId: 'xmas', example: true },
   { id: 'visit', label: '방문', signal: 'good', why: '찾아와서 사는 순간이에요.', evidence: '포장·예약·단체 이용 등 기본 정보가 잘 채워져 있어요.', fix: '계산대 POP에 손님 QR을 세워 어디서 왔는지 세어 봐요.', example: true },
   { id: 'return', label: '재방문', signal: 'bad', why: '다녀간 손님이 다시 오는 힘이에요.', evidence: '다녀간 손님에게 다시 알릴 통로(카카오 채널·스탬프)가 없어요.', fix: '첫 방문을 단골로 묶는 스탬프 카드부터 시작해요.', missionId: 'stamp', example: true },
@@ -76,7 +74,7 @@ export const RADAR = {
   checkedLabel: '주 1회 확인 · 소상공인 상권정보·인허가 공공데이터',
   example: true,
   events: [
-    { id: 'r1', kind: '저가 테이크아웃 커피 개업', distance: 180, read: '아메리카노 가격 경쟁에 말리면 마진이 무너져요.', action: '객단가 지키기: 대표 빵·시즌 케이크 중심 소식, 세트 메뉴 미션' },
+    { id: 'r1', kind: '저가 테이크아웃 커피 개업', distance: 180, read: '아메리카노 가격 경쟁에 말리면 마진이 무너져요.', action: '객단가 지키기: 대표 디저트·시즌 케이크 중심 소식, 세트 메뉴 미션' },
     { id: 'r2', kind: '디저트 가게 폐업', distance: 240, read: '갈 곳을 잃은 디저트 손님이 생겨요.', action: '새 손님 먼저 잡기: 지역 키워드 보강, 첫 방문 혜택' },
   ],
 };
@@ -91,11 +89,11 @@ export const PRINCIPLE_STEPS = ['자리 잡기', '혜택 설계', '결정하는 
 /** 전략 미션 6개 (기획서 7장, Figma ③-1). 프로토타입은 크리스마스만 끝까지 동작 */
 export const MISSIONS: Mission[] = [
   { id: 'xmas', title: '크리스마스 한정 사전예약', principle: '타겟 × 한정 혜택 × 채널별 QR × 이익 확인', example: '케이크 한정 30개 · 12/21 마감', journey: '결정·재방문', course: 'p5', courseLabel: 'P-5, 인스타 I-3·I-4', ready: true },
-  { id: 'keyword', title: '경쟁을 피하는 우리 가게 1등 키워드', principle: '가격 경쟁 대신 수요 있는 틈새 잡기', example: '부평역 빵집 · 부평 우유식빵 · 부평 대왕빵', journey: '발견', course: 'p4', courseLabel: '플레이스 P-4', ready: false },
-  { id: 'photo', title: '클릭 후 떠나지 않게 하는 3초 첫인상', principle: '사진 순서로 설득하기 (외관 → 대표 메뉴 → 공간)', example: '외관 → 우유식빵 → 매장 안', journey: '비교', course: 'p2', courseLabel: '플레이스 P-2', ready: false },
-  { id: 'time-offer', title: '비는 시간을 채우는 타임 오퍼', principle: '한가한 시간에 오기 쉬운 이유 만들기', example: '평일 오후 2~5시 우유식빵 + 미니 러스크', journey: '결정', course: 'p5', courseLabel: '플레이스 P-5', ready: false },
+  { id: 'keyword', title: '경쟁을 피하는 우리 가게 1등 키워드', principle: '가격 경쟁 대신 수요 있는 틈새 잡기', example: '범계역 카페 · 안양 딸기 케이크 · 평촌 디저트', journey: '발견', course: 'p4', courseLabel: '플레이스 P-4', ready: false },
+  { id: 'photo', title: '클릭 후 떠나지 않게 하는 3초 첫인상', principle: '사진 순서로 설득하기 (외관 → 대표 메뉴 → 공간)', example: '외관 → 딸기 케이크 → 매장 안', journey: '비교', course: 'p2', courseLabel: '플레이스 P-2', ready: false },
+  { id: 'time-offer', title: '비는 시간을 채우는 타임 오퍼', principle: '한가한 시간에 오기 쉬운 이유 만들기', example: '평일 오후 2~5시 케이크 + 아메리카노 세트', journey: '결정', course: 'p5', courseLabel: '플레이스 P-5', ready: false },
   { id: 'review', title: '리뷰를 믿음 자산으로', principle: "답글을 '다음 손님'에게 쓰는 글로", example: `리뷰 ${STORE.reviews.toLocaleString()}개 중 최근 것부터`, journey: '비교·재방문', courseLabel: '리뷰 부탁·답하기', ready: false },
-  { id: 'stamp', title: '단골로 묶는 재방문 고리', principle: '도장 2칸을 미리 찍어 주는 시작 효과', example: '빵 봉투에 스탬프 카드', journey: '재방문', courseLabel: '카카오톡 채널', ready: false },
+  { id: 'stamp', title: '단골로 묶는 재방문 고리', principle: '도장 2칸을 미리 찍어 주는 시작 효과', example: '포장 봉투에 스탬프 카드', journey: '재방문', courseLabel: '카카오톡 채널', ready: false },
 ];
 
 export const XMAS = {
@@ -114,21 +112,21 @@ export const XMAS = {
     { id: 'stollen', name: '슈톨렌', price: 18000 },
   ],
   trend: [12, 13, 13, 14, 15, 17, 19, 22, 24], // 11월 → 12월 데이터랩 상대 지수 [예시]
-  now: '역 앞이라 지나가는 손님은 많지만, 12월 시즌 예약을 받을 통로가 없어요.',
+  now: '역 근처라 지나가는 손님은 많지만, 12월 시즌 예약을 받을 통로가 없어요.',
   why: [
-    { title: '수요 먼저 잡기', body: "12월엔 '부평 케이크 예약' 검색이 늘어요.", tag: '' },
+    { title: '수요 먼저 잡기', body: "12월엔 '안양 케이크 예약' 검색이 늘어요.", tag: '' },
     { title: '손실 막기', body: '미리 받고 수량을 정하면 재료 낭비와 전화 주문 누락이 줄어요.', tag: '' },
     { title: '채널 확인', body: '매장·네이버·인스타에 서로 다른 QR을 붙여 어디서 예약이 오는지 처음으로 알게 돼요.', tag: '' },
   ],
   principle: { term: '오퍼', body: '손님이 "지금 예약해야겠다"고 느끼게 하는 혜택과 조건이에요. 한정 수량과 마감일이 그 역할을 해요.' },
-  alt: { title: "첫 방문을 단골로 묶는 '재방문 고리'", body: '빵 봉투에 "다음 방문 때 보여 주세요" 스탬프 카드를 넣어요.' },
+  alt: { title: "첫 방문을 단골로 묶는 '재방문 고리'", body: '포장 봉투에 "다음 방문 때 보여 주세요" 스탬프 카드를 넣어요.' },
 };
 
 /** 소식 문구 (가게 말투별). 배지 = 왜 이렇게 썼는지 */
 export const XMAS_POST: Record<ToneId, string> = {
-  warm: `올해 크리스마스 케이크, 30개만 미리 받아요. 12월 21일까지 예약해 주시면 24일에 갓 구운 케이크로 준비해 둘게요. 부평역 1번 출구 앞 ${STORE.name}, 예약은 아래 링크에서요.`,
+  warm: `올해 크리스마스 케이크, 30개만 미리 받아요. 12월 21일까지 예약해 주시면 24일에 갓 만든 케이크로 준비해 둘게요. ${STORE.near} ${STORE.name}, 예약은 아래 링크에서요.`,
   artisan: `크리스마스 케이크 사전예약을 받습니다. 올해는 30개만 굽습니다. 12월 21일까지 예약하시면 24일에 준비해 두겠습니다. 예약은 아래 링크에서 받습니다.`,
-  lively: `🎄 부평역 1번 출구 앞 크리스마스 케이크, 딱 30개만 만들어요! 12월 21일까지 예약하면 24일에 바로 픽업! 지금 아래 링크로 예약하세요!`,
+  lively: `🎄 ${STORE.name} 크리스마스 케이크, 딱 30개만 만들어요! 12월 21일까지 예약하면 24일에 바로 픽업! 지금 아래 링크로 예약하세요!`,
 };
 export const POST_BADGES = ['한정 수량', '마감 날짜', '바로 예약 링크'] as const;
 
@@ -140,7 +138,7 @@ export const CHANNELS: Record<Channel, { label: string; where: string }> = {
 };
 
 /** 직원에게 보내는 카톡 3줄 카드 */
-export const STAFF_MESSAGE = `[${STORE.name}] 크리스마스 케이크 사전예약 시작해요\n1. 계산대 POP의 QR로 손님이 직접 예약해요 (한정 30개, 12/21 마감)\n2. 손님이 예약 번호(BT-00○○)를 보여 주면 24일 픽업 시간만 확인해 주세요\n3. 전화로 물으면 "계산대 QR로 예약하시면 돼요"라고 안내해 주세요`;
+export const STAFF_MESSAGE = `[${STORE.name}] 크리스마스 케이크 사전예약 시작해요\n1. 계산대 POP의 QR로 손님이 직접 예약해요 (한정 30개, 12/21 마감)\n2. 손님이 예약 번호(AC-00○○)를 보여 주면 24일 픽업 시간만 확인해 주세요\n3. 전화로 물으면 "계산대 QR로 예약하시면 돼요"라고 안내해 주세요`;
 
 /** 4주 뒤 [예시] 결과 (파일럿 측정 전) */
 export const MONTH_EXAMPLE = {
@@ -190,11 +188,11 @@ export const SKILLS_AFTER_MONTH: Record<string, SkillState> = {
 /** 2단계: 핵심 조건 고르기 (타임 오퍼) */
 export const LEVEL2_OPTIONS = [
   { id: 'rusk', label: '미니 러스크 증정', coach: '원가가 낮고 "덤"이라 마진을 지켜요. 첫 실험으로 무난해요.' },
-  { id: 'tasting', label: '우유식빵 시식', coach: '대표 빵을 맛보게 해 다음 구매로 이어지기 좋아요. 시식 준비 시간이 들어요.' },
+  { id: 'tasting', label: '대표 메뉴 시식', coach: '대표 메뉴를 맛보게 해 다음 구매로 이어지기 좋아요. 시식 준비 시간이 들어요.' },
   { id: 'discount', label: '2,000원 할인', coach: '반응은 빠르지만 마진이 줄어요. 한정 시간에만 쓰는 게 좋아요.' },
 ];
 
-/** 받침에 맞는 조사 (가게 이름이 바뀌어도 맞게): josa('브레드톡', '을', '를') → '브레드톡을' */
+/** 받침에 맞는 조사 (가게 이름이 바뀌어도 맞게): josa('안양 카페', '을', '를') → '안양 카페를' */
 export function josa(word: string, withBatchim: string, without: string) {
   const c = word.charCodeAt(word.length - 1);
   const has = c >= 0xac00 && c <= 0xd7a3 ? (c - 0xac00) % 28 !== 0 : false;

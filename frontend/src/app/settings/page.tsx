@@ -15,6 +15,7 @@ import { serverStatus, testConnection } from '@/lib/connect/client';
 import { clearKeys, KEY_FIELDS, setKey, useKeys, type Keys } from '@/lib/connect/keys';
 import type { ConnId, ServerStatus } from '@/lib/connect/types';
 import { CLOSED_DAYS, STORE, TONES } from '@/lib/coach/seed';
+import { SKILL_LABEL, skillOf } from '@/lib/coach/planRules';
 import { LEVELS, patch, resetCoach, skipFourWeeks, storeBrief, useCoach, useMounted } from '@/lib/coach/state';
 
 type ConnDef = { id: ConnId; field: keyof typeof KEY_FIELDS | null; name: string; does: string; how: string[]; site: string };
@@ -137,6 +138,18 @@ export default function SettingsPage() {
           </div>
           <button type="button" onClick={() => setStoreEdit(true)} className={BTN.pill}>고치기</button>
         </div>
+      )}
+
+      {/* 마케팅 수준 (처음 만나기 진단) */}
+      {mounted && (
+        <Panel className="coach-rise flex items-center gap-3 p-4">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-accent text-[15px] font-bold text-bg">{SKILL_LABEL[skillOf(s.profile.experience)]}</span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[16px] font-bold">마케팅 수준 · {SKILL_LABEL[skillOf(s.profile.experience)]}</p>
+            <p className="text-[12px] text-sub">{s.profile.diag ? `진단 ${s.profile.diag.score}점 · 이번 주 미션 난이도가 여기에 맞춰져요` : '진단하면 이번 주 미션 난이도가 맞춰져요'}</p>
+          </div>
+          <Link href="/start#diag" className={BTN.pill}>다시 진단</Link>
+        </Panel>
       )}
 
       {/* 맡기는 정도 */}
@@ -288,7 +301,7 @@ export default function SettingsPage() {
           <>
             <div className="mt-4 grid grid-cols-2 gap-2">
               <Field label="가게 이름 (바꿀 때만)" value={s.profile.storeName ?? ''} placeholder={s.place?.name || STORE.name} onChange={(v) => patch.profile({ storeName: v.slice(0, 30) || undefined })} />
-              <Field label="대표 메뉴" value={s.profile.signature ?? ''} placeholder={brief.signature || '예: 우유식빵'} onChange={(v) => patch.profile({ signature: v.slice(0, 20) || undefined })} />
+              <Field label="대표 메뉴" value={s.profile.signature ?? ''} placeholder={brief.signature || '예: 딸기 케이크'} onChange={(v) => patch.profile({ signature: v.slice(0, 20) || undefined })} />
               <Field label="라스트오더" value={s.profile.lastOrder} placeholder="21:20" onChange={(v) => patch.profile({ lastOrder: v.slice(0, 5) })} />
               <label className="flex flex-col gap-1 text-[12px] font-semibold text-sub">
                 쉬는 날

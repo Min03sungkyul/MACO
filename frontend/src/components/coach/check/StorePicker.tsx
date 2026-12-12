@@ -70,7 +70,7 @@ export function StorePicker() {
       <p className="mt-1 text-[13px] text-sub">가게 이름이나 &lsquo;동네 + 업종&rsquo;으로 찾아요. 고르면 이름·업종·주소·전화·링크가 자동으로 들어가요.</p>
       <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); void search(q); }}>
         <label htmlFor="place-q" className="sr-only">가게 이름</label>
-        <input id="place-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder={`예: ${STORE.name}, 부평역 빵집`} maxLength={40}
+        <input id="place-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="예: 안양 카페" maxLength={40}
           className="min-h-12 min-w-0 flex-1 rounded-[12px] border-[1.5px] border-line bg-bg px-3 text-[15px] outline-none focus:border-accent" />
         <button type="submit" disabled={busy} className="min-h-12 shrink-0 rounded-[12px] bg-ink px-4 text-[15px] font-bold text-bg disabled:bg-off">{busy ? '찾는 중' : '찾기'}</button>
       </form>

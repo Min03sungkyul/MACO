@@ -22,7 +22,7 @@ export type QrEvent = {
   at: number; // 실제 시각 (ms)
   example?: boolean; // 4주 넘기기로 채운 [예시]
   name?: string; // 픽업 때 부를 이름·별명 (선택)
-  seq?: number; // 예약 번호 (BT-0001)
+  seq?: number; // 예약 번호 (AC-0001)
 };
 
 /** 미션 탭에서 만든 콘텐츠 (릴스·게시물·소식·행사). 결과 탭 목록과 홈 숫자에 쓴다 */
@@ -64,7 +64,13 @@ export type CoachState = {
   v: 1;
   room: string;
   onboarded: boolean;
-  profile: { storeId: string; worry: string; experience: string; tools: string[]; lastOrder: string; closedDay: string; tone: ToneId; signature?: string; storeName?: string; level?: Level };
+  profile: {
+    storeId: string; worry: string; experience: string; tools: string[]; lastOrder: string; closedDay: string; tone: ToneId; signature?: string; storeName?: string; level?: Level;
+    /** 시연용 로그인 (실제 계정 정보는 받지 않는다) */
+    account?: { provider: 'kakao' | 'google' | 'guest'; name: string };
+    /** 마케팅 수준 진단: 고른 보기 번호와 100점 만점 점수 */
+    diag?: { answers: number[]; score: number; day: string };
+  };
   check: { seen: boolean; captured: boolean; factAnswer?: 'same' | 'diff' };
   mission: { accepted: boolean; restWeek: boolean; copied: boolean; posted: boolean; pop: boolean; done: boolean; staffSent: boolean; predict?: Channel; customPost?: string };
   course: { learnDone: boolean; predict?: 'a' | 'b'; togetherStep: number; togetherDone: boolean; selfCheck: boolean; soloAssigned: boolean; soloDone: boolean; hints: number };
@@ -305,8 +311,8 @@ export function confirmedProfit(s: CoachState) {
   return { sales, cost, event, profit: sales - cost - event };
 }
 
-/** 예약 번호 (가게 이니셜 BT + 4자리) */
-export const ticket = (seq?: number) => `BT-${String(seq ?? 0).padStart(4, '0')}`;
+/** 예약 번호 (AC + 4자리) */
+export const ticket = (seq?: number) => `AC-${String(seq ?? 0).padStart(4, '0')}`;
 
 export function remaining(s: CoachState) {
   return Math.max(0, XMAS.limit - s.qr.reduce((n, e) => n + e.qty, 0));
@@ -324,7 +330,7 @@ export function storeBrief(s: CoachState): StoreBrief {
     address: p?.roadAddress || p?.address || STORE.address,
     near: p ? (p.roadAddress || p.address).split(' ').slice(1, 3).join(' ') : STORE.near,
     tone: TONES.find((t) => t.id === s.profile.tone)?.label ?? TONES[0].label,
-    signature: s.profile.signature || (p && p.id !== 'breadtalk' ? '' : '우유식빵') || '대표 메뉴',
+    signature: s.profile.signature || (p && p.id !== 'example' ? '' : '딸기 케이크') || '대표 메뉴',
   };
 }
 
@@ -414,8 +420,8 @@ export function skipFourWeeks() {
     const start = startDayOf(s);
     const contents: ContentItem[] = [...(s.contents ?? [])];
     const EX_CONTENT: [ContentKind, string, ContentItem['how']][] = [
-      ['news', '크리스마스 케이크 사전예약 소식', 'copied'], ['reels', '우유식빵 15초 릴스', 'instagram'], ['post', '오늘의 빵 사진 게시물', 'instagram'],
-      ['reels', '케이크 만드는 과정 릴스', 'instagram'], ['news', '크리스마스 픽업 안내 소식', 'copied'], ['post', '새해 첫 빵 게시물', 'saved'],
+      ['news', '크리스마스 케이크 사전예약 소식', 'copied'], ['reels', '딸기 케이크 15초 릴스', 'instagram'], ['post', '오늘의 디저트 사진 게시물', 'instagram'],
+      ['reels', '케이크 만드는 과정 릴스', 'instagram'], ['news', '크리스마스 픽업 안내 소식', 'copied'], ['post', '새해 첫 메뉴 게시물', 'saved'],
     ];
     EX_CONTENT.forEach(([kind, title, how], i) => {
       if (!contents.some((c) => c.id === `ex-content-${i}`)) {

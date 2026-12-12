@@ -40,7 +40,7 @@ export function Display({ children, className = '', as: Tag = 'h1' }: { children
 }
 
 /**
- * 제목 글꼴에서 영문·숫자가 섞인 큰 글씨 (예: D-13, BT-0001).
+ * 제목 글꼴에서 영문·숫자가 섞인 큰 글씨 (예: D-13, AC-0001).
  * Black Han Sans는 숫자가 대문자보다 약 15% 낮게 그려져서, 숫자만 1.17배 키워 대문자와 높이를 맞춘다.
  */
 export function DisplayNum({ text }: { text: string }) {

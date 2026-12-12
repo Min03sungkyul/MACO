@@ -24,7 +24,7 @@ export function TrendCard() {
   const s = useCoach();
   const b = storeBrief(s);
   const month = Number(demoToday(s).slice(5, 7));
-  const auto = useMemo(() => trendKeywords(s.place ? b.address : '인천 부평구', s.place ? b.category : STORE.category, b.signature, month), [s.place, b.address, b.category, b.signature, month]);
+  const auto = useMemo(() => trendKeywords(s.place ? b.address : '경기 안양시', s.place ? b.category : STORE.category, b.signature, month), [s.place, b.address, b.category, b.signature, month]);
   const [custom, setCustom] = useState<string[] | null>(null);
   const keywords = custom ?? auto;
   const [res, setRes] = useState<{ key: string; r: Wrapped<Trend> } | null>(null);

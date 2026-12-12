@@ -12,15 +12,15 @@ export const PILLARS = TOPICS.slice(0, 4);
 /** 주제별 촬영 목록 (가정값: 장면 4개, 장면당 2~4초) */
 export const SHOTS: Record<string, Shot[]> = {
   '갓 나온 메뉴': [
-    { name: '오븐 문 열기', sec: 3, tip: '김이 보이게 가까이 찍어요' },
-    { name: '빵 자르기·단면', sec: 3, tip: '칼이 들어가는 순간을 담아요' },
+    { name: '막 나온 메뉴', sec: 3, tip: '김이나 윤기가 보이게 가까이' },
+    { name: '자르기·단면', sec: 3, tip: '칼이 들어가는 순간을 담아요' },
     { name: '진열대에 놓기', sec: 3, tip: '사장님 손이 보이면 좋아요' },
     { name: '가게 입구', sec: 2, tip: '밝은 낮에 간판이 보이게' },
   ],
   '만드는 과정': [
-    { name: '반죽 치대기', sec: 3, tip: '위에서 손만 보이게' },
-    { name: '모양 만들기', sec: 3, tip: '가까이, 천천히' },
-    { name: '굽기 전·후', sec: 3, tip: '같은 자리에서 두 번 찍어요' },
+    { name: '재료 준비', sec: 3, tip: '위에서 손만 보이게' },
+    { name: '만드는 손', sec: 3, tip: '가까이, 천천히' },
+    { name: '완성 직전·후', sec: 3, tip: '같은 자리에서 두 번 찍어요' },
     { name: '완성품', sec: 2, tip: '창가 자연광에서' },
   ],
   '시즌 메뉴': [
@@ -72,23 +72,41 @@ export type PlanInput = {
   best?: string;
   /** 몇 번째 주인가 (기둥 돌리기) */
   weekIndex: number;
+  /** 처음 만나기 진단 수준 (초급은 쉬운 것부터, 고급은 릴스·행사까지) */
+  skill?: Skill;
 };
+
+export type Skill = 'beginner' | 'intermediate' | 'advanced';
+export const SKILL_LABEL: Record<Skill, string> = { beginner: '초급', intermediate: '중급', advanced: '고급' };
+/** 예전 경험 답(none·agency·self)도 수준으로 읽는다 */
+export function skillOf(experience: string | undefined): Skill {
+  if (experience === 'beginner' || experience === 'intermediate' || experience === 'advanced') return experience;
+  return experience === 'none' || !experience ? 'beginner' : 'intermediate';
+}
 
 const IG_GAPS = ['ig-photo', 'ig-bio', 'ig-place', 'ig-hours', 'ig-link'];
 
-/** 규칙 플랜 3개 */
+/** 규칙 플랜 3개 (수준별 난이도: 초급 = 사진·정보·소식, 중급 = 릴스 + 빈칸, 고급 = 릴스 직접 + 행사) */
 export function buildPlan(p: PlanInput): PlanItem[] {
   const items: PlanItem[] = [];
   const sig = p.signature || '대표 메뉴';
+  const skill = p.skill ?? 'intermediate';
   if (p.month === 12 && !p.xmasDone) {
     items.push({ id: 'xmas', kind: 'event', title: '크리스마스 케이크 예약 30개', why: '12월엔 케이크 예약 검색이 늘어요. 미리 받으면 재료 낭비도 줄어요.', topic: '시즌 메뉴', day: '월', hook: '', shots: [] });
   }
   const topic = p.best && (TOPICS as readonly string[]).includes(p.best) ? p.best : PILLARS[((p.weekIndex % PILLARS.length) + PILLARS.length) % PILLARS.length];
-  items.push({
-    id: 'reels', kind: 'reels', title: `${topic} 릴스 15초`,
-    why: p.best === topic ? `지난번 '${topic}' 릴스가 저장·공유가 가장 많았어요. 한 번 더 해요.` : '장면 4개만 찍으면 자막·캡션은 코치가 만들어요.',
-    topic, day: '화', hook: hookFor(topic, sig), shots: SHOTS[topic] ?? SHOTS['갓 나온 메뉴'],
-  });
+  if (skill === 'beginner') {
+    items.push({ id: 'post', kind: 'post', title: `${sig} 사진 한 장 올리기`, why: '사진 한 장이면 글자·캡션은 코치가 다 만들어요.', topic: '갓 나온 메뉴', day: '화', hook: '', shots: POST_SHOTS });
+  } else {
+    items.push({
+      id: 'reels', kind: 'reels', title: skill === 'advanced' ? `${topic} 릴스 · 첫 문구 직접` : `${topic} 릴스 15초`,
+      why: p.best === topic ? `지난번 '${topic}' 릴스가 저장·공유가 가장 많았어요. 한 번 더 해요.` : skill === 'advanced' ? '첫 문구는 사장님이 쓰고 코치가 첨삭해요.' : '장면 4개만 찍으면 자막·캡션은 코치가 만들어요.',
+      topic, day: '화', hook: hookFor(topic, sig), shots: SHOTS[topic] ?? SHOTS['갓 나온 메뉴'],
+    });
+  }
+  if (skill === 'advanced' && items.length < 3 && !items.some((i) => i.kind === 'event')) {
+    items.push({ id: 'event', kind: 'event', title: '평일 오후 타임 세일', why: '한가한 시간에 오기 쉬운 이유를 만들고 QR로 효과를 재요.', topic: '행사 안내', day: '목', hook: '', shots: [] });
+  }
   if (p.gaps.includes('price')) {
     items.push({ id: 'fix-price', kind: 'fix', title: '플레이스 가격표 채우기', why: '메뉴의 가격이 비어 있으면 손님이 비교하다 떠나요.', topic: 'price', day: '수', hook: '', shots: [] });
   } else if (p.gaps.includes('news')) {
@@ -96,11 +114,16 @@ export function buildPlan(p: PlanInput): PlanItem[] {
   } else if (p.gaps.some((g) => IG_GAPS.includes(g))) {
     items.push({ id: 'fix-insta', kind: 'fix', title: '인스타 프로필 다듬기', why: '프로필 소개에 메뉴·위치·시간이 있어야 보고 찾아와요.', topic: 'ig-bio', day: '수', hook: '', shots: [] });
   }
-  if (items.length < 3) {
+  // 3개가 안 되면 아직 없는 것으로 채운다 (같은 id가 두 번 들어가면 mergePlan에서 하나가 빠진다)
+  const has = (id: string) => items.some((i) => i.id === id);
+  if (items.length < 3 && !has('post')) {
     items.push({ id: 'post', kind: 'post', title: `오늘의 ${sig} 사진 게시물`, why: '사진 한 장이면 글자 얹은 게시물을 만들어 드려요.', topic: '갓 나온 메뉴', day: '금', hook: '', shots: POST_SHOTS });
   }
-  if (items.length < 3) {
+  if (items.length < 3 && !has('news')) {
     items.push({ id: 'news', kind: 'news', title: '플레이스 소식 올리기', why: '이번 주 소식 하나면 검색한 손님이 "영업 중"을 알아요.', topic: `${sig} 나오는 시간`, day: '토', hook: '', shots: [] });
+  }
+  if (items.length < 3 && !has('fix-insta')) {
+    items.push({ id: 'fix-insta', kind: 'fix', title: '인스타 프로필 다듬기', why: '프로필 소개에 메뉴·위치·시간이 있어야 보고 찾아와요.', topic: 'ig-bio', day: '토', hook: '', shots: [] });
   }
   return items.slice(0, 3);
 }

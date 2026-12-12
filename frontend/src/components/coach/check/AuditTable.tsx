@@ -20,32 +20,23 @@ export function StatusDot({ status, size = 22 }: { status: Status; size?: number
 }
 
 /** 점검 요약: 플레이스 · 인스타 점수 + 이번 달 고칠 3가지 */
-export function SummaryCard({ place, insta, top, onPick }: { place: { good: number; total: number; known: number }; insta: { good: number; total: number; known: number }; top: Row[]; onPick: (tab: 'place' | 'insta') => void }) {
-  const score = (label: string, v: { good: number; total: number; known: number }, tab: 'place' | 'insta') => (
-    <button type="button" onClick={() => onPick(tab)} className="flex-1 rounded-[14px] bg-soft px-3 py-2.5 text-left">
-      <span className="block text-[12px] font-bold text-sub">{label}</span>
-      <span className="block text-[14px]"><b className="font-display text-[28px] leading-none tabular-nums">{v.known ? v.good : '-'}</b><span className="font-bold text-sub"> / {v.total}</span></span>
-      {!v.known && <span className="block text-[11px] text-sub">확인 전</span>}
-    </button>
-  );
+/** 이번 달 고칠 3가지 (점수 카드 아래). 누르면 고치는 화면으로 간다 */
+export function SummaryCard({ top }: { top: Row[] }) {
   return (
     <Panel className="coach-rise p-4">
-      <div className="flex gap-2">
-        {score('플레이스', place, 'place')}
-        {score('인스타', insta, 'insta')}
-      </div>
-      <p className="mt-3 text-[14px] font-bold">이번 달 고칠 3가지</p>
+      <p className="text-[16px] font-bold">이번 달 고칠 3가지</p>
       {top.length === 0 ? (
         <p className="mt-1.5 text-[13px] text-sub">아직 빈칸을 못 찾았어요. 아래에서 캡처를 올리거나 예시로 해 보세요.</p>
       ) : (
-        <ol className="mt-1.5 flex flex-col gap-1.5">
+        <ol className="mt-2 flex flex-col">
           {top.map((r, i) => (
-            <li key={r.id} className="flex items-center gap-2.5">
-              <span className="w-4 shrink-0 font-display text-[18px] text-accent">{i + 1}</span>
+            <li key={r.id} className="flex items-center gap-3 border-b border-line py-2.5 last:border-0">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent font-display text-[15px] text-bg">{i + 1}</span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[14px] font-bold">{r.group.startsWith('ig') ? '인스타 ' : ''}{r.label} <span className={`text-[12px] ${TEXT[r.status]}`}>· {STATUS_TEXT[r.status]}</span></span>
+                <span className="block truncate text-[15px] font-bold">{r.group.startsWith('ig') ? '인스타 ' : ''}{r.label}</span>
+                <span className={`block text-[12px] font-semibold ${TEXT[r.status]}`}>{STATUS_TEXT[r.status]}</span>
               </span>
-              {r.fix && <Link href={`${r.fix.href}${r.fix.kind === 'fix' ? `#${r.id}` : ''}`} className="shrink-0 rounded-full bg-ink px-3 py-1.5 text-[12px] font-bold text-bg">{r.fix.label}</Link>}
+              {r.fix && <Link href={`${r.fix.href}${r.fix.kind === 'fix' ? `#${r.id}` : ''}`} className="shrink-0 rounded-full bg-ink px-3.5 py-2 text-[13px] font-bold text-bg">{r.fix.label}</Link>}
             </li>
           ))}
         </ol>

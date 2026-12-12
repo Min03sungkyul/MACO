@@ -2,31 +2,45 @@
  * 키가 없거나 외부 API가 실패했을 때 쓰는 예시 응답 (화면에 "예시"로 표시). 서버·화면 모두 쓴다.
  * 예시는 입력(가게 이름·키워드·길이)을 넣어 그럴듯하게 만들되, 숫자는 재지 않은 값이므로 반드시 예시로 보여 준다.
  */
-import { buildPlan, hookFor } from '@/lib/coach/planRules';
+import { buildPlan, hookFor, skillOf } from '@/lib/coach/planRules';
 import type {
   AiOutput, AiTask, CaptureRead, CoachAnswer, EventPlan, InstaMedia, InstaProfile, InstaRead, NewsPlan, Place, PlanItem, PostPlan, Radar, ReelsPlan, StoreBrief, Trend,
 } from './types';
 
 export const EXAMPLE_STORE: StoreBrief = {
-  name: '브레드톡',
-  category: '베이커리 카페',
-  address: '인천 부평구 육동로 36 1층',
-  near: '부평역 1번 출구 55m',
-  tone: '다정한 동네 빵집',
-  signature: '우유식빵',
+  name: '안양 카페',
+  category: '카페·디저트',
+  address: '경기 안양시 동안구 예시로 12 1층',
+  near: '범계역 3번 출구 2분',
+  tone: '다정한 동네 가게',
+  signature: '딸기 케이크',
 };
 
-/** 네이버 지역 검색 예시 (시연 가게 + 이름 검색어) */
+/** 업종에 맞는 검색 말 (카페 → 카페, 빵 → 빵집, 그 밖 → 맛집) */
+function catWord(store: StoreBrief) {
+  if (/빵|베이커리|제과/.test(store.category)) return '빵집';
+  if (/카페|디저트|커피/.test(store.category)) return '카페';
+  return '맛집';
+}
+function catTags(store: StoreBrief) {
+  const w = catWord(store);
+  return w === '빵집' ? ['#빵스타그램', '#동네빵집'] : w === '카페' ? ['#카페스타그램', '#동네카페'] : ['#맛스타그램', '#동네맛집'];
+}
+
+/** 예시 가게 (가상의 '안양 카페'). 처음 만나기의 [예시 가게로 둘러보기]가 이 가게로 시작한다 */
+export const EXAMPLE_PLACE: Place = {
+  id: 'example', name: EXAMPLE_STORE.name, category: '카페,디저트>카페', address: '경기도 안양시 동안구 예시동 12',
+  roadAddress: '경기도 안양시 동안구 예시로 12 1층', phone: '', link: '', lat: 37.3899, lng: 126.9516,
+};
+
+/** 네이버 지역 검색 예시 (키가 없을 때: 검색어로 만든 가상의 가게 목록) */
 export function examplePlaces(q: string): Place[] {
-  const base: Place = {
-    id: 'ex-breadtalk', name: EXAMPLE_STORE.name, category: '카페,디저트>베이커리', address: '인천광역시 부평구 부평동 212-37',
-    roadAddress: '인천광역시 부평구 육동로 36 1층', phone: '', link: '', lat: 37.4893, lng: 126.7238,
-  };
+  const w = q.trim().replace(/\s+/g, ' ').slice(0, 12) || '우리 동네';
   const others: Place[] = [
-    { id: 'ex-2', name: `${q || '부평'} 베이커리`, category: '카페,디저트>베이커리', address: '인천광역시 부평구 부평동 190', roadAddress: '인천광역시 부평구 부평대로 21', phone: '032-000-0000', link: '', lat: 37.4912, lng: 126.7221 },
-    { id: 'ex-3', name: `${q || '부평'} 카페`, category: '카페,디저트>카페', address: '인천광역시 부평구 부평동 201', roadAddress: '인천광역시 부평구 시장로 10', phone: '', link: 'https://instagram.com/', lat: 37.4876, lng: 126.7262 },
+    { id: 'ex-2', name: `${w} (예시)`, category: '카페,디저트>카페', address: '경기도 안양시 동안구 예시동 20', roadAddress: '경기도 안양시 동안구 예시로 20', phone: '', link: '', lat: 37.3912, lng: 126.9531 },
+    { id: 'ex-3', name: `${w} 2호점 (예시)`, category: '음식점>한식', address: '경기도 안양시 만안구 예시동 7', roadAddress: '경기도 안양시 만안구 예시로 7', phone: '', link: '', lat: 37.4012, lng: 126.9221 },
   ];
-  return [base, ...others];
+  return /안양|카페|예시/.test(q) || !q.trim() ? [EXAMPLE_PLACE, ...others] : [...others, EXAMPLE_PLACE];
 }
 
 export const EXAMPLE_CAPTURE: CaptureRead = {
@@ -34,15 +48,15 @@ export const EXAMPLE_CAPTURE: CaptureRead = {
   menuPriced: 6,
   hours: '매일 08:00~21:30',
   photos: 38,
-  visitorReviews: 1061,
-  blogReviews: 212,
+  visitorReviews: 486,
+  blogReviews: 97,
   newsDaysAgo: 41,
   reservation: true,
   order: false,
   coupon: false,
   talk: false,
-  keywords: ['부평역빵집', '우유식빵'],
-  amenities: ['단체 이용', '포장', '예약', '무선 인터넷'],
+  keywords: ['범계역카페', '딸기케이크'],
+  amenities: ['포장', '예약', '무선 인터넷'],
   parking: false,
   notes: '예시 값이에요. 플레이스 화면 캡처를 올리고 AI 키를 연결하면 실제 값으로 바뀌어요.',
 };
@@ -70,7 +84,7 @@ export function exampleRadar(radius: number): Radar {
     nearest: [
       { name: '예시 제과 A', category: '제과점', distance: 120 },
       { name: '예시 디저트 B', category: '제과점', distance: 180 },
-      { name: '예시 베이커리 C', category: '제과점', distance: 260 },
+      { name: '예시 디저트 C', category: '제과점', distance: 260 },
     ],
     updated: '예시',
   };
@@ -78,8 +92,8 @@ export function exampleRadar(radius: number): Radar {
 
 function reelsExample(input: Record<string, unknown>): ReelsPlan {
   const store = (input.store as StoreBrief | undefined) ?? EXAMPLE_STORE;
-  const keyword = String(input.keyword || store.signature || '오늘의 빵');
-  const topic = String(input.topic || '오늘 갓 나온 빵');
+  const keyword = String(input.keyword || store.signature || '오늘의 메뉴');
+  const topic = String(input.topic || '오늘 갓 나온 메뉴');
   const length = Math.max(10, Math.min(90, Number(input.length) || 15));
   const clips = Array.isArray(input.clips) ? (input.clips as { index: number; duration: number }[]) : [{ index: 0, duration: length }];
   const endSec = 2.5;
@@ -105,7 +119,7 @@ function reelsExample(input: Record<string, unknown>): ReelsPlan {
     endLine1: store.name,
     endLine2: store.near,
     caption: `${topic} 🍞 ${store.name}에서 ${keyword}이(가) 막 나왔어요. ${store.near}, 따끈할 때 들러 주세요.`,
-    hashtags: [`#${keyword.replace(/\s/g, '')}`, `#${store.address.split(' ')[1] ?? '동네'}빵집`, '#빵스타그램', '#동네빵집', `#${store.name.replace(/\s/g, '')}`],
+    hashtags: [`#${keyword.replace(/\s/g, '')}`, `#${(store.address.split(' ')[1] ?? '동네').replace(/[시구군]$/, '')}${catWord(store)}`, ...catTags(store), `#${store.name.replace(/\s/g, '')}`],
     postTime: '평일 오전 7~8시 (출근길)',
     coverText: keyword,
     hooks: Array.from(new Set([hook, `${keyword} 지금 나왔어요`.slice(0, 14), `${keyword} 이렇게 만들어요`.slice(0, 14), '오늘 딱 이만큼만'])).slice(0, 3),
@@ -121,12 +135,12 @@ function reelsExample(input: Record<string, unknown>): ReelsPlan {
 function postExample(input: Record<string, unknown>): PostPlan {
   const store = (input.store as StoreBrief | undefined) ?? EXAMPLE_STORE;
   const keyword = String(input.keyword || store.signature);
-  const topic = String(input.topic || '오늘의 빵');
+  const topic = String(input.topic || '오늘의 메뉴');
   return {
     headline: `${keyword}`.slice(0, 12),
     sub: topic.slice(0, 20),
     caption: `${topic}. ${store.name}의 ${keyword}, 오늘도 아침에 구웠어요. ${store.near}에서 기다릴게요.`,
-    hashtags: [`#${keyword.replace(/\s/g, '')}`, '#빵스타그램', '#동네빵집', `#${store.name.replace(/\s/g, '')}`],
+    hashtags: [`#${keyword.replace(/\s/g, '')}`, ...catTags(store), `#${store.name.replace(/\s/g, '')}`],
     postTime: '오늘 오후 5~7시 (퇴근길)',
   };
 }
@@ -148,13 +162,13 @@ function eventExample(input: Record<string, unknown>): EventPlan {
   const period = String(input.period || '이번 주 평일 오후 2~5시');
   return {
     title: `${item} ${type}`,
-    offer: `${period}, ${item} ${qty}개 한정 · 미니 러스크 덤`,
+    offer: `${period}, ${item} ${qty}개 한정 · 작은 덤 하나`,
     period,
     steps: ['계산대 POP 붙이기', '플레이스 소식 올리기', '인스타 스토리에 남은 수량 올리기', '끝나고 판매 수 기록하기'],
     popTitle: `${item} ${type}`,
     popSub: `${period} · ${qty}개 한정`,
     post: `${period}에 ${item}을(를) ${qty}개만 특별하게 준비해요. ${store.name}, ${store.near}.`,
-    hashtags: [`#${item.replace(/\s/g, '')}`, '#동네빵집', `#${type.replace(/\s/g, '')}`],
+    hashtags: [`#${item.replace(/\s/g, '')}`, catTags(store)[1], `#${type.replace(/\s/g, '')}`],
     measure: `QR·쿠폰으로 온 손님 수와 그 시간대 매출을 지난주와 비교해요.`,
   };
 }
@@ -177,6 +191,7 @@ function planExample(input: Record<string, unknown>): { items: PlanItem[] } {
       xmasDone: !!input.xmasDone,
       best: typeof input.best === 'string' ? input.best : undefined,
       weekIndex: Number(input.weekIndex) || 0,
+      skill: skillOf(typeof input.skill === 'string' ? input.skill : undefined),
     }),
   };
 }
@@ -202,11 +217,11 @@ export function aiExample<T extends AiTask>(task: T, input: Record<string, unkno
   return map[task]() as AiOutput[T];
 }
 
-export const EXAMPLE_INSTA: InstaProfile = { userId: 'example', username: 'breadtalk_example', followers: 812, follows: 140, mediaCount: 57 };
+export const EXAMPLE_INSTA: InstaProfile = { userId: 'example', username: 'anyang_cafe_example', followers: 812, follows: 140, mediaCount: 57 };
 /** 최근 게시물 예시 (인사이트 숫자 포함, 화면에 "예시" 표시) */
 export const EXAMPLE_MEDIA: InstaMedia[] = [
-  { id: 'ex1', caption: '우유식빵 반죽부터 굽기까지, 이렇게 만들어요 (예시)', type: 'REELS', permalink: '', timestamp: '', likes: 64, comments: 6, reach: 1840, views: 2630, saved: 41, shares: 18 },
-  { id: 'ex2', caption: '우유식빵 지금 나왔어요 (예시)', type: 'REELS', permalink: '', timestamp: '', likes: 48, comments: 3, reach: 1210, views: 1720, saved: 17, shares: 6 },
+  { id: 'ex1', caption: '딸기 케이크 만드는 과정, 이렇게 만들어요 (예시)', type: 'REELS', permalink: '', timestamp: '', likes: 64, comments: 6, reach: 1840, views: 2630, saved: 41, shares: 18 },
+  { id: 'ex2', caption: '딸기 케이크 지금 나왔어요 (예시)', type: 'REELS', permalink: '', timestamp: '', likes: 48, comments: 3, reach: 1210, views: 1720, saved: 17, shares: 6 },
   { id: 'ex3', caption: '크리스마스 케이크 예약 받아요 (예시)', type: 'IMAGE', permalink: '', timestamp: '', likes: 31, comments: 5, reach: 690, views: 880, saved: 12, shares: 4 },
   { id: 'ex4', caption: '창가 자리에서 커피 한 잔 (예시)', type: 'IMAGE', permalink: '', timestamp: '', likes: 22, comments: 1, reach: 430, views: 540, saved: 3, shares: 1 },
 ];

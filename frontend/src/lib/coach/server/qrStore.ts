@@ -44,7 +44,7 @@ export async function addEvent(room: string, device: string, e: DemoQrEvent): Pr
   const data = await load(room);
   if (data.devices.includes(device)) return 'dup';
   if (data.events.length >= MAX_EVENTS) return 'full';
-  const saved = { ...e, seq: data.events.length + 1 }; // 예약 번호 BT-0001 …
+  const saved = { ...e, seq: data.events.length + 1 }; // 예약 번호 AC-0001 …
   data.devices.push(device);
   data.events.push(saved);
   await save(room, data);

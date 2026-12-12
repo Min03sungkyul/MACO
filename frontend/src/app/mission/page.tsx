@@ -1,37 +1,38 @@
 'use client';
 
 /**
- * 미션 탭 (2026-12-12 2차: "이번 주 뭐 올려요?"에 답하는 한 화면).
- * ① 이번 주 플랜 3개: 점검 빈칸·계절·잘된 주제로 코치가 짠다 (규칙 → AI week-plan 으로 다듬음). 상태 찍기 전/만듦/올림
- * ② 크리스마스 진행 한 줄 ③ 직접 만들기 5개 ④ 코치 도구 목록 (묻기·광고 문자·레디셋 코스·용어)
- * 이번 주 만든 것 목록은 결과 탭으로 옮겼다.
+ * 미션 탭 (2026-12-12 3차: "이번 주 뭐 올려요?"에 답하는 한 화면).
+ * ① 이번 주 플랜: 진단 수준(초급·중급·고급)·점검 빈칸·계절·잘된 주제로 코치가 짠다 (규칙 → AI week-plan 으로 다듬음)
+ * ② 크리스마스 진행 한 줄 ③ 직접 만들기 (인스타·네이버 아이콘 카드, 코치가 자동으로 만든다)
+ * 코치 도구(묻기·광고 문자·코스·용어)는 화면 오른쪽 아래 코치 버튼으로 옮겼다.
  */
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { CoachTools } from '@/components/coach/CoachTools';
+import { Bar, Icon, IconBadge, KIND_ICON, type IconName } from '@/components/coach/glyphs';
 import { SourceTag } from '@/components/coach/SourceTag';
-import { BTN, Display, Panel, SectionTitle, Term } from '@/components/coach/ui';
+import { BTN, Display, Panel, Term } from '@/components/coach/ui';
 import type { MissionKind, PlanItem } from '@/lib/connect/types';
 import { planStatus, refreshPlan, startPlan, statusText, todayIndex, useWeekPlan } from '@/lib/coach/plan';
+import { SKILL_LABEL, skillOf } from '@/lib/coach/planRules';
 import { LEVEL2_OPTIONS, XMAS } from '@/lib/coach/seed';
 import { canLevelUp, dDay, remaining, update, useCoach, useMounted } from '@/lib/coach/state';
 
-const KIND_BADGE: Record<MissionKind, { label: string; cls: string }> = {
-  reels: { label: '릴스', cls: 'bg-insta text-bg' },
-  post: { label: '게시물', cls: 'bg-insta/15 text-insta' },
-  news: { label: '소식', cls: 'bg-good-soft text-good' },
-  event: { label: '행사', cls: 'bg-highlight text-ink' },
-  fix: { label: '정보', cls: 'bg-accent-soft text-accent' },
-};
+const KIND_LABEL: Record<MissionKind, string> = { reels: '릴스', post: '게시물', news: '플레이스 소식', event: '행사', fix: '정보 채우기' };
 
-const MAKE: { href: string; kind: MissionKind; label: string }[] = [
-  { href: '/mission/reels', kind: 'reels', label: '릴스' },
-  { href: '/mission/post', kind: 'post', label: '게시물' },
-  { href: '/mission/news', kind: 'news', label: '소식' },
-  { href: '/mission/event', kind: 'event', label: '행사' },
-  { href: '/mission/fix', kind: 'fix', label: '정보 채우기' },
+/** 직접 만들기: 코치가 자동으로 만들어 주는 도구 */
+const MAKE: { href: string; kind: MissionKind; label: string; sub: string; where: 'insta' | 'naver' | 'store' }[] = [
+  { href: '/mission/reels', kind: 'reels', label: '릴스', sub: '찍기만 하면 자동 편집·자막', where: 'insta' },
+  { href: '/mission/post', kind: 'post', label: '게시물', sub: '사진 한 장 → 글·해시태그', where: 'insta' },
+  { href: '/mission/news', kind: 'news', label: '플레이스 소식', sub: '소식 글 자동 작성', where: 'naver' },
+  { href: '/mission/event', kind: 'event', label: '행사', sub: '문구·QR 예약 자동', where: 'store' },
+  { href: '/mission/fix', kind: 'fix', label: '정보 채우기', sub: '빈칸 고치는 순서', where: 'naver' },
 ];
+const WHERE: Record<'insta' | 'naver' | 'store', { icon: IconName; cls: string; label: string }> = {
+  insta: { icon: 'insta', cls: 'text-insta', label: '인스타' },
+  naver: { icon: 'naver', cls: 'text-good', label: '네이버' },
+  store: { icon: 'store', cls: 'text-ink', label: '매장' },
+};
 
 const DAYS = ['월', '화', '수', '목', '금', '토', '일'];
 
@@ -48,6 +49,7 @@ export default function MissionPage() {
   const d = dDay(s, XMAS.deadline);
   const statuses = plan.items.map((it) => planStatus(s, it, plan.gaps));
   const doneN = statuses.filter((x) => x === 'posted').length;
+  const skill = skillOf(s.profile.experience);
 
   const start = (it: PlanItem) => router.push(startPlan(it));
   const again = async () => {
@@ -58,68 +60,87 @@ export default function MissionPage() {
 
   return (
     <main className="flex flex-col gap-3 pt-5">
-      <header>
-        <p className="text-[15px] text-body">미션 · 이번 주 할 일</p>
-        <Display className="mt-1.5 text-[26px]">이번 주는 이 3개만<br />하면 돼요</Display>
+      <header className="flex items-end justify-between gap-2">
+        <div>
+          <p className="text-[14px] font-bold text-accent">이번 주 미션</p>
+          <Display className="mt-1 text-[26px]">이 {plan.items.length}개만<br />하면 돼요</Display>
+        </div>
+        <Link href="/settings" className="mb-1 flex shrink-0 items-center gap-1.5 rounded-full bg-bg px-3 py-1.5 text-[13px] font-bold">
+          <span className="size-2 rounded-full bg-accent" />{SKILL_LABEL[skill]} 미션
+        </Link>
       </header>
 
       {s.weekOffset >= 4 && level2 && <Level2 />}
 
       <Panel className="coach-rise p-4">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-[15px] font-bold">이번 주 플랜 <span className="text-accent">{doneN}/{plan.items.length}</span></p>
-          {plan.source !== 'rule' ? <SourceTag source={plan.source} /> : <span className="text-[11px] text-sub">코치가 짜는 중…</span>}
+        <div className="flex items-center gap-3">
+          <span className="min-w-0 flex-1"><Bar value={plan.items.length ? doneN / plan.items.length : 0} tone="good" /></span>
+          <span className="shrink-0 text-[14px] font-bold tabular-nums"><span className="text-good">{doneN}</span>/{plan.items.length} 완료</span>
+          {plan.source !== 'rule' ? <SourceTag source={plan.source} /> : <span className="shrink-0 text-[11px] text-sub">코치가 짜는 중…</span>}
         </div>
-        <p className="mt-0.5 text-[12px] text-sub">{s.place || s.insta ? `점검 빈칸 ${plan.gaps.length}개${s.worked && !s.worked.example ? `와 잘된 주제(${s.worked.topic})` : ''}를 보고 짰어요` : '점검을 하면 우리 가게에 맞게 다시 짜요'}</p>
         <ol className="mt-3 flex flex-col gap-2">
           {plan.items.map((it, i) => {
             const st = statuses[i];
-            const b = KIND_BADGE[it.kind] ?? KIND_BADGE.fix;
+            const k = KIND_ICON[it.kind] ?? KIND_ICON.fix;
+            const w = WHERE[k.where];
             const today = DAYS.indexOf(it.day) === ti;
+            const hot = st !== 'posted' && (today || (i === 0 && st === 'todo'));
             return (
               <li key={it.id}>
                 <button type="button" onClick={() => start(it)}
-                  className={`flex w-full items-center gap-3 rounded-[14px] border-[1.5px] p-3 text-left transition active:scale-[.99] ${st === 'posted' ? 'border-line bg-soft' : today || (i === 0 && st === 'todo') ? 'border-accent bg-accent-soft' : 'border-line bg-bg'}`}>
-                  <span className={`flex size-10 shrink-0 flex-col items-center justify-center rounded-full text-[13px] font-bold ${st === 'posted' ? 'bg-good text-bg' : today ? 'bg-accent text-bg' : 'bg-soft text-ink'}`}>
-                    {st === 'posted' ? '✓' : it.day}
-                  </span>
+                  className={`flex w-full items-center gap-3 rounded-[16px] border-[1.5px] p-3 text-left transition active:scale-[.99] ${st === 'posted' ? 'border-transparent bg-soft' : hot ? 'border-accent bg-accent-soft' : 'border-line bg-bg'}`}>
+                  {st === 'posted' ? <IconBadge name="done" tone="good" /> : <IconBadge name={k.icon} tone={k.tone} />}
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-1.5">
-                      <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${b.cls}`}>{b.label}</span>
-                      {it.id === 'xmas' && d > 0 && <span className="text-[11px] font-bold text-accent">마감 D-{d}</span>}
-                      <span className={`text-[11px] font-bold ${st === 'posted' ? 'text-good' : st === 'made' ? 'text-accent' : 'text-sub'}`}>{statusText(it, st)}</span>
+                    <span className="flex items-center gap-1.5 text-[12px] font-bold">
+                      <span className={`flex items-center gap-0.5 ${w.cls}`}><Icon name={w.icon} className="size-3.5" />{KIND_LABEL[it.kind]}</span>
+                      <span className="text-sub">· {it.day}요일</span>
+                      {it.id === 'xmas' && d > 0 && <span className="text-accent">· D-{d}</span>}
                     </span>
-                    <span className={`mt-0.5 block text-[15px] leading-snug font-bold ${st === 'posted' ? 'text-sub' : ''}`}>{it.title}</span>
-                    <span className="block truncate text-[12px] text-body">{it.why}</span>
+                    <span className={`mt-0.5 block text-[16px] leading-snug font-bold ${st === 'posted' ? 'text-sub line-through' : ''}`}>{it.title}</span>
+                    <span className="mt-0.5 block truncate text-[12px] text-sub">{it.why}</span>
                   </span>
-                  <span className="shrink-0 text-[13px] font-bold text-accent">{st === 'todo' ? '시작' : '보기'} ›</span>
+                  <span className={`shrink-0 rounded-full px-3 py-1.5 text-[13px] font-bold ${st === 'posted' ? 'text-good' : hot ? 'bg-accent text-bg' : 'bg-soft text-ink'}`}>
+                    {st === 'posted' ? '완료' : st === 'made' ? statusText(it, st) : '시작'}
+                  </span>
                 </button>
               </li>
             );
           })}
         </ol>
+        <p className="mt-2.5 text-[12px] text-sub">{s.place || s.insta ? `${SKILL_LABEL[skill]} 수준 · 점검 빈칸 ${plan.gaps.length}개${s.worked && !s.worked.example ? ` · 잘된 주제(${s.worked.topic})` : ''}로 짰어요` : `${SKILL_LABEL[skill]} 수준으로 짰어요 · 점검을 하면 우리 가게에 맞게 다시 짜요`}</p>
         <button type="button" disabled={busy} onClick={() => void again()} className="mt-1 min-h-10 w-full text-[13px] font-semibold text-sub">{busy ? '다시 짜는 중…' : '플랜 다시 짜기'}</button>
       </Panel>
 
       {s.mission.accepted && s.weekOffset < 4 && (
         <Link href={s.mission.done ? '/mission/xmas#race' : '/mission/xmas'} className="coach-rise flex items-center gap-3 rounded-card bg-warm px-4 py-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-ink text-[12px] font-black text-highlight">QR</span>
+          <IconBadge name="qr" tone="deep" size="sm" />
           <span className="min-w-0 flex-1 truncate text-[14px]"><b>크리스마스 예약 {s.qr.length}건</b> · 남은 {remaining(s)}개 · <Term t="한정 수량" /></span>
-          <span className="text-sub">›</span>
+          <Icon name="chevron" className="size-5 text-sub" />
         </Link>
       )}
 
-      <SectionTitle right={<span className="text-[12px] text-sub">플랜 밖에서 더 만들기</span>}>직접 만들기</SectionTitle>
-      <div className="coach-rise grid grid-cols-5 gap-1.5">
-        {MAKE.map((m) => (
-          <Link key={m.href} href={m.href} className="flex flex-col items-center gap-1.5 rounded-[14px] bg-bg px-1 py-3 transition active:scale-[.97]">
-            <span className={`flex size-9 items-center justify-center rounded-full text-[11px] font-black ${KIND_BADGE[m.kind].cls}`}>{m.label.slice(0, 2)}</span>
-            <span className="text-center text-[12px] leading-tight font-semibold">{m.label}</span>
-          </Link>
-        ))}
+      <div className="mt-2 flex items-end justify-between px-1">
+        <h2 className="text-[18px] font-bold">직접 만들기</h2>
+        <span className="text-[12px] font-semibold text-sub">코치가 자동으로 만들어요</span>
       </div>
-
-      <CoachTools />
+      <div className="coach-rise grid grid-cols-2 gap-2">
+        {MAKE.map((m, i) => {
+          const k = KIND_ICON[m.kind];
+          const w = WHERE[m.where];
+          return (
+            <Link key={m.href} href={m.href}
+              className={`relative flex flex-col gap-2.5 overflow-hidden rounded-card bg-bg p-4 transition active:scale-[.97] ${i === 0 ? 'col-span-2 flex-row items-center' : ''}`}>
+              <IconBadge name={k.icon} tone={k.tone} size={i === 0 ? 'lg' : 'md'} />
+              <span className="min-w-0 flex-1">
+                <span className={`flex items-center gap-1 text-[11px] font-bold ${w.cls}`}><Icon name={w.icon} className="size-3.5" />{w.label}</span>
+                <span className="mt-0.5 block text-[17px] font-bold">{m.label}</span>
+                <span className="mt-0.5 block text-[12px] leading-snug text-sub">{m.sub}</span>
+              </span>
+              {i === 0 && <span className="shrink-0 rounded-full bg-accent px-3.5 py-2 text-[13px] font-bold text-bg">만들기</span>}
+            </Link>
+          );
+        })}
+      </div>
     </main>
   );
 }

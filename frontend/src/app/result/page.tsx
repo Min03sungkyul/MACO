@@ -10,6 +10,7 @@
  */
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { Icon, IconBadge, ScoreRing, type BadgeTone, type IconName } from '@/components/coach/glyphs';
 import { SourceTag } from '@/components/coach/SourceTag';
 import { BTN, CH_BG, Display, Ex, Panel, Segmented, Sheet, Stamp, Term, Won, useHash } from '@/components/coach/ui';
 import { instaMe, instaMedia } from '@/lib/connect/client';
@@ -29,8 +30,14 @@ import {
 type Tab = 'week' | 'month';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'week', label: '이번 주' },
-  { id: 'month', label: '한 달' },
+  { id: 'month', label: '한 달 성적표' },
 ];
+const GROWTH_ICON: Record<string, { icon: IconName; tone: BadgeTone }> = {
+  sales: { icon: 'won', tone: 'accent' },
+  visitors: { icon: 'naver', tone: 'good' },
+  followers: { icon: 'insta', tone: 'insta' },
+  qr: { icon: 'qr', tone: 'deep' },
+};
 const CH_ORDER: Channel[] = ['pop', 'naver', 'insta'];
 
 export default function ResultPage() {
@@ -61,10 +68,10 @@ export default function ResultPage() {
     <main className="flex flex-col gap-3 pt-5">
       <header className="flex items-end justify-between">
         <div>
-          <h1 className="text-[22px] font-extrabold">결과</h1>
-          <p className="text-[13px] text-sub">무엇을 했고, 어떻게 바뀌었는지</p>
+          <p className="text-[14px] font-bold text-accent">결과</p>
+          <Display className="mt-1 text-[26px]">한 일과<br />바뀐 숫자</Display>
         </div>
-        <span className="text-[12px] text-sub">{mounted ? `${dateLabel(demoToday(s))} 기준` : ''}</span>
+        <span className="mb-1 text-[12px] font-semibold text-sub">{mounted ? `${dateLabel(demoToday(s))} 기준` : ''}</span>
       </header>
       <Segmented items={TABS} value={tab} onChange={choose} />
       {!mounted ? <div className="h-60 animate-pulse rounded-card bg-bg" /> : tab === 'week' ? <Week s={s} /> : <Month s={s} />}
@@ -93,7 +100,7 @@ const HOW_LABEL: Record<ContentItem['how'], string> = { instagram: '인스타에
 const WD = ['월', '화', '수', '목', '금', '토', '일'];
 
 function Week({ s }: { s: CoachState }) {
-  const [list, setList] = useState(false);
+  const [list, setList] = useState(true);
   const today = demoToday(s);
   const monday = weekStart(today);
   const tasks = weekTasks(s, monday);
@@ -102,14 +109,12 @@ function Week({ s }: { s: CoachState }) {
   return (
     <>
       <Panel className="coach-rise p-4">
-        <div className="flex items-end justify-between">
-          <div>
-            <p className="text-[13px] font-bold text-sub">이번 주 할 일</p>
-            <p className="text-[14px] font-bold tabular-nums"><span className="font-display text-[34px] leading-none text-accent">{r.pct}%</span> <span className="text-sub">{r.done}/{r.total}</span></p>
-          </div>
-          <div className="text-right text-[12px] leading-relaxed text-sub">
-            <p>{streak ? <><b className="text-ink">연속 {streak}주</b> 올림</> : '아직 올린 주가 없어요'}</p>
-            <p>코치가 줄인 시간 <b className="text-ink">{minutesText(savedMinutes(s, monday))}</b> <span className="text-[11px]">(예상)</span></p>
+        <div className="flex items-center gap-4">
+          <ScoreRing value={r.pct} size={96} label={`${r.pct}%`} sub={`${r.done}/${r.total} 완료`} />
+          <div className="min-w-0 flex-1">
+            <p className="text-[16px] font-bold">이번 주 할 일</p>
+            <p className="mt-2 flex items-center gap-2 text-[14px]"><IconBadge name="fire" tone="highlight" size="sm" />{streak ? <span><b>{streak}주 연속</b> 올렸어요</span> : <span className="text-sub">이번 주 첫 게시를 해 봐요</span>}</p>
+            <p className="mt-1.5 flex items-center gap-2 text-[14px]"><IconBadge name="clock" tone="accent-soft" size="sm" /><span>줄인 시간 <b>{minutesText(savedMinutes(s, monday))}</b> <span className="text-[11px] text-sub">예상</span></span></p>
           </div>
         </div>
         <WeekStrip s={s} monday={monday} today={today} />
@@ -118,9 +123,9 @@ function Week({ s }: { s: CoachState }) {
           <ul className="coach-fade mt-1 flex flex-col gap-1.5">
             {tasks.map((t) => (
               <li key={t.id}>
-                <Link href={t.href} className="flex items-center gap-3 rounded-[12px] bg-soft px-3 py-2">
-                  <span className={`flex size-6 shrink-0 items-center justify-center rounded-full text-[12px] font-bold ${t.done ? 'bg-accent text-bg' : 'border-2 border-off bg-bg'}`}>{t.done ? '✓' : ''}</span>
-                  <span className={`min-w-0 flex-1 text-[14px] font-semibold ${t.done ? 'text-sub' : ''}`}>{t.label}</span>
+                <Link href={t.href} className="flex min-h-11 items-center gap-3 rounded-[12px] bg-soft px-3 py-2">
+                  <span className={`flex size-6 shrink-0 items-center justify-center rounded-full ${t.done ? 'bg-good text-bg' : 'border-2 border-off bg-bg'}`}>{t.done && <Icon name="done" className="size-4" strokeWidth={3} />}</span>
+                  <span className={`min-w-0 flex-1 text-[14px] font-semibold ${t.done ? 'text-sub line-through' : ''}`}>{t.label}</span>
                   {t.progress && <span className="text-[12px] font-bold text-sub tabular-nums">{t.progress}</span>}
                 </Link>
               </li>
@@ -486,7 +491,7 @@ function Growth({ s }: { s: CoachState }) {
   return (
     <Panel className="coach-rise">
       <div className="flex items-center justify-between">
-        <p className="text-[17px] font-bold">성장 추이</p>
+        <p className="text-[17px] font-bold">매출·손님 숫자</p>
         <button type="button" onClick={() => setOpen(true)} className="min-h-10 rounded-full bg-ink px-3.5 text-[13px] font-bold text-bg">숫자 넣기</button>
       </div>
       <p className="mt-1 text-[13px] text-sub">최근 6주 · 지난주와 비교</p>
@@ -495,13 +500,14 @@ function Growth({ s }: { s: CoachState }) {
           const ser = growthSeries(s, g.key, weeks);
           const { last, pct } = lastChange(ser.values);
           return (
-            <li key={g.key} className="flex flex-col rounded-[14px] bg-soft p-3">
+            <li key={g.key} className="flex flex-col rounded-[16px] bg-soft p-3">
               <div className="flex items-center justify-between gap-1">
-                <span className="text-[12px] font-bold text-body">{g.label}</span>
+                <IconBadge name={GROWTH_ICON[g.key]?.icon ?? 'trend'} tone={GROWTH_ICON[g.key]?.tone ?? 'accent-soft'} size="sm" />
                 <SourceTag source={SRC_TAG[ser.src]} />
               </div>
-              <p className="mt-1 text-[20px] font-bold tabular-nums">{last == null ? '–' : last.toLocaleString()}<span className="ml-0.5 text-[12px] font-semibold text-sub">{g.unit}</span></p>
-              <p className={`text-[12px] font-bold tabular-nums ${pct == null ? 'text-sub' : pct >= 0 ? 'text-good' : 'text-bad'}`}>{pct == null ? '지난주 값 없음' : `지난주보다 ${pct >= 0 ? '+' : ''}${pct}%`}</p>
+              <span className="mt-2 text-[12px] font-bold text-body">{g.label}</span>
+              <p className="text-[21px] leading-tight font-bold tabular-nums">{last == null ? '–' : last.toLocaleString()}<span className="ml-0.5 text-[12px] font-semibold text-sub">{g.unit}</span></p>
+              <p className={`flex items-center gap-0.5 text-[12px] font-bold tabular-nums ${pct == null ? 'text-sub' : pct >= 0 ? 'text-good' : 'text-bad'}`}>{pct == null ? '지난주 값 없음' : `${pct >= 0 ? '▲' : '▼'} ${Math.abs(pct)}% · 지난주 대비`}</p>
               <Spark values={ser.values} dashed={ser.example} label={`${g.label} 최근 6주`} />
             </li>
           );
