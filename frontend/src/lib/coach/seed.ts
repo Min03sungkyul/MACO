@@ -29,12 +29,7 @@ export const SEARCH_RESULTS = [
   { id: 'other-2', name: '부평 예시 베이커리', address: '인천 부평구 예시로 2', category: '베이커리' },
 ] as const;
 
-// ───────── 시연 날짜 ─────────
-
-/** 시연 첫 주 월요일. 4주 넘기기는 여기에 7일씩 더한다 (가상 날짜) */
-export const DEMO_START = '2026-12-07';
-/** 시연 "오늘" = 첫 주 화요일 */
-export const DEMO_TODAY_OFFSET = 1;
+// 날짜: 앱은 기기의 실제 오늘을 쓴다 (lib/coach/state.ts realToday). 4주 넘기기는 실제 오늘에 7일씩 더한다.
 
 // ───────── ① 처음 만나기 선택지 ─────────
 
@@ -164,16 +159,6 @@ export const SALES_WEEKDAY = [
 /** 시간대별 시간당 평균 매출 (가장 많은 때 = 100) [예시] */
 export const SALES_SLOT = [
   { d: '아침', sub: '8~11시', v: 72 }, { d: '점심', sub: '11~2시', v: 90 }, { d: '오후', sub: '2~5시', v: 33 }, { d: '저녁', sub: '5~8시', v: 100 }, { d: '밤', sub: '8~9시', v: 47 },
-];
-
-/** 실행 캘린더 일별 매출 선 (12/1~12/27, 만 원) [예시] */
-export const DAILY_SALES = [48, 46, 52, 44, 50, 70, 64, 50, 54, 57, 59, 74, 69, 47, 49, 58, 62, 64, 80, 72, 55, 60, 63, 78, 82, 70, 66];
-/** 실행 캘린더 표시 (상권 레이더·날씨는 자동 표시) [예시] */
-export const CALENDAR_MARKS = [
-  { day: '2026-12-04', kind: 'rival' as const, label: '새 가게' },
-  { day: '2026-12-07', kind: 'check' as const, label: '점검' },
-  { day: '2026-12-08', kind: 'run' as const, label: '실행' },
-  { day: '2026-12-14', kind: 'rain' as const, label: '비' },
 ];
 
 // ───────── 기본기 지도 12칸 ─────────

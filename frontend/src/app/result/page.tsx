@@ -3,7 +3,7 @@
 /**
  * ⑥·⑦ 결과 탭 (Figma ⑥ ⑥-2 ⑥-3 ⑦, 기획서 8장 정직한 결과).
  * - 이번 주: 채널별 QR 성적 → 잘됐어요/조금 왔어요/다시 해 봐요 → 이번 주에 배운 것 한 줄(예측 vs 실제) → 혼자 해 보기 과제
- * - 캘린더·매출 주기: 실행 캘린더 선 그래프, 포스 파일·마감 기록으로 요일·시간대 매출 주기 (4주 = 신뢰도 낮음, 8주 = 높음)
+ * - 캘린더·매출 주기: 실행 캘린더(한 달 달력), 포스 파일·마감 기록으로 요일·시간대 매출 주기 (4주 = 신뢰도 낮음, 8주 = 높음)
  * - 한 달·기본기: 늘어난 이익(최소값, 원가율 직접 고침), 보조 지표, 기본기 지도 12칸, 2단계 열림
  * QR로 확인된 것만 "효과"라고 말하고, 재지 않은 숫자에는 [예시]를 붙인다.
  */
@@ -12,11 +12,11 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { BTN, CH_BG, Display, Ex, Panel, Segmented, Sheet, Stamp, Term, Won, useHash } from '@/components/coach/ui';
 import {
-  CALENDAR_MARKS, CHANNELS, DAILY_SALES, DEMO_START, JUDGE, LEVEL_UP_SOLO, MONTH_EXAMPLE, POS_GUIDES, SALES_SLOT, SALES_WEEKDAY, SKILLS, XMAS,
+  CHANNELS, JUDGE, LEVEL_UP_SOLO, MONTH_EXAMPLE, POS_GUIDES, SALES_SLOT, SALES_WEEKDAY, SKILLS, XMAS,
   type Channel, type SkillState,
 } from '@/lib/coach/seed';
 import {
-  addDays, canLevelUp, confirmedProfit, dateLabel, demoToday, qrByChannel, recordWeeks, resetCoach, skipFourWeeks, soloCount, update, useCoach, useMounted,
+  addDays, canLevelUp, confirmedProfit, dateLabel, demoToday, qrByChannel, startDayOf, recordWeeks, resetCoach, skipFourWeeks, soloCount, update, useCoach, useMounted,
   type CoachState,
 } from '@/lib/coach/state';
 
@@ -195,55 +195,69 @@ function Calendar({ s }: { s: CoachState }) {
   );
 }
 
-/** 실행 캘린더: 일별 매출 선 + 캠페인 기간 + 점검·실행일 + 날씨·새 가게 표시 [예시] */
+/** 기기 시간대 기준 날짜 (QR 예약 시각 → 그날) */
+function localDay(ms: number) {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/**
+ * 마케팅 실행 캘린더: 한 달 달력에 점검일·실행일·캠페인 기간·마감일·그날 QR 예약 수만 표시한다.
+ * (날씨·새 가게 표시는 실제 데이터를 받을 수 없어 뺐다. 사용자 평가 피드백 12/12)
+ */
 function ExecCalendar({ s }: { s: CoachState }) {
-  const W = 300;
-  const H = 120;
-  const n = DAILY_SALES.length;
   const today = demoToday(s);
-  const dayIdx = (iso: string) => Math.round((new Date(`${iso}T00:00:00Z`).getTime() - new Date('2026-12-01T00:00:00Z').getTime()) / 86_400_000);
-  const x = (i: number) => 4 + (i / (n - 1)) * (W - 8);
-  const lo = Math.min(...DAILY_SALES) - 6;
-  const hi = Math.max(...DAILY_SALES) + 4;
-  const y = (v: number) => 8 + (1 - (v - lo) / (hi - lo)) * (H - 24);
-  const upto = s.weekOffset >= 4 ? n - 1 : Math.min(n - 1, dayIdx(today));
-  const pts = DAILY_SALES.slice(0, upto + 1).map((v, i) => `${x(i)},${y(v)}`).join(' ');
-  const runI = dayIdx('2026-12-08');
-  const endI = dayIdx(XMAS.deadline);
-  const checkI = dayIdx('2026-12-07');
-  const dotY = H - 6;
-  const markTone = { rival: 'var(--color-bad)', rain: 'var(--color-accent-2)' } as const;
+  const start = startDayOf(s);
+  const done = s.mission.done ? s.doneDay : undefined;
+  const base = done ?? start;
+  const [shift, setShift] = useState(0);
+  const first = new Date(`${base.slice(0, 7)}-01T00:00:00Z`);
+  first.setUTCMonth(first.getUTCMonth() + shift);
+  const y = first.getUTCFullYear();
+  const mo = first.getUTCMonth();
+  const days = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
+  const lead = (first.getUTCDay() + 6) % 7; // 월요일부터
+  const iso = (d: number) => `${y}-${String(mo + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  const qrBy: Record<string, number> = {};
+  s.qr.forEach((e) => { const k = localDay(e.at); qrBy[k] = (qrBy[k] ?? 0) + 1; });
+  const inCampaign = (d: string) => !!done && d >= done && d <= XMAS.deadline;
+  const tag = (d: string) => (d === XMAS.deadline ? '마감' : d === done ? '실행' : d === start ? '점검' : '');
 
   return (
     <Panel className="coach-rise">
       <div className="flex items-center justify-between">
         <p className="text-[17px] font-bold">마케팅 실행 캘린더</p>
-        <span className="text-[12px] text-sub">12월 · 예시</span>
+        <div className="flex items-center gap-1">
+          <button type="button" aria-label="이전 달" onClick={() => setShift(shift - 1)} className="flex size-9 items-center justify-center rounded-full text-[18px] text-sub">‹</button>
+          <span className="min-w-[64px] text-center text-[14px] font-bold tabular-nums">{y}.{mo + 1}</span>
+          <button type="button" aria-label="다음 달" onClick={() => setShift(shift + 1)} className="flex size-9 items-center justify-center rounded-full text-[18px] text-sub">›</button>
+        </div>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="mt-3 h-auto w-full" role="img" aria-label="12월 일별 매출 선. 12월 8일 실행 뒤 캠페인 기간에 매출이 올랐어요 (예시)">
-        <rect x={x(runI)} y={0} width={x(endI) - x(runI)} height={H - 14} fill="var(--color-highlight-soft)" />
-        <line x1={4} x2={W - 4} y1={H - 14} y2={H - 14} stroke="var(--color-line)" />
-        <line x1={x(checkI)} x2={x(checkI)} y1={0} y2={H - 14} stroke="var(--color-sub)" strokeDasharray="3 3" />
-        <line x1={x(runI)} x2={x(runI)} y1={0} y2={H - 14} stroke="var(--color-accent)" strokeWidth={2} />
-        <polyline points={pts} fill="none" stroke="var(--color-ink)" strokeWidth={1.8} strokeLinejoin="round" strokeLinecap="round" />
-        {CALENDAR_MARKS.filter((m) => m.kind === 'rival' || m.kind === 'rain').map((m) => (
-          <circle key={m.day} cx={x(dayIdx(m.day))} cy={dotY} r={4} fill={markTone[m.kind as 'rival' | 'rain']} />
-        ))}
-      </svg>
-      <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[13px]">
-        <span className="text-bad">4일 새 가게</span><span className="text-sub">7일 점검</span><span className="font-bold text-accent">8일 실행</span><span className="text-sub">14일 비</span><span className="text-sub">21일 마감</span>
-      </p>
+      <div className="mt-3 grid grid-cols-7 gap-1 text-center text-[11px] text-sub">
+        {['월', '화', '수', '목', '금', '토', '일'].map((w) => <span key={w}>{w}</span>)}
+      </div>
+      <ol className="mt-1 grid grid-cols-7 gap-1" aria-label={`${mo + 1}월 달력`}>
+        {Array.from({ length: lead }, (_, i) => <li key={`e${i}`} aria-hidden />)}
+        {Array.from({ length: days }, (_, i) => {
+          const d = iso(i + 1);
+          const t = tag(d);
+          const n = qrBy[d] ?? 0;
+          return (
+            <li key={d} aria-label={`${mo + 1}월 ${i + 1}일${t ? ` ${t}` : ''}${n ? ` QR 예약 ${n}건` : ''}`}
+              className={`flex min-h-[52px] flex-col items-center rounded-[10px] pt-1 pb-0.5 ${inCampaign(d) ? 'bg-highlight-soft' : ''} ${d === today ? 'ring-2 ring-ink' : ''}`}>
+              <span className={`text-[13px] tabular-nums ${d === today ? 'font-bold' : 'text-body'}`}>{i + 1}</span>
+              {t && <span className={`mt-0.5 rounded-full px-1 text-[9px] leading-[14px] font-bold ${t === '실행' ? 'bg-accent text-bg' : t === '마감' ? 'bg-ink text-bg' : 'bg-off text-ink'}`}>{t}</span>}
+              {n > 0 && <span className="mt-auto text-[10px] font-bold text-good tabular-nums">QR {n}</span>}
+            </li>
+          );
+        })}
+      </ol>
       <p className="mt-3 flex flex-wrap gap-x-3 gap-y-1.5 text-[12px] text-body">
-        <span className="flex items-center gap-1"><span className="h-0.5 w-3 bg-sub" />점검일</span>
-        <span className="flex items-center gap-1"><span className="h-0.5 w-3 bg-accent" />실행일</span>
-        <span className="flex items-center gap-1"><span className="size-2.5 rounded-[3px] bg-highlight" />캠페인 기간</span>
-        <span className="flex items-center gap-1"><span className="size-2.5 rounded-full bg-accent-2" />날씨</span>
-        <span className="flex items-center gap-1"><span className="size-2.5 rounded-full bg-bad" />새 가게</span>
+        <span className="flex items-center gap-1"><span className="size-2.5 rounded-[3px] bg-highlight" />캠페인 기간 (실행~마감)</span>
+        <span className="flex items-center gap-1"><span className="size-2.5 rounded-[3px] ring-2 ring-ink" />오늘</span>
+        <span className="flex items-center gap-1"><b className="text-[11px] text-good">QR n</b>그날 들어온 예약</span>
       </p>
-      <p className="mt-3 text-[13px] leading-relaxed text-sub">
-        선은 마감 기록과 포스 파일로 그려요. 날씨는 기상청, 새 가게는 상권 레이더에서 자동으로 표시돼요.
-        {s.weekOffset < 4 && ' 4주가 지나면 한 달 선이 이어져요.'}
-      </p>
+      {!done && <p className="mt-2 text-[13px] text-sub">미션에서 [고! 실행 완료]를 누르면 그날부터 마감까지 캠페인 기간이 칠해져요.</p>}
     </Panel>
   );
 }
@@ -321,7 +335,7 @@ function SalesCycle({ s }: { s: CoachState }) {
       </ul>
 
       <p className="mt-4 rounded-[14px] bg-highlight-soft px-4 py-3 text-[14px] leading-relaxed font-bold">비는 시간: 평일 오후 2~5시. <Term t="타임 오퍼" /> 미션 후보로 올려 둘게요.</p>
-      <p className="mt-3 text-[14px] leading-relaxed text-body">캠페인 기간 화요일 매출은 직전 4주 화요일 평균보다 12% 높았어요(예시). 비 온 날이 섞여 있어서 캠페인 덕분이라고 단정하진 않을게요.</p>
+      <p className="mt-3 text-[14px] leading-relaxed text-body">캠페인 기간 화요일 매출은 직전 4주 화요일 평균보다 12% 높았어요(예시). 날씨·행사 같은 다른 이유가 섞였을 수 있어서 캠페인 덕분이라고 단정하진 않을게요.</p>
       <p className="mt-2 text-[12px] text-sub">믿을 수 있는 정도: 4주 낮음 · 8주 높음</p>
 
       {!high && (fill8 ? posPicker : (
@@ -443,7 +457,7 @@ function MonthReport({ s, onLevelUp }: { s: CoachState; onLevelUp: () => void })
       ) : (
         <Panel tone="soft" className="text-center text-[14px] text-sub">혼자 함 {LEVEL_UP_SOLO - solo}칸 더 채우면 2단계가 열려요.</Panel>
       )}
-      <p className="px-1 text-center text-[12px] text-sub">{dateLabel(DEMO_START)}~{dateLabel(addDays(DEMO_START, 27))} · 4주 기록</p>
+      <p className="px-1 text-center text-[12px] text-sub">{dateLabel(startDayOf(s))}~{dateLabel(addDays(startDayOf(s), 27))} · 4주 기록</p>
     </>
   );
 }

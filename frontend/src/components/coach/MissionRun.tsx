@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type ReactElement, type ReactNode } from 'react';
 import { CHANNELS, JUDGE, MISSIONS, POST_BADGES, STAFF_MESSAGE, TONES, XMAS, XMAS_POST, type Channel } from '@/lib/coach/seed';
-import { patch, qrByChannel, remaining, ticket, update, useCoach, useMounted } from '@/lib/coach/state';
+import { demoToday, patch, qrByChannel, remaining, ticket, update, useCoach, useMounted } from '@/lib/coach/state';
 import { PopPoster } from './PopPoster';
 import { BTN, CH_BG, CH_TEXT, CopyButton, Display, Panel, QrImage, Segmented, Sheet, StuckButton, Term, copyText, useHash } from './ui';
 
@@ -81,6 +81,7 @@ export function MissionRun({ id }: { id: string }) {
     update((st) => ({
       ...st,
       mission: { ...st.mission, accepted: true, done: true },
+      doneDay: st.doneDay ?? demoToday(st),
       skills: { ...st.skills, xmas: st.skills.xmas === 'solo' ? 'solo' : 'together', pop: st.skills.pop === 'none' ? 'learning' : st.skills.pop },
     }));
     setFinish(true);
@@ -99,6 +100,13 @@ export function MissionRun({ id }: { id: string }) {
       <div id="run-tabs" className="scroll-mt-2">
         <Segmented items={[{ id: 'post', label: '소식 문구' }, { id: 'pop', label: '매장 POP' }, { id: 'race', label: 'QR 레이스' }]} value={tab} onChange={setTab} />
       </div>
+
+      {m.done && (
+        <Link href="/result" className="coach-fade flex min-h-12 items-center gap-2 rounded-[14px] bg-good-soft px-4 text-[14px] font-bold text-good">
+          <span className="min-w-0 flex-1">✓ 이번 주 할 일 끝 · 다음은 결과 확인</span>
+          <span aria-hidden>결과 탭 →</span>
+        </Link>
+      )}
 
       {tab === 'post' && (
         <Panel className="coach-fade">
@@ -151,7 +159,7 @@ export function MissionRun({ id }: { id: string }) {
                 <Link href="/course/p5" onClick={() => patch.mission({ accepted: true })} className="flex min-h-14 items-center justify-between rounded-[14px] bg-accent px-4 text-bg">
                   <span className="flex flex-col leading-tight"><span className="text-[12px] opacity-85">처음이에요</span><span className="text-[16px] font-bold">레디셋 코스로 같이 하기</span></span><span aria-hidden className="text-lg">→</span>
                 </Link>
-                <button type="button" onClick={() => patch.mission({ posted: true, accepted: true })} className="min-h-11 rounded-[14px] border-[1.5px] border-off bg-bg text-[14px] font-bold">이미 올렸어요</button>
+                <button type="button" onClick={() => patch.mission({ posted: true, accepted: true })} className="min-h-10 text-[13px] font-semibold text-sub underline underline-offset-2">올릴 줄 알아요 · 혼자 올렸어요 (코스 건너뛰기)</button>
               </div>
             )}
           </CheckRow>
@@ -162,10 +170,22 @@ export function MissionRun({ id }: { id: string }) {
           <button type="button" disabled={doneN < TOTAL} onClick={complete} className={`${BTN.primary} mt-4 w-full`}>
             {doneN < TOTAL ? `${TOTAL - doneN}개 남았어요` : '고! 실행 완료'}
           </button>
-        ) : (
+        ) : tab !== 'race' ? (
           <button type="button" onClick={() => go('race')} className="mt-4 min-h-13 w-full rounded-button bg-good-soft font-bold text-good">✓ 출발했어요 · QR 레이스 보기</button>
+        ) : (
+          <p className="mt-4 flex min-h-13 items-center justify-center rounded-button bg-good-soft font-bold text-good">✓ 이번 주 할 일을 다 했어요</p>
         )}
       </Panel>
+
+      {/* 미션을 끝낸 뒤 다음 단계: 결과 */}
+      {m.done && (
+        <Panel tone="deep" className="coach-rise">
+          <p className="text-[13px] font-bold text-highlight">다음 단계 · 결과</p>
+          <p className="mt-1.5 text-[18px] leading-snug font-bold">이제 손님 반응을 기다려요</p>
+          <p className="mt-1.5 text-[14px] leading-relaxed text-deep-sub">손님이 QR로 예약할 때마다 결과 탭에 쌓여요. 채널별 성적과 이번 주에 배운 점을 거기서 확인해요.</p>
+          <Link href="/result" className="mt-4 flex min-h-13 w-full items-center justify-center rounded-button bg-bg text-[16px] font-bold text-ink">결과 보러 가기 →</Link>
+        </Panel>
+      )}
 
       {/* 왜 이 미션? */}
       <Sheet open={whyOpen} onClose={() => setWhyOpen(false)} title="왜 이 미션인가요?">
@@ -407,10 +427,16 @@ function Finish({ onClose, onRace }: { onClose: () => void; onRace: () => void }
           <button type="button" onClick={share} className="mt-3 min-h-11 w-full rounded-button bg-kakao font-semibold text-ink">{sent ? '✓ 보냈어요' : '직원에게 카톡 보내기'}</button>
         </div>
 
-        <div className="mt-5 grid grid-cols-2 gap-2">
-          <button type="button" onClick={onClose} className={BTN.outline}>닫기</button>
+        <p className="mt-5 text-left text-[13px] font-bold text-sub">다음은 이렇게 해요</p>
+        <ol className="mt-1.5 flex flex-col gap-1 text-left text-[14px] text-body">
+          <li>1. QR 레이스에서 손님 예약이 들어오는지 지켜봐요.</li>
+          <li>2. 결과 탭에서 어느 채널이 잘됐는지 확인해요.</li>
+        </ol>
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <Link href="/result" className={BTN.outline}>결과 탭으로</Link>
           <button type="button" onClick={onRace} className={BTN.primary}>QR 레이스 보기</button>
         </div>
+        <button type="button" onClick={onClose} className="mt-2 min-h-11 w-full text-[14px] text-sub">닫기</button>
       </div>
     </div>
   );

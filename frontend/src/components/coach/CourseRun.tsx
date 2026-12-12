@@ -82,12 +82,10 @@ function P5Course({ course }: { course: Course }) {
   );
 }
 
-/** 레디: 알려 주기 카드 4장 (왜 → 무엇 → 잘된 예·아쉬운 예 → 예측 질문) */
+/** 레디: 알려 주기 카드 3장 (왜 → 무엇 → 잘된 예·아쉬운 예) */
 function Learn({ onNext, onSkip }: { onNext: () => void; onSkip: () => void }) {
-  const s = useCoach();
   const [i, setI] = useState(0);
   const card = P5_LEARN[i];
-  const pick = s.course.predict;
   const last = i === P5_LEARN.length - 1;
   const rest = P5_LEARN.slice(i + 1);
 
@@ -136,28 +134,7 @@ function Learn({ onNext, onSkip }: { onNext: () => void; onSkip: () => void }) {
                 </div>
               );
             })}
-          </div>
-        )}
-
-        {card.kind === 'predict' && (
-          <div className="mt-4 flex flex-col gap-2">
-            {(['a', 'b'] as const).map((k) => {
-              const ex = P5_EXAMPLES[k];
-              const chosen = pick === k;
-              const right = !!pick && k === P5_EXAMPLES.answer;
-              return (
-                <button key={k} type="button" onClick={() => patch.course({ predict: k })} aria-pressed={chosen}
-                  className={`rounded-[14px] border-2 p-4 text-left transition active:scale-[.99] ${right ? 'border-good bg-good-soft' : chosen ? 'border-bad bg-bad-soft' : 'border-line bg-bg'}`}>
-                  <p className="text-[12px] font-bold text-sub">{ex.label}</p>
-                  <p className="mt-1 text-[15px] leading-snug font-semibold">&ldquo;{ex.text}&rdquo;</p>
-                </button>
-              );
-            })}
-            {pick && (
-              <p className="coach-rise rounded-[14px] bg-accent-soft p-4 text-[14px] leading-relaxed text-ink">
-                <b className="text-accent">{pick === P5_EXAMPLES.answer ? '맞아요! ' : '정답은 B예요. '}</b>{P5_EXAMPLES.explain}
-              </p>
-            )}
+            <p className="rounded-[14px] bg-soft p-4 text-[14px] leading-relaxed text-body">{P5_EXAMPLES.explain}</p>
           </div>
         )}
       </Panel>
@@ -176,7 +153,7 @@ function Learn({ onNext, onSkip }: { onNext: () => void; onSkip: () => void }) {
         {!last ? (
           <button type="button" onClick={() => setI(i + 1)} className={BTN.primary}>다음 카드</button>
         ) : (
-          <button type="button" disabled={!pick} onClick={onNext} className={BTN.primary}>{pick ? '같이 해 보기로' : 'A·B 중에 골라 주세요'}</button>
+          <button type="button" onClick={onNext} className={BTN.primary}>같이 해 보기로</button>
         )}
       </div>
 
@@ -210,7 +187,7 @@ function SkipQuiz({ onPass }: { onPass: () => void }) {
           {ans !== null && (right ? (
             <button type="button" onClick={onPass} className={`${BTN.primary} coach-pop mt-3 w-full`}>맞아요! 혼자 해 보기로</button>
           ) : (
-            <p className="coach-fade mt-3 rounded-[12px] bg-soft px-3.5 py-3 text-[14px] text-body">아쉬워요. 카드 4장을 같이 보고 가요. 금방 끝나요.</p>
+            <p className="coach-fade mt-3 rounded-[12px] bg-soft px-3.5 py-3 text-[14px] text-body">아쉬워요. 카드 3장을 같이 보고 가요. 금방 끝나요.</p>
           ))}
         </div>
       )}

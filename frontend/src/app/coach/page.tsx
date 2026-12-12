@@ -29,6 +29,7 @@ export default function CoachPage() {
   const [tag, setTag] = useState<string | null>(null);
   const [open, setOpen] = useState<number | null>(null);
   const [adShown, setAdShown] = useState(false);
+  const [group, setGroup] = useState<Course['group'] | null>(null);
   const list = tag ? QUESTIONS.filter((q) => groupOf(q.tag) === tag) : [];
 
   // 주소에 #courses 가 있으면 코스 목록으로 내린다 (홈·코스 화면에서 돌아올 때)
@@ -119,25 +120,50 @@ export default function CoachPage() {
       <div id="courses" className="scroll-mt-4">
         <SectionTitle right={<span className="text-[12px] text-sub">알려 주기 → 같이 → 혼자</span>}>레디셋 코스</SectionTitle>
       </div>
-      {(Object.keys(COURSE_GROUPS) as Course['group'][]).map((g) => (
-        <Panel key={g} className="coach-rise p-2">
-          <p className="px-3 pt-2 pb-1 text-[12px] font-bold text-sub">{COURSE_GROUPS[g]}</p>
-          <ul>
-            {COURSES.filter((c) => c.group === g).map((c) => (
-              <li key={c.id}>
-                <Link href={`/course/${c.id}`} className={`flex items-center gap-3 rounded-[12px] px-3 py-3 ${c.ready ? 'bg-accent-soft' : ''}`}>
-                  <span className={`flex h-8 min-w-12 shrink-0 items-center justify-center rounded-[8px] px-1.5 text-[12px] font-black ${c.ready ? 'bg-accent text-bg' : 'bg-soft text-sub'}`}>{c.code}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[15px] font-semibold">{c.title}</span>
-                    <span className="text-[12px] text-sub">{c.ready ? (p5State || '지금 미션과 이어져요') : c.level}</span>
-                  </span>
-                  <span className={`text-[12px] font-bold ${c.ready ? 'text-accent' : 'text-sub'}`}>{c.ready ? '시작 ›' : '›'}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Panel>
+      {/* 지금 미션과 이어진 코스 하나만 크게, 나머지는 묶음별로 접어 둔다 */}
+      {COURSES.filter((c) => c.ready).map((c) => (
+        <Link key={c.id} href={`/course/${c.id}`} className="coach-rise block">
+          <div className="flex items-center gap-3 rounded-card bg-accent-soft p-5 ring-[1.5px] ring-accent/30">
+            <span className="flex h-9 min-w-12 shrink-0 items-center justify-center rounded-[10px] bg-accent px-1.5 text-[13px] font-black text-bg">{c.code}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[12px] font-bold text-accent">지금 미션과 이어진 코스</span>
+              <span className="block text-[16px] font-bold">{c.title}</span>
+              {p5State && <span className="text-[12px] text-sub">{p5State}</span>}
+            </span>
+            <span className="text-[14px] font-bold text-accent">시작 ›</span>
+          </div>
+        </Link>
       ))}
+      <Panel className="coach-rise p-2">
+        <ul className="divide-y divide-line">
+          {(Object.keys(COURSE_GROUPS) as Course['group'][]).map((g) => {
+            const items = COURSES.filter((c) => c.group === g);
+            const on = group === g;
+            return (
+              <li key={g}>
+                <button type="button" onClick={() => setGroup(on ? null : g)} aria-expanded={on} className="flex w-full items-center gap-3 px-3 py-3.5 text-left">
+                  <span className="min-w-0 flex-1 text-[15px] font-semibold">{COURSE_GROUPS[g]}</span>
+                  <span className="text-[12px] text-sub">{items.length}개</span>
+                  <span aria-hidden className="w-4 text-center text-sub">{on ? '−' : '+'}</span>
+                </button>
+                {on && (
+                  <ul className="coach-fade pb-2">
+                    {items.map((c) => (
+                      <li key={c.id}>
+                        <Link href={`/course/${c.id}`} className="flex items-center gap-3 rounded-[12px] px-3 py-2.5">
+                          <span className={`flex h-8 min-w-12 shrink-0 items-center justify-center rounded-[8px] px-1.5 text-[12px] font-black ${c.ready ? 'bg-accent text-bg' : 'bg-soft text-sub'}`}>{c.code}</span>
+                          <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{c.title}</span>
+                          <span className="shrink-0 text-[12px] text-sub">{c.ready ? '지금 미션' : c.level}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </Panel>
 
       {/* 용어 사전 */}
       <Link href="/coach/glossary" className="coach-rise block">

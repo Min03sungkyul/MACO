@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { BTN, Display } from '@/components/coach/ui';
 import { CLOSED_DAYS, EXPERIENCES, SEARCH_RESULTS, STORE, TONES, TOOLS, WORRIES, josa, type ToneId } from '@/lib/coach/seed';
-import { patch, update, useCoach } from '@/lib/coach/state';
+import { patch, realToday, update, useCoach } from '@/lib/coach/state';
 
 /**
  * ① 처음 만나기 (최종 기획서 6장, Figma ①~①-6). 한 화면에 질문 하나씩 6단계:
@@ -15,9 +15,10 @@ const STEPS = 6;
 /** 라스트오더 − / + 한 번에 바뀌는 시간 (분) */
 const LAST_ORDER_STEP = 10;
 
-/** 도구 고르기: 목록에 없는 도구는 '기타:이름', 아무것도 안 쓰면 NO_TOOL 하나만 */
+/** 도구·고민 고르기: 목록에 없는 답은 '기타:직접 쓴 말', 도구를 아무것도 안 쓰면 NO_TOOL 하나만 */
 const ETC = '기타:';
 const NO_TOOL = '아직 아무것도 안 써요';
+const WORRY_UNSURE = '아직 잘 모르겠어요';
 
 export default function StartPage() {
   const router = useRouter();
@@ -30,7 +31,7 @@ export default function StartPage() {
   const next = () => setStep((n) => n + 1);
   const finish = () => {
     setReading(true);
-    update((st) => ({ ...st, onboarded: true }));
+    update((st) => ({ ...st, onboarded: true, startDay: st.startDay ?? realToday() }));
   };
 
   if (reading) return <Reading onDone={() => router.replace('/check')} />;
@@ -44,7 +45,7 @@ export default function StartPage() {
           <p className="mt-4 text-[16px] leading-relaxed text-body">마케팅 몰라도 괜찮아요.<br />준비는 같이, 출발은 사장님이 해요.</p>
           <div className="mt-10 overflow-hidden rounded-[20px] bg-deep p-2">
             {[
-              ['레디', '우리 가게 숫자로 빈칸을 찾아요', 'bg-accent text-bg'],
+              ['레디', '손님이 우리 가게를 덜 찾는 이유를 찾아 드려요', 'bg-accent text-bg'],
               ['셋', '이번 주 할 일 하나를 완성품으로 드려요', 'bg-highlight text-ink'],
               ['고', '사장님 손으로 올리고, 결과를 같이 봐요', 'bg-bg text-ink'],
             ].map(([k, t, c], i) => (
@@ -64,7 +65,7 @@ export default function StartPage() {
   const results = SEARCH_RESULTS.filter((r) => q.trim() && (r.name.includes(q.trim()) || r.address.includes(q.trim())));
   const etc = p.tools.find((x) => x.startsWith(ETC));
   const etcOn = !!etc;
-  const canNext = [!!p.storeId, !!p.worry, !!p.experience, p.tools.length > 0, true, !!p.tone][step];
+  const canNext = [!!p.storeId, !!p.worry && p.worry.trim() !== ETC, !!p.experience, p.tools.length > 0, true, !!p.tone][step];
   const label = ['이 가게가 맞아요', '다음', '다음', p.tools.includes(NO_TOOL) ? '다음' : `${p.tools.length}개 골랐어요`, '다음', '첫 점검 받기'][step];
 
   return (
@@ -100,6 +101,13 @@ export default function StartPage() {
         {step === 1 && (
           <Q title="요즘 가장 큰 고민은 뭐예요?" sub="하나만 골라 주세요.">
             {WORRIES.map((w) => <Choice key={w} on={p.worry === w} onClick={() => patch.profile({ worry: w })}>{w}</Choice>)}
+            <Choice on={p.worry === WORRY_UNSURE} sub="괜찮아요. 점검 결과로 가장 급한 것부터 알려 드려요." onClick={() => patch.profile({ worry: WORRY_UNSURE })}>{WORRY_UNSURE}</Choice>
+            <Choice on={p.worry.startsWith(ETC)} onClick={() => patch.profile({ worry: p.worry.startsWith(ETC) ? '' : ETC })}>기타 (직접 쓰기)</Choice>
+            {p.worry.startsWith(ETC) && (
+              <input value={p.worry.slice(ETC.length)} maxLength={40} aria-label="고민 직접 쓰기" placeholder="예: 배달 주문이 줄었어요" autoFocus
+                onChange={(e) => patch.profile({ worry: ETC + e.target.value })}
+                className="coach-rise min-h-13 w-full min-w-0 rounded-[16px] border-[1.5px] border-off bg-bg px-4 text-[16px] outline-none focus:border-accent" />
+            )}
           </Q>
         )}
 
@@ -109,7 +117,7 @@ export default function StartPage() {
             {p.experience && (
               <div className="coach-fade rounded-[16px] bg-highlight-soft p-4">
                 <p className="text-[15px] font-bold">1단계 초급부터 시작해요</p>
-                <p className="mt-1 text-[14px] leading-relaxed text-body">우리 가게 숫자로 고른 베스트 1안을 완성품으로 드려요.{p.experience === 'self' && ' 해 본 코스는 확인 질문 하나로 건너뛸 수 있어요.'}</p>
+                <p className="mt-1 text-[14px] leading-relaxed text-body">우리 가게 점검 결과로 고른 이번 주 할 일 하나를 완성품으로 드려요.{p.experience === 'self' && ' 해 본 코스는 확인 질문 하나로 건너뛸 수 있어요.'}</p>
               </div>
             )}
           </Q>

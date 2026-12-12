@@ -7,7 +7,7 @@ import { DemoSheet } from '@/components/coach/DemoSheet';
 import { LevelDots, MissionBib } from '@/components/coach/MissionBib';
 import { BTN, Display, Ex, Panel } from '@/components/coach/ui';
 import { LEVEL_UP_SOLO, STORE, XMAS } from '@/lib/coach/seed';
-import { canLevelUp, dDay, dateLabel, demoToday, patch, qrByChannel, remaining, soloCount, useCoach, useMounted } from '@/lib/coach/state';
+import { addDays, canLevelUp, dDay, dateLabel, startDayOf, demoToday, patch, qrByChannel, remaining, soloCount, useCoach, useMounted } from '@/lib/coach/state';
 
 const ORD = ['첫째', '둘째', '셋째', '넷째', '다섯째'];
 function weekLabel(iso: string) {
@@ -67,7 +67,7 @@ export default function HomePage() {
       {month && (
         <Link href="/result#month" className="coach-pop block">
           <Panel tone="deep" className="relative overflow-hidden">
-            <p className="text-[13px] font-bold text-highlight">한 달 리포트 · {dateLabel('2026-12-07')}~{dateLabel('2027-01-03')}</p>
+            <p className="text-[13px] font-bold text-highlight">한 달 리포트 · {dateLabel(startDayOf(s))}~{dateLabel(addDays(startDayOf(s), 27))}</p>
             <p className="mt-2 text-[19px] leading-snug font-bold">확인된 추가 이익과<br />2단계가 기다리고 있어요</p>
             <span className="mt-3 inline-flex rounded-full bg-bg px-3 py-1.5 text-[13px] font-bold text-ink">리포트 열기 ›</span>
             <span aria-hidden className="absolute -right-2 -bottom-3 font-display text-[84px] text-bg/10">GO</span>

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { BTN, Display, Ex, Panel, SectionTitle, Sheet, SIGNAL_TEXT, SignalDot } from '@/components/coach/ui';
 import { DIAGNOSIS, JOURNEY, MISSIONS, RADAR, STORE } from '@/lib/coach/seed';
 
@@ -24,6 +24,7 @@ export default function CheckPage() {
   const mounted = useMounted();
   const [pick, setPick] = useState('decide');
   const [capOpen, setCapOpen] = useState(false);
+  const [more, setMore] = useState<string | null>(null);
   const [reading, setReading] = useState(false);
   const first = mounted && !s.check.seen && !s.mission.accepted;
   
@@ -78,22 +79,18 @@ export default function CheckPage() {
         <p className="mt-3 text-[12px] text-sub">예시 판정이에요. 파일럿에서 실제 값으로 바뀌어요.</p>
       </Panel>
 
-      {/* 진단 정확도 */}
-      <Panel className="coach-rise">
-        <div className="flex items-center justify-between">
-          <p className="text-[18px] font-bold">진단 정확도</p>
-          <span className="text-[15px] font-bold text-accent">{s.check.captured ? '높음' : '기본'}</span>
-        </div>
+      {/* 더 알아보기: 처음엔 접어 두고 궁금한 것만 펼친다 (점검 탭이 너무 길다는 피드백, 12/12) */}
+      <SectionTitle right={<span className="text-[12px] text-sub">궁금하면 눌러 보세요</span>}>더 알아보기</SectionTitle>
+      <Panel className="coach-rise p-2">
+        <ul className="divide-y divide-line">
+          <Fold id="acc" open={more} onToggle={setMore} title="진단 정확도" badge={s.check.captured ? '높음' : '기본'}>
         <div className="mt-3 flex gap-1.5">
           {[0, 1, 2].map((i) => <span key={i} className={`h-2 flex-1 rounded-full ${i < (s.check.captured ? 3 : 1) ? 'bg-accent' : 'bg-off'}`} />)}
         </div>
         <p className="mt-2.5 text-[14px] leading-relaxed text-body">{s.check.captured ? '스마트플레이스 통계 캡처까지 반영했어요.' : '가게 이름으로 공개 정보만 봤어요. 통계 캡처를 올리면 유입 키워드·길찾기·저장 숫자까지 봐요.'}</p>
         {!s.check.captured && <button type="button" onClick={() => setCapOpen(true)} className={`${BTN.outline} mt-3 w-full`}>통계 캡처 올리기 (선택)</button>}
-      </Panel>
-
-      {/* 몰랐던 사실 하나 */}
-      <Panel className="coach-rise">
-        <p className="text-[13px] font-bold text-accent">몰랐던 사실 하나</p>
+          </Fold>
+          <Fold id="fact" open={more} onToggle={setMore} title="몰랐던 사실 하나" badge="AI 요약">
         <p className="mt-2 text-[16px] leading-relaxed">
           네이버 AI 요약은 우리 가게를 <b>&lsquo;{STORE.aiSummary}&rsquo;</b>으로 소개해요. 사장님이 앞에 세우고 싶은 빵과 같은가요?
         </p>
@@ -112,11 +109,8 @@ export default function CheckPage() {
         <p className="mt-3 border-t border-line pt-3 text-[14px] text-body">
           <b className="text-ink">&lsquo;{DIAGNOSIS.keyword.word}&rsquo;</b>은 한 달에 <b className="text-ink">{DIAGNOSIS.keyword.monthly.toLocaleString()}번</b> 검색돼요<Ex /> <span className="text-[12px] text-sub">· 검색광고 도구 월간 검색 수</span>
         </p>
-      </Panel>
-
-      {/* 상권 레이더 */}
-      <SectionTitle right={<span className="text-[12px] text-sub">주 1회 확인 <Ex /></span>}>우리 동네 상권 레이더</SectionTitle>
-      <Panel className="coach-rise">
+          </Fold>
+          <Fold id="radar" open={more} onToggle={setMore} title="우리 동네 상권 레이더" badge="새 가게 1 · 폐업 1">
         <div className="flex items-center gap-4">
           <Radar />
           <div className="min-w-0 flex-1">
@@ -134,6 +128,8 @@ export default function CheckPage() {
           ))}
         </ul>
         <p className="mt-3 text-[11px] text-sub">{RADAR.checkedLabel}. 실시간이 아니에요.</p>
+          </Fold>
+        </ul>
       </Panel>
 
       {/* 첫 점검 뒤: 미션으로 */}
@@ -161,6 +157,21 @@ export default function CheckPage() {
         </button>
       </Sheet>
     </main>
+  );
+}
+
+/** 접히는 한 줄 (하나만 펼친다) */
+function Fold({ id, open, onToggle, title, badge, children }: { id: string; open: string | null; onToggle: (v: string | null) => void; title: string; badge: string; children: ReactNode }) {
+  const on = open === id;
+  return (
+    <li>
+      <button type="button" onClick={() => onToggle(on ? null : id)} aria-expanded={on} className="flex w-full items-center gap-3 px-3 py-3.5 text-left">
+        <span className="min-w-0 flex-1 text-[16px] font-bold">{title}</span>
+        <span className="shrink-0 rounded-full bg-soft px-2.5 py-1 text-[12px] font-bold text-body">{badge}</span>
+        <span aria-hidden className="w-4 text-center text-sub">{on ? '−' : '+'}</span>
+      </button>
+      {on && <div className="coach-fade px-3 pb-4">{children}</div>}
+    </li>
   );
 }
 

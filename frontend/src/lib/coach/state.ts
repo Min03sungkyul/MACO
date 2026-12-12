@@ -7,7 +7,7 @@
  */
 import { useSyncExternalStore } from 'react';
 import {
-  DEFAULT_COST_RATES, DEMO_START, DEMO_TODAY_OFFSET, LEVEL_UP_SOLO, MONTH_EXAMPLE, SKILLS, SKILLS_AFTER_MONTH,
+  DEFAULT_COST_RATES, LEVEL_UP_SOLO, MONTH_EXAMPLE, SKILLS, SKILLS_AFTER_MONTH,
   XMAS, type Channel, type SkillState, type ToneId,
 } from './seed';
 
@@ -46,6 +46,10 @@ export type CoachState = {
   level2Confirmed?: boolean;
   /** [다른 거 보기]에서 담아 둔 다음 주 미션 */
   nextMission?: string;
+  /** 처음 만나기를 마친 날 (= 첫 점검일, YYYY-MM-DD) */
+  startDay?: string;
+  /** [고! 실행 완료]를 누른 날 */
+  doneDay?: string;
 };
 
 const KEY = 'maco-coach-v1';
@@ -188,9 +192,23 @@ function addDays(iso: string, n: number) {
   return d.toISOString().slice(0, 10);
 }
 
-/** 시연 "오늘" (4주 넘기기를 하면 4주 뒤) */
+/**
+ * 이 기기의 실제 오늘 (YYYY-MM-DD, 기기 시간대 기준).
+ * 서버가 붙으면 서버가 준 today로 바꾼다 (프론트 규칙). 지금 프로토타입은 서버가 없어 기기 날짜를 쓴다.
+ */
+export function realToday() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** 앱 "오늘" = 실제 오늘 (4주 넘기기를 하면 4주 뒤) */
 export function demoToday(s: Pick<CoachState, 'weekOffset'>) {
-  return addDays(DEMO_START, s.weekOffset * 7 + DEMO_TODAY_OFFSET);
+  return addDays(realToday(), s.weekOffset * 7);
+}
+
+/** 첫 점검일 (기록이 없으면 실제 오늘에서 넘긴 주만큼 거슬러 간 날) */
+export function startDayOf(s: Pick<CoachState, 'startDay' | 'weekOffset'>) {
+  return s.startDay ?? addDays(realToday(), -s.weekOffset * 7);
 }
 
 const WD = ['일', '월', '화', '수', '목', '금', '토'];
@@ -247,7 +265,8 @@ export function skipFourWeeks() {
     if (s.weekOffset >= 4) return s;
     const by = qrByChannel(s.qr);
     const fill: QrEvent[] = [];
-    let t = Date.now() - 20 * 86_400_000;
+    // 예시 예약은 첫 점검 다음 날 오전부터 7시간 간격으로 (캘린더 캠페인 기간 안에 찍히게)
+    let t = new Date(`${addDays(startDayOf(s), 1)}T03:00:00`).getTime();
     (Object.keys(MONTH_EXAMPLE.qrTarget) as Channel[]).forEach((ch) => {
       for (let i = by[ch]; i < MONTH_EXAMPLE.qrTarget[ch]; i++) {
         t += 3_600_000 * 7;
@@ -256,7 +275,7 @@ export function skipFourWeeks() {
     });
     const logs: CloseLog[] = [];
     for (let i = 0; i < 20; i++) {
-      logs.push({ day: addDays(DEMO_START, i + (i >= 5 ? 2 : 0)), busy: { am: 1, lunch: 2, pm: 0, eve: 2 }, example: true });
+      logs.push({ day: addDays(startDayOf(s), i + (i >= 5 ? 2 : 0)), busy: { am: 1, lunch: 2, pm: 0, eve: 2 }, example: true });
     }
     const skills = { ...s.skills };
     Object.entries(SKILLS_AFTER_MONTH).forEach(([k, v]) => {
@@ -266,6 +285,8 @@ export function skipFourWeeks() {
     return {
       ...s,
       onboarded: true,
+      startDay: startDayOf(s),
+      doneDay: s.doneDay ?? addDays(startDayOf(s), 1),
       mission: { ...s.mission, accepted: true, copied: true, posted: true, pop: true, done: true },
       course: { ...s.course, learnDone: true, togetherDone: true, soloAssigned: true, soloDone: true },
       qr: [...s.qr, ...fill].sort((a, b) => a.at - b.at).map((e, i) => ({ ...e, seq: e.seq ?? i + 1 })),

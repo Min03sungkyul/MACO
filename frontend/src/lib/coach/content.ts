@@ -31,14 +31,13 @@ export const COURSE_GROUPS: Record<Course['group'], string> = { place: '네이�
 
 // ───────── P-5 소식 올리기 (끝까지 동작) ─────────
 
-export type LearnCard = { kicker: string; title: string; body: string; kind?: 'journey' | 'compare' | 'predict' };
+export type LearnCard = { kicker: string; title: string; body: string; kind?: 'journey' | 'compare' };
 
-/** 레디 · 알려 주기 카드 4장 */
+/** 레디 · 알려 주기 카드 3장 (예측 질문 카드는 비교 카드와 겹쳐 뺐다, 사용자 평가 12/12) */
 export const P5_LEARN: LearnCard[] = [
   { kicker: '왜 하나요', title: '소식은 ‘지금 우리 가게에서 일어나는 일’이에요', body: '손님 여정의 결정 칸을 채워요. 플레이스를 보던 손님이 “지금 가 볼까?” 하게 만들고, 시즌 미션의 시작점이 돼요.', kind: 'journey' },
   { kicker: '무엇을 하나요', title: '스마트플레이스 앱에서 소식 하나 쓰기', body: '화면 그림에 번호를 붙여 드려요. ① 내 가게 → ② 소식 → 새 소식 쓰기 → ③ 사진·등록 → ④ 올린 화면 보여 주기' },
   { kicker: '잘된 예와 아쉬운 예', title: '두 가게의 소식을 비교해 보세요', body: '둘 다 크리스마스 소식이에요. 손님 입장에서 읽어 보세요.', kind: 'compare' },
-  { kicker: '예측 질문', title: '어느 쪽 가게에 손님이 더 들어갈까요?', body: '하나를 골라 주세요.', kind: 'predict' },
 ];
 
 export const P5_EXAMPLES = {
