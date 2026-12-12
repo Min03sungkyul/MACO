@@ -97,7 +97,7 @@ export const KEY_FIELDS: Record<'naverMap' | 'naverSearch' | 'dataGoKr' | 'claud
   claude: [{ name: 'anthropic', label: 'API 키', placeholder: 'sk-ant-…', secret: true }],
   gemini: [
     { name: 'gemini', label: 'API 키', placeholder: 'AIza…', secret: true },
-    { name: 'geminiModel', label: '모델 (비우면 기본)', placeholder: 'gemini-2.5-flash', secret: false },
+    { name: 'geminiModel', label: '모델 (비우면 기본)', placeholder: 'gemini-3.5-flash-lite', secret: false },
   ],
   instagram: [
     { name: 'igToken', label: '장기 액세스 토큰', placeholder: 'IGAA…', secret: true },

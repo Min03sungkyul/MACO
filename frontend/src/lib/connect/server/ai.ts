@@ -13,7 +13,7 @@ import type { AiOutput, AiTask, CaptureRead, InstaRead, PlanItem, ReelsPlan } fr
 import { ConnError, errorText, scrub } from './keys';
 
 export const CLAUDE_MODEL = 'claude-opus-5-5';
-export const GEMINI_DEFAULT_MODEL = 'gemini-2.5-flash';
+export const GEMINI_DEFAULT_MODEL = 'gemini-3.5-flash-lite';
 
 const SYSTEM = [
   '너는 동네 가게(빵집·카페·식당) 사장님을 돕는 마케팅 코치 MACO다.',
