@@ -9,6 +9,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { isSignedIn } from '@/lib/coach/signin';
 import { DemoSheet } from '@/components/coach/DemoSheet';
 import { Icon, IconBadge, Pic, type BadgeTone, type IconName } from '@/components/coach/glyphs';
 import { MacoLogo } from '@/components/coach/MacoLogo';
@@ -36,7 +37,8 @@ export default function HomePage() {
   const [weekTab, setWeekTab] = useState<'rec' | 'today' | 'next'>('rec');
 
   useEffect(() => {
-    if (mounted && !s.onboarded) router.replace('/start');
+    // 처음 온 사장님은 처음 만나기로, 기록이 있어도 이번에 앱을 새로 열었으면 로그인부터
+    if (mounted && (!s.onboarded || !isSignedIn())) router.replace('/start');
   }, [mounted, s.onboarded, router]);
 
   // 인스타가 연결돼 있으면 팔로워를 가져와 이번 주 숫자로 기록한다

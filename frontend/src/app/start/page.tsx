@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { markSignedIn } from '@/lib/coach/signin';
 import { Bar, BrandLogo, Icon, IconBadge, Pic, ScoreRing, type IconName, type PicName } from '@/components/coach/glyphs';
 import { MacoLogo } from '@/components/coach/MacoLogo';
 import { SourceTag } from '@/components/coach/SourceTag';
@@ -40,7 +41,12 @@ export default function StartPage() {
   const hashRead = useRef(false);
 
   const goLogin = (m: 'start' | 'login') => { setMode(m); setScreen('login'); };
-  const afterLogin = () => (mode === 'login' && s.onboarded ? router.replace('/') : setScreen('store'));
+  const afterLogin = () => {
+    markSignedIn();
+    // 기록이 있는 사장님은 '시작하기'로 들어와도 처음부터 다시 하지 않고 홈으로 이어 간다
+    if (s.onboarded) router.replace('/');
+    else setScreen('store');
+  };
 
   // 설정의 [다시 진단하기] (/start#diag): 고른 가게 그대로 진단 질문부터
   useEffect(() => {
@@ -98,6 +104,7 @@ export default function StartPage() {
         diag: { answers, score: result.score, day },
       },
     }));
+    markSignedIn();
     router.replace('/');
   };
 
