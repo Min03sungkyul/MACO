@@ -68,8 +68,6 @@ export type PlanInput = {
   signature: string;
   /** 크리스마스 레이스를 마쳤는가 */
   xmasDone: boolean;
-  /** 코치 대화에서 크리스마스 예약을 할 일에 추가했는가 (추가했을 때만 플랜에 넣는다) */
-  xmasAdded?: boolean;
   /** 결과 탭 "무엇이 통했나"에서 가장 잘된 주제 */
   best?: string;
   /** 몇 번째 주인가 (기둥 돌리기) */
@@ -93,7 +91,7 @@ export function buildPlan(p: PlanInput): PlanItem[] {
   const items: PlanItem[] = [];
   const sig = p.signature || '대표 메뉴';
   const skill = p.skill ?? 'intermediate';
-  if (p.xmasAdded && !p.xmasDone) {
+  if (p.month === 12 && !p.xmasDone) {
     items.push({ id: 'xmas', kind: 'event', title: '크리스마스 케이크 예약 30개', why: '12월엔 케이크 예약 검색이 늘어요. 미리 받으면 재료 낭비도 줄어요.', topic: '시즌 메뉴', day: '월', hook: '', shots: [] });
   }
   const topic = p.best && (TOPICS as readonly string[]).includes(p.best) ? p.best : PILLARS[((p.weekIndex % PILLARS.length) + PILLARS.length) % PILLARS.length];
@@ -133,7 +131,7 @@ export function buildPlan(p: PlanInput): PlanItem[] {
 const KINDS: MissionKind[] = ['reels', 'post', 'news', 'event', 'fix'];
 const DAYS = ['월', '화', '수', '목', '금', '토', '일'];
 
-/** AI 플랜을 다듬는다: 모양이 다르면 규칙 플랜으로 채우고, 추가한 크리스마스와 촬영 목록을 보장한다 */
+/** AI 플랜을 다듬는다: 모양이 다르면 규칙 플랜으로 채우고, 12월 크리스마스와 촬영 목록을 보장한다 */
 export function mergePlan(ai: PlanItem[] | undefined, rule: PlanItem[]): PlanItem[] {
   const seen = new Set<string>();
   const out: PlanItem[] = [];
@@ -149,8 +147,6 @@ export function mergePlan(ai: PlanItem[] | undefined, rule: PlanItem[]): PlanIte
     out.push({ ...it, id, topic, day: DAYS.includes(it.day) ? it.day : DAYS[out.length + 1], title: it.title.slice(0, 28), why: String(it.why ?? '').slice(0, 80), hook: String(it.hook ?? '').slice(0, 16), shots });
   }
   const xmas = rule.find((r) => r.id === 'xmas');
-  // 크리스마스는 사장님이 코치 대화에서 추가했을 때만 (규칙 플랜에 있을 때만) 넣는다
-  if (!xmas) for (let i = out.length - 1; i >= 0; i--) if (out[i].id === 'xmas') out.splice(i, 1);
   if (xmas && !out.some((o) => o.id === 'xmas')) out.unshift(xmas);
   for (const r of rule) if (out.length < 3 && !out.some((o) => o.id === r.id)) out.push(r);
   return out.slice(0, 3);

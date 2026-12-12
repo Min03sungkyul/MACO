@@ -2,7 +2,7 @@
 
 /**
  * 인스타 릴스 자동 편집 (미션 탭, 2026-12-12 2차).
- * ① 촬영 가이드: 이번 주 플랜의 장면 목록대로 [찍기] (폰에서는 카메라가 바로 열림). 찍어 둔 영상·장면 사진도 된다.
+ * ① 촬영 가이드: 이번 주 플랜의 장면 목록대로 [찍기] (폰에서는 카메라가 바로 열림). 찍어 둔 영상·예시도 된다.
  * ② 코치 설정 한 줄 (맡기는 정도에 따라 접힘): 맡기기 = 코치가 다 정함, 고르기 = 첫 문구 3안 중 고름, 직접 = 사장님이 쓰고 코치가 첨삭
  * ③ 결과: 영상 → 코치 해설(왜 이렇게 + 다음엔 직접 해 볼 것) → 캡션(접기) → 올리기
  */
@@ -11,7 +11,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { trendKeywords } from '@/components/coach/check/TrendCard';
 import { PublishBox } from '@/components/coach/PublishBox';
 import { exampleClips, renderReel, sanitizePlan, type Clip, type RenderResult } from '@/components/coach/reels/render';
-import { SourceNote, SourceTag } from '@/components/coach/SourceTag';
+import { SourceTag } from '@/components/coach/SourceTag';
 import { BTN, Chip, Display, Panel, Segmented, StepDots } from '@/components/coach/ui';
 import { runAiTask } from '@/lib/connect/client';
 import { shrinkImage, videoFrames } from '@/lib/connect/media';
@@ -19,7 +19,7 @@ import type { ReelsPlan, Shot, Source } from '@/lib/connect/types';
 import { planNow } from '@/lib/coach/plan';
 import { hookFor, SHOTS, TOPICS } from '@/lib/coach/planRules';
 import { TONES } from '@/lib/coach/seed';
-import { demoToday, isDemoStore, LEVELS, patch, saveContent, storeBrief, update, useCoach, useMounted, type Level } from '@/lib/coach/state';
+import { demoToday, LEVELS, patch, saveContent, storeBrief, update, useCoach, useMounted, type Level } from '@/lib/coach/state';
 
 const LENGTHS = [15, 30, 60];
 const MAX_CLIPS = 6;
@@ -251,7 +251,7 @@ export default function ReelsPage() {
         {extra.length > 0 && <p className="mt-1 text-[12px] text-sub">+ 찍어 둔 영상 {extra.length}개도 같이 써요 <button type="button" className="font-bold text-ink underline" onClick={() => setExtra([])}>빼기</button></p>}
         <div className="mt-2 grid grid-cols-2 gap-2">
           <button type="button" disabled={making || clips.length >= MAX_CLIPS} onClick={() => fileRef.current?.click()} className={`${BTN.outline} min-h-12 px-2 text-[14px]`}>앨범에서 넣기</button>
-          <button type="button" disabled={making} onClick={async () => { setSlots([]); setExtra([]); fill(await exampleClips()); }} className={`${BTN.outline} min-h-12 px-2 text-[14px]`}>{isDemoStore(s) ? '안양 카페 사진' : '연습용 사진'}</button>
+          <button type="button" disabled={making} onClick={async () => { setSlots([]); setExtra([]); fill(await exampleClips()); }} className={`${BTN.outline} min-h-12 px-2 text-[14px]`}>예시로 해 보기</button>
         </div>
         {loadErr && <p className="mt-2 text-[13px] text-bad">{loadErr}</p>}
       </Panel>
@@ -333,7 +333,7 @@ export default function ReelsPage() {
           </div>
           <video src={out.url} controls playsInline className="mx-auto mt-3 aspect-[9/16] w-full max-w-[240px] rounded-[14px] bg-ink" />
           <p className="mt-2 text-center text-[12px] text-sub">{(plan.scenes.reduce((n, x) => n + x.duration, 0) + 2.5).toFixed(0)}초 · 720×1280 · {out.mime.startsWith('video/mp4') ? 'mp4' : 'webm'} · {(out.blob.size / 1024 / 1024).toFixed(1)}MB</p>
-          <SourceNote source={planSrc?.source} note={planSrc?.note} className="mt-1 text-center text-[12px] text-sub" />
+          {planSrc?.note && <p className="mt-1 text-center text-[12px] text-sub">{planSrc.note}</p>}
 
           <div className="mt-3 rounded-[14px] bg-accent-soft p-3.5" data-testid="coach-notes">
             <p className="text-[13px] font-bold text-accent">코치 해설 · 왜 이렇게 만들었나요</p>

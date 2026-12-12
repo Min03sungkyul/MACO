@@ -4,7 +4,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { SourceNote, SourceTag } from '@/components/coach/SourceTag';
+import { SourceTag } from '@/components/coach/SourceTag';
 import { BTN, Chip, copyText, Display, Panel, QrImage } from '@/components/coach/ui';
 import { runAiTask } from '@/lib/connect/client';
 import type { EventPlan, Source } from '@/lib/connect/types';
@@ -78,7 +78,7 @@ export default function EventPage() {
             </div>
             <p className="mt-1 text-[20px] font-bold">{plan.title}</p>
             <p className="mt-2 rounded-[12px] bg-highlight-soft px-3 py-2.5 text-[15px] font-semibold">{plan.offer}</p>
-            <SourceNote source={src?.source} note={src?.note} />
+            {src?.note && <p className="mt-1 text-[12px] text-sub">{src.note}</p>}
             <p className="mt-4 text-[14px] font-bold">사장님이 할 일</p>
             <ul className="mt-2 flex flex-col gap-1.5">
               {plan.steps.map((t, i) => (

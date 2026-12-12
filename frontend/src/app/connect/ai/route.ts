@@ -33,6 +33,6 @@ export async function POST(req: Request) {
     const r = await runAi(task, input, images, keys);
     return ok(r.data, r.source, r.note);
   } catch (e) {
-    return ok(aiExample(task, input), 'example', `AI: ${reasonOf(e)} · 기본 문안으로 만들었어요`);
+    return ok(aiExample(task, input), 'example', `AI: ${reasonOf(e)} · 예시로 대신 만들었어요`);
   }
 }

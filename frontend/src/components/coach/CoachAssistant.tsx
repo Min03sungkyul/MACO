@@ -1,59 +1,38 @@
 'use client';
 
 /**
- * AI 코치 (2026-12-12 4차). 탭 첫 화면 오른쪽 아래에 떠 있는 버튼 → 누르면 코치와 대화하는 창.
+ * 코치 AI 비서 (2026-12-12 3차). 탭 첫 화면 오른쪽 아래에 떠 있는 버튼 → 누르면 코치와 대화하는 창.
  * 대화는 Claude(서버 경로 /connect/coach)로 하고, 키가 없으면 미리 써 둔 답으로 대신한다.
- * 이번 달 행사·주의할 점을 물으면 코치가 시즌 행사를 제안하고, 답 아래 [할 일에 추가]로 홈 오늘 할 일에 넣는다.
  * 광고 문자 감별 · 레디셋 코스 · 용어 사전은 창 위의 바로가기로 연다. 주소 #coach 는 이 창을 연다.
  */
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { Icon, Pic } from '@/components/coach/glyphs';
+import { Icon, IconBadge } from '@/components/coach/glyphs';
 import { coachChat } from '@/lib/connect/client';
-import { summary } from '@/lib/coach/checkRules';
+import { judge, judgeInsta, summary } from '@/lib/coach/checkRules';
 import { planNow } from '@/lib/coach/plan';
 import { SKILL_LABEL, skillOf } from '@/lib/coach/planRules';
-import { rowsOf } from '@/lib/coach/score';
-import { addCoachTodo, demoToday, storeBrief, useCoach, useMounted, type CoachState, type CoachTodo } from '@/lib/coach/state';
+import { storeBrief, useCoach, useMounted } from '@/lib/coach/state';
 import { Courses } from './CoachTools';
 
 const FAB_PATHS = ['/', '/check', '/mission', '/result', '/settings'];
 
 type Msg = { role: 'user' | 'assistant'; content: string };
 
-/** 질문 바로가기 (가게 상황에 따라 빈칸 질문을 하나 더한다) */
-const SAMPLE = ['이번 달에 할 만한 이벤트 있을까요?', '이번 주에 뭐부터 하면 돼요?', '릴스는 몇 초가 좋아요?', '광고 대행 전화가 자꾸 와요'];
-
-/** 이번 달 행사·주의할 점을 묻는 말 */
-const SEASON_Q = /이번\s*달|이달|이벤트|행사|주의|시즌|크리스마스|연말|할 만한/;
-
-type Offer = Omit<CoachTodo, 'addedDay'>;
-
-/** 코치가 제안할 시즌 행사: 12월 크리스마스 전이면 케이크 사전 예약, 그 밖은 평일 오후 타임 세일. 이미 넣었으면 없음 */
-function seasonOffer(s: CoachState): Offer | null {
-  const today = demoToday(s);
-  const month = Number(today.slice(5, 7));
-  const day = Number(today.slice(8, 10));
-  const has = (id: CoachTodo['id']) => s.coachTodos?.some((t) => t.id === id);
-  if (month === 12 && day <= 24 && !s.mission.done) {
-    return has('xmas') ? null : { id: 'xmas', title: '크리스마스 케이크 예약 받기', sub: 'QR 예약 · 전화번호로 노쇼 방지', href: '/mission/xmas', minutes: 10 };
-  }
-  return has('event') ? null : { id: 'event', title: '평일 오후 타임 세일 열기', sub: '한가한 시간 채우기 · QR로 효과 확인', href: '/mission/event', minutes: 10 };
-}
+/** 질문 예시 (가게 상황에 따라 앞에 하나를 더한다) */
+const SAMPLE = ['이번 주에 뭐부터 하면 돼요?', '릴스는 몇 초가 좋아요?', '리뷰 답글은 어떻게 써요?', '광고 대행 전화가 자꾸 와요'];
 
 export function CoachAssistant() {
   const s = useCoach();
   const mounted = useMounted();
   const path = usePathname();
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<'chat' | 'courses'>('chat');
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
-  /** 시즌 행사 제안을 붙일 답 번호와 그 제안 (추가했으면 added) */
-  const [offer, setOffer] = useState<{ at: number; item: Offer; added?: boolean } | null>(null);
+  const [source, setSource] = useState<{ src: 'claude' | 'example'; note?: string } | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const abort = useRef<AbortController | null>(null);
 
@@ -91,7 +70,8 @@ export function CoachAssistant() {
   if (!mounted || !s.onboarded) return null;
   const showFab = FAB_PATHS.includes(path);
   const brief = storeBrief(s);
-  const { placeRows, igRows } = rowsOf(s);
+  const placeRows = judge(s.place, s.capture);
+  const igRows = judgeInsta(s.insta);
   const gaps = summary([...placeRows, ...igRows]).gaps.map((g) => g.label);
   const plan = planNow(s);
 
@@ -105,8 +85,6 @@ export function CoachAssistant() {
       gaps: gaps.slice(0, 6),
       plan: plan.items.map((i) => i.title),
       scores: { place: s.place ? `${ps.good}/${ps.total}` : '', insta: s.insta ? `${is.good}/${is.total}` : '' },
-      today: demoToday(s),
-      added: (s.coachTodos ?? []).map((t) => t.title),
     };
   };
 
@@ -119,10 +97,8 @@ export function CoachAssistant() {
     setBusy(true);
     abort.current = new AbortController();
     try {
-      let answer = '';
-      await coachChat(history, context(), (t) => { answer = t; setMsgs([...history, { role: 'assistant', content: t }]); }, abort.current.signal);
-      const item = seasonOffer(s);
-      if (item && (SEASON_Q.test(q) || /할 일에 추가/.test(answer))) setOffer({ at: history.length, item });
+      const r = await coachChat(history, context(), (t) => setMsgs([...history, { role: 'assistant', content: t }]), abort.current.signal);
+      setSource({ src: r.source, note: r.note });
     } catch {
       setMsgs([...history, { role: 'assistant', content: '답을 받는 중에 멈췄어요. 다시 물어봐 주세요.' }]);
     } finally {
@@ -136,20 +112,15 @@ export function CoachAssistant() {
   };
 
   const first = gaps[0] ? `'${gaps[0]}' 어떻게 고쳐요?` : null;
-  const samples = first ? [SAMPLE[0], first, ...SAMPLE.slice(1, 3)] : SAMPLE;
+  const samples = first ? [first, ...SAMPLE.slice(0, 3)] : SAMPLE;
 
   return (
     <>
-      {/* 떠 있는 버튼이 페이지 맨 아래 버튼을 가리지 않게 그 높이만큼 끝에 여백을 둔다 */}
-      {showFab && <div aria-hidden className="h-[60px]" />}
       {showFab && !open && (
         <button type="button" onClick={() => { setOpen(true); setView('chat'); }} aria-label="코치에게 묻기"
-          className="coach-rise fixed right-[max(16px,calc(50%-var(--container-app)/2+16px))] bottom-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+14px)] z-40 flex h-[52px] items-center gap-1.5 rounded-full border border-line bg-bg pr-4 pl-1.5 text-ink shadow-[0_8px_24px_rgb(0_0_0/0.16)] transition active:scale-95">
-          <span className="relative flex size-10 items-center justify-center rounded-full bg-accent-soft">
-            <Pic name="coach" className="size-8" />
-            <span className="absolute right-0 bottom-0.5 size-2.5 rounded-full border-2 border-bg bg-good" aria-hidden />
-          </span>
-          <span className="text-[14px] font-bold">AI 코치</span>
+          className="coach-rise fixed right-[max(16px,calc(50%-var(--container-app)/2+16px))] bottom-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom)+14px)] z-40 flex h-14 items-center gap-2 rounded-full bg-deep pr-4 pl-3 text-bg shadow-[0_10px_28px_rgb(0_0_0/0.28)] transition active:scale-95">
+          <span className="flex size-9 items-center justify-center rounded-full bg-accent"><Icon name="spark" className="size-5" /></span>
+          <span className="text-[14px] font-bold">코치</span>
         </button>
       )}
 
@@ -159,12 +130,12 @@ export function CoachAssistant() {
             className="coach-sheet flex h-[88dvh] w-full max-w-app flex-col overflow-hidden rounded-t-[24px] bg-bg">
             {/* 머리 */}
             <div className="flex items-center gap-3 border-b border-line px-4 py-3">
-              <span className="flex size-11 items-center justify-center rounded-full bg-accent-soft"><Pic name="coach" className="size-9" /></span>
+              <span className="flex size-10 items-center justify-center rounded-full bg-accent text-bg"><Icon name="spark" className="size-5" /></span>
               <div className="min-w-0 flex-1">
-                <p className="text-[16px] font-bold">MACO AI 코치</p>
+                <p className="text-[16px] font-bold">MACO 코치</p>
                 <p className="flex items-center gap-1 text-[12px] text-sub">
-                  <span className="size-2 rounded-full bg-good" />
-                  {brief.name} 점검 결과와 이번 주 할 일을 알고 있어요
+                  <span className={`size-2 rounded-full ${source?.src === 'example' ? 'bg-off' : 'bg-good'}`} />
+                  {source?.src === 'example' ? '예시 답 (Claude 키를 넣으면 실제 대화)' : source?.src === 'claude' ? 'Claude와 대화 중' : `${brief.name} 상황을 알고 있어요`}
                 </p>
               </div>
               <button type="button" onClick={close} aria-label="닫기" className="flex size-10 items-center justify-center rounded-full text-sub"><Icon name="close" className="size-5" /></button>
@@ -194,16 +165,9 @@ export function CoachAssistant() {
                     </div>
                   )}
                   {msgs.map((m, i) => (
-                    <div key={i}>
-                      <Bubble role={m.role}>{m.content || <span className="inline-flex gap-1 py-1"><Dot d={0} /><Dot d={150} /><Dot d={300} /></span>}</Bubble>
-                      {offer && offer.at === i && !busy && (
-                        <OfferCard item={offer.item} added={!!offer.added}
-                          onAdd={() => { addCoachTodo(offer.item); setOffer({ ...offer, added: true }); }}
-                          onSkip={() => setOffer(null)}
-                          onGo={() => { close(); if (path !== '/') router.push('/'); }} />
-                      )}
-                    </div>
+                    <Bubble key={i} role={m.role}>{m.content || <span className="inline-flex gap-1 py-1"><Dot d={0} /><Dot d={150} /><Dot d={300} /></span>}</Bubble>
                   ))}
+                  {source?.note && !busy && <p className="mt-2 text-center text-[11px] text-sub">{source.note}</p>}
                 </div>
                 <form className="flex items-end gap-2 border-t border-line px-3 pt-2.5 pb-[calc(env(safe-area-inset-bottom)+12px)]" onSubmit={(e) => { e.preventDefault(); void send(draft); }}>
                   <label htmlFor="coach-chat" className="sr-only">코치에게 질문</label>
@@ -223,38 +187,11 @@ export function CoachAssistant() {
   );
 }
 
-/** 코치 제안 카드: [할 일에 추가] → 홈 오늘 할 일 맨 위 */
-function OfferCard({ item, added, onAdd, onSkip, onGo }: { item: Offer; added: boolean; onAdd: () => void; onSkip: () => void; onGo: () => void }) {
-  return (
-    <div className="coach-pop mt-2 ml-11 rounded-[18px] border-[1.5px] border-accent bg-bg p-3.5 shadow-[0_6px_18px_rgb(0_0_0/0.08)]">
-      <div className="flex items-center gap-3">
-        <span className="flex size-12 shrink-0 items-center justify-center rounded-[14px] bg-soft"><Pic name={item.id === 'xmas' ? 'cake' : 'event'} className="size-9" /></span>
-        <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-bold text-accent">AI 코치 제안</p>
-          <p className="text-[15px] leading-snug font-bold">{item.title}</p>
-          <p className="text-[12px] text-sub">{item.sub} · 약 {item.minutes}분</p>
-        </div>
-      </div>
-      {added ? (
-        <div className="mt-3 flex items-center gap-2">
-          <span className="flex flex-1 items-center gap-1.5 text-[14px] font-bold text-good"><Icon name="done" className="size-5" />오늘 할 일에 넣었어요</span>
-          <button type="button" onClick={onGo} className="rounded-full bg-soft px-3.5 py-2 text-[13px] font-bold">홈에서 보기</button>
-        </div>
-      ) : (
-        <div className="mt-3 grid grid-cols-[1fr_auto] gap-2">
-          <button type="button" onClick={onAdd} className="min-h-11 rounded-[12px] bg-accent text-[15px] font-bold text-bg">할 일에 추가</button>
-          <button type="button" onClick={onSkip} className="min-h-11 rounded-[12px] bg-soft px-4 text-[14px] font-semibold text-sub">괜찮아요</button>
-        </div>
-      )}
-    </div>
-  );
-}
-
 function Bubble({ role, children }: { role: Msg['role']; children: React.ReactNode }) {
   const me = role === 'user';
   return (
     <div className={`mt-3 flex ${me ? 'justify-end' : 'justify-start'} gap-2`}>
-      {!me && <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-soft"><Pic name="coach" className="size-7" /></span>}
+      {!me && <IconBadge name="spark" tone="accent-soft" size="sm" />}
       <p className={`max-w-[80%] rounded-[18px] px-4 py-2.5 text-[15px] leading-relaxed whitespace-pre-wrap ${me ? 'rounded-br-[6px] bg-accent text-bg' : 'rounded-tl-[6px] bg-soft text-ink'}`}>{children}</p>
     </div>
   );

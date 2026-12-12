@@ -7,13 +7,13 @@ import { trendKeywords } from '@/components/coach/check/TrendCard';
 import { composePost } from '@/components/coach/post/compose';
 import { PublishBox } from '@/components/coach/PublishBox';
 import { exampleClips } from '@/components/coach/reels/render';
-import { SourceNote, SourceTag } from '@/components/coach/SourceTag';
+import { SourceTag } from '@/components/coach/SourceTag';
 import { BTN, Chip, Display, Panel } from '@/components/coach/ui';
 import { runAiTask } from '@/lib/connect/client';
 import { shrinkImage } from '@/lib/connect/media';
 import type { PostPlan, Source } from '@/lib/connect/types';
 import { TONES } from '@/lib/coach/seed';
-import { demoToday, isDemoStore, saveContent, storeBrief, update, useCoach } from '@/lib/coach/state';
+import { demoToday, saveContent, storeBrief, update, useCoach } from '@/lib/coach/state';
 
 const TOPICS = ['오늘의 메뉴', '새 메뉴', '시즌 한정', '가게 소개', '행사 안내'];
 
@@ -80,7 +80,7 @@ export default function PostPage() {
         )}
         <div className="mt-3 grid grid-cols-[1.4fr_1fr] gap-2">
           <button type="button" onClick={() => fileRef.current?.click()} className={`${BTN.dark} min-h-13 px-3 text-[16px]`}>{photo ? '사진 바꾸기' : '사진 넣기'}</button>
-          <button type="button" onClick={async () => { const [c] = await exampleClips(); if (c) { setPhoto(c.url); setPlan(null); setImg(null); } }} className={`${BTN.outline} min-h-13 px-3 text-[15px]`}>{isDemoStore(s) ? '안양 카페 사진' : '연습용 사진'}</button>
+          <button type="button" onClick={async () => { const [c] = await exampleClips(); if (c) { setPhoto(c.url); setPlan(null); setImg(null); } }} className={`${BTN.outline} min-h-13 px-3 text-[15px]`}>예시로 해 보기</button>
         </div>
       </Panel>
 
@@ -106,7 +106,7 @@ export default function PostPage() {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={img.url} alt="문구를 얹은 게시물" className="mx-auto mt-3 aspect-[4/5] w-full max-w-[280px] rounded-[12px]" />
           ) : <div className="mx-auto mt-3 aspect-[4/5] w-full max-w-[280px] animate-pulse rounded-[12px] bg-soft" />}
-          <SourceNote source={src?.source} note={src?.note} className="mt-1 text-center text-[12px] text-sub" />
+          {src?.note && <p className="mt-1 text-center text-[12px] text-sub">{src.note}</p>}
           <div className="mt-3 grid grid-cols-2 gap-2">
             <label className="flex flex-col gap-1 text-[12px] font-semibold text-sub">큰 문구<input value={plan.headline} maxLength={16} onChange={(e) => setPlan({ ...plan, headline: e.target.value })} className="min-h-11 rounded-[10px] border-[1.5px] border-line bg-bg px-2.5 text-[15px] font-normal text-ink" /></label>
             <label className="flex flex-col gap-1 text-[12px] font-semibold text-sub">작은 문구<input value={plan.sub} maxLength={24} onChange={(e) => setPlan({ ...plan, sub: e.target.value })} className="min-h-11 rounded-[10px] border-[1.5px] border-line bg-bg px-2.5 text-[15px] font-normal text-ink" /></label>

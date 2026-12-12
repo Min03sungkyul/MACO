@@ -1,18 +1,15 @@
 'use client';
 
-/**
- * 처음 만나기: 지도에서 우리 가게 찾기 (네이버 검색 > 지역 + 네이버 지도).
- * 네이버 검색 키가 없으면 가짜 가게를 만들지 않고, 연결 안내와 [안양 카페로 둘러보기]를 보여 준다.
- */
+/** 처음 만나기: 지도에서 우리 가게 찾기 (네이버 검색 > 지역 + 네이버 지도). 키가 없으면 예시 결과로 동작한다 */
 import { useEffect, useState } from 'react';
-import { Icon, Pic } from '@/components/coach/glyphs';
+import { Icon } from '@/components/coach/glyphs';
 import { NaverMap } from '@/components/coach/NaverMap';
 import { SourceTag } from '@/components/coach/SourceTag';
 import { searchPlaces, serverStatus } from '@/lib/connect/client';
 import { useKeys } from '@/lib/connect/keys';
 import type { Place, Source, Wrapped } from '@/lib/connect/types';
 
-export function StoreFind({ onPick, onDemo }: { onPick: (p: Place & { source: Source }) => void; onDemo: () => void }) {
+export function StoreFind({ onPick }: { onPick: (p: Place & { source: Source }) => void }) {
   const keys = useKeys();
   const [serverMapKey, setServerMapKey] = useState('');
   const [q, setQ] = useState('');
@@ -50,7 +47,7 @@ export function StoreFind({ onPick, onDemo }: { onPick: (p: Place & { source: So
 
       {!res && (
         <div className="flex flex-col items-center gap-2 rounded-card bg-bg px-5 py-8 text-center">
-          <Pic name="map" className="size-16" />
+          <span className="flex size-14 items-center justify-center rounded-full bg-accent-soft text-accent"><Icon name="map" className="size-7" /></span>
           <p className="text-[15px] font-bold">네이버 지도에서 찾아요</p>
           <p className="text-[13px] text-sub">고르면 이름·업종·주소·전화가 자동으로 들어가요</p>
         </div>
@@ -58,28 +55,12 @@ export function StoreFind({ onPick, onDemo }: { onPick: (p: Place & { source: So
 
       {res && (
         <div className="coach-fade flex flex-col gap-2.5">
-          {res.data.length > 0 && <NaverMap places={res.data} selectedId={sel?.id} onSelect={setSel} keyId={keys.ncpMap || serverMapKey} />}
-          {res.data.length > 0 && <div className="flex items-center justify-between px-1">
+          <NaverMap places={res.data} selectedId={sel?.id} onSelect={setSel} keyId={keys.ncpMap || serverMapKey} />
+          <div className="flex items-center justify-between px-1">
             <p className="text-[13px] font-semibold text-sub">찾은 가게 {res.data.length}곳</p>
-            {res.source === 'api' && <SourceTag source={res.source} />}
-          </div>}
-          {res.data.length === 0 && (
-            <div className="flex flex-col items-center gap-2 rounded-card bg-bg px-5 py-7 text-center">
-              <Pic name="pin" className="size-12" />
-              {res.source === 'example' ? (
-                <>
-                  <p className="text-[15px] font-bold">가게 검색이 아직 연결되지 않았어요</p>
-                  <p className="text-[13px] leading-relaxed text-sub">설정 → 개발자·시연 설정에서 네이버 검색을 연결하면<br />우리 가게를 바로 찾을 수 있어요.</p>
-                </>
-              ) : (
-                <>
-                  <p className="text-[15px] font-bold">찾은 가게가 없어요</p>
-                  <p className="text-[13px] text-sub">상호를 정확히 쓰거나 &lsquo;동네 + 업종&rsquo;으로 찾아 주세요.</p>
-                </>
-              )}
-              <button type="button" onClick={onDemo} className="mt-2 rounded-full bg-soft px-4 py-2 text-[14px] font-bold">안양 카페로 둘러보기</button>
-            </div>
-          )}
+            <SourceTag source={res.source} />
+          </div>
+          {res.data.length === 0 && <p className="rounded-card bg-bg py-6 text-center text-[14px] text-sub">찾은 가게가 없어요. 이름을 바꿔 다시 찾아 주세요.</p>}
           <ul className="flex flex-col gap-2">
             {res.data.map((it) => {
               const on = sel?.id === it.id;
@@ -98,10 +79,10 @@ export function StoreFind({ onPick, onDemo }: { onPick: (p: Place & { source: So
               );
             })}
           </ul>
-          {res.data.length > 0 && <button type="button" disabled={!sel} onClick={() => sel && onPick({ ...sel, source: res.source })}
+          <button type="button" disabled={!sel} onClick={() => sel && onPick({ ...sel, source: res.source })}
             className="sticky bottom-4 mt-1 min-h-14 w-full rounded-button bg-accent text-[17px] font-bold text-bg shadow-[0_8px_20px_rgb(0_0_0/0.12)] disabled:bg-off">
             {sel ? '이 가게가 맞아요' : '가게를 골라 주세요'}
-          </button>}
+          </button>
         </div>
       )}
     </div>

@@ -10,12 +10,11 @@ import { useEffect, useState } from 'react';
 import { BTN, Chip, Panel, SectionTitle, Sheet } from '@/components/coach/ui';
 import { runAiTask } from '@/lib/connect/client';
 import type { CoachAnswer, MissionKind, Source } from '@/lib/connect/types';
-import { summary } from '@/lib/coach/checkRules';
-import { rowsOf } from '@/lib/coach/score';
+import { judge, summary } from '@/lib/coach/checkRules';
 import { COURSES, COURSE_GROUPS, QUESTIONS, type Course } from '@/lib/coach/content';
 import { KIND_HREF } from '@/lib/coach/plan';
 import { storeBrief, useCoach, useMounted } from '@/lib/coach/state';
-import { SourceNote, SourceTag } from './SourceTag';
+import { SourceTag } from './SourceTag';
 
 const KIND_CTA: Record<MissionKind, string> = { reels: '릴스 만들기', post: '게시물 만들기', news: '소식 쓰기', event: '행사 만들기', fix: '정보 채우기' };
 
@@ -113,7 +112,7 @@ function AskCoach() {
     if (!text) return;
     setQ(text);
     setBusy(true);
-    const gaps = summary(rowsOf(s).placeRows).gaps.map((g) => g.label);
+    const gaps = summary(judge(s.place, s.capture)).gaps.map((g) => g.label);
     const r = await runAiTask('coach-ask', { question: text, store: storeBrief(s), gaps });
     const local = r.source === 'example' ? localAnswer(text) : null;
     setAns({ q: text, a: local ? { ...r.data, answer: local.answer } : r.data, source: r.source, note: r.note });
@@ -146,7 +145,7 @@ function AskCoach() {
             </ol>
           )}
           {ans.a.missionKind && <Link href={KIND_HREF[ans.a.missionKind]} className={`${BTN.dark} mt-3 w-full`}>{KIND_CTA[ans.a.missionKind]} ›</Link>}
-          <SourceNote source={ans.source} note={ans.note} className="mt-2 text-[12px] text-sub" />
+          {ans.note && <p className="mt-2 text-[12px] text-sub">{ans.note}</p>}
         </div>
       )}
     </div>

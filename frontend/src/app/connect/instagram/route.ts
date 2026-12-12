@@ -9,7 +9,7 @@ export const maxDuration = 30;
 export async function GET(req: Request) {
   const what = new URL(req.url).searchParams.get('what') === 'media' ? 'media' : 'me';
   const token = keyOf(req, 'igToken');
-  if (!token) return ok(what === 'me' ? EXAMPLE_INSTA : EXAMPLE_MEDIA, 'example', '인스타그램이 연결되지 않아 참고 숫자예요. 설정 탭에서 연결하세요.');
+  if (!token) return ok(what === 'me' ? EXAMPLE_INSTA : EXAMPLE_MEDIA, 'example', '인스타그램이 연결되지 않아 예시 숫자예요. 설정 탭에서 연결하세요.');
   try {
     return ok(what === 'me' ? await igMe(token) : await igMedia(token), 'api');
   } catch (e) {

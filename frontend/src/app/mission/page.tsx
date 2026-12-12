@@ -9,7 +9,8 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { Bar, Icon, KIND_ICON, Pic, type IconName, type PicName } from '@/components/coach/glyphs';
+import { Bar, Icon, IconBadge, KIND_ICON, type IconName } from '@/components/coach/glyphs';
+import { SourceTag } from '@/components/coach/SourceTag';
 import { BTN, Display, Panel, Term } from '@/components/coach/ui';
 import type { MissionKind, PlanItem } from '@/lib/connect/types';
 import { planStatus, refreshPlan, startPlan, statusText, todayIndex, useWeekPlan } from '@/lib/coach/plan';
@@ -34,9 +35,6 @@ const WHERE: Record<'insta' | 'naver' | 'store', { icon: IconName; cls: string; 
 };
 
 const DAYS = ['월', '화', '수', '목', '금', '토', '일'];
-
-/** 플랜 항목 그림 (크리스마스는 케이크) */
-const picOf = (it: { id: string; kind: MissionKind }): PicName => (it.id === 'xmas' ? 'cake' : it.kind);
 
 export default function MissionPage() {
   const s = useCoach();
@@ -78,7 +76,7 @@ export default function MissionPage() {
         <div className="flex items-center gap-3">
           <span className="min-w-0 flex-1"><Bar value={plan.items.length ? doneN / plan.items.length : 0} tone="good" /></span>
           <span className="shrink-0 text-[14px] font-bold tabular-nums"><span className="text-good">{doneN}</span>/{plan.items.length} 완료</span>
-          {plan.source === 'claude' || plan.source === 'gemini' ? <span className="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-bold text-accent">AI 코치</span> : plan.source === 'rule' ? <span className="shrink-0 text-[11px] text-sub">코치가 짜는 중…</span> : null}
+          {plan.source !== 'rule' ? <SourceTag source={plan.source} /> : <span className="shrink-0 text-[11px] text-sub">코치가 짜는 중…</span>}
         </div>
         <ol className="mt-3 flex flex-col gap-2">
           {plan.items.map((it, i) => {
@@ -91,7 +89,7 @@ export default function MissionPage() {
               <li key={it.id}>
                 <button type="button" onClick={() => start(it)}
                   className={`flex w-full items-center gap-3 rounded-[16px] border-[1.5px] p-3 text-left transition active:scale-[.99] ${st === 'posted' ? 'border-transparent bg-soft' : hot ? 'border-accent bg-accent-soft' : 'border-line bg-bg'}`}>
-                  <span className={`flex size-12 shrink-0 items-center justify-center rounded-[14px] ${st === 'posted' ? 'bg-good-soft' : 'bg-soft'}`}><Pic name={st === 'posted' ? 'done' : picOf(it)} className="size-9" /></span>
+                  {st === 'posted' ? <IconBadge name="done" tone="good" /> : <IconBadge name={k.icon} tone={k.tone} />}
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1.5 text-[12px] font-bold">
                       <span className={`flex items-center gap-0.5 ${w.cls}`}><Icon name={w.icon} className="size-3.5" />{KIND_LABEL[it.kind]}</span>
@@ -115,7 +113,7 @@ export default function MissionPage() {
 
       {s.mission.accepted && s.weekOffset < 4 && (
         <Link href={s.mission.done ? '/mission/xmas#race' : '/mission/xmas'} className="coach-rise flex items-center gap-3 rounded-card bg-warm px-4 py-3">
-          <Pic name="cake" className="size-9" />
+          <IconBadge name="qr" tone="deep" size="sm" />
           <span className="min-w-0 flex-1 truncate text-[14px]"><b>크리스마스 예약 {s.qr.length}건</b> · 남은 {remaining(s)}개 · <Term t="한정 수량" /></span>
           <Icon name="chevron" className="size-5 text-sub" />
         </Link>
@@ -127,11 +125,12 @@ export default function MissionPage() {
       </div>
       <div className="coach-rise grid grid-cols-2 gap-2">
         {MAKE.map((m, i) => {
+          const k = KIND_ICON[m.kind];
           const w = WHERE[m.where];
           return (
             <Link key={m.href} href={m.href}
               className={`relative flex flex-col gap-2.5 overflow-hidden rounded-card bg-bg p-4 transition active:scale-[.97] ${i === 0 ? 'col-span-2 flex-row items-center' : ''}`}>
-              <span className={`flex shrink-0 items-center justify-center rounded-[16px] bg-soft ${i === 0 ? 'size-16' : 'size-12'}`}><Pic name={m.kind} className={i === 0 ? 'size-12' : 'size-9'} /></span>
+              <IconBadge name={k.icon} tone={k.tone} size={i === 0 ? 'lg' : 'md'} />
               <span className="min-w-0 flex-1">
                 <span className={`flex items-center gap-1 text-[11px] font-bold ${w.cls}`}><Icon name={w.icon} className="size-3.5" />{w.label}</span>
                 <span className="mt-0.5 block text-[17px] font-bold">{m.label}</span>
@@ -155,7 +154,7 @@ function Level2() {
     <Panel className="coach-pop ring-2 ring-accent">
       <p className="text-[12px] font-bold text-accent">2단계 열림 · 핵심 조건 직접 고르기</p>
       <h3 className="mt-2 text-[18px] leading-snug font-bold">새해 첫 미션: 비는 시간을 채우는 <Term t="타임 오퍼" /></h3>
-      <p className="mt-1 text-[14px] text-sub">매출 기록에서 평일 오후 2~5시가 비었어요. 혜택은 사장님이 골라 주세요.</p>
+      <p className="mt-1 text-[14px] text-sub">매출 기록에서 평일 오후 2~5시가 비었어요 (예시). 혜택은 사장님이 골라 주세요.</p>
       {confirmed && chosen ? (
         <div className="coach-fade mt-3">
           <div className="rounded-[14px] border-[1.5px] border-accent bg-accent-soft p-3.5">

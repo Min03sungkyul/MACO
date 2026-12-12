@@ -6,7 +6,7 @@
  * - 사장님 폰: useQrPolling → 3초마다 가져와 상태에 합친다. 화면이 숨겨지면 멈추고, 15분 뒤 스스로 멈춘다.
  */
 import { useEffect, useState } from 'react';
-import { addQrEvents, getCoach, randomId, update, type QrEvent } from './state';
+import { addQrEvents, getCoach, type QrEvent } from './state';
 
 const URL_QR = '/demo-sync/qr';
 
@@ -39,15 +39,6 @@ export async function postReservation(room: string, device: string, event: QrEve
   return { status: 'local', event };
 }
 
-/** 사장님 기기 열쇠 (전체 전화번호를 받을 때 쓴다). 없으면 만들어 이 기기에만 저장한다 */
-function ownerKey() {
-  const cur = getCoach().ownerKey;
-  if (cur) return cur;
-  const k = randomId(20);
-  update((s) => ({ ...s, ownerKey: s.ownerKey ?? k }));
-  return getCoach().ownerKey ?? k;
-}
-
 /** 사장님 폰: 손님 예약을 가져온다. live = 실시간으로 받고 있는지 (표시용) */
 export function useQrPolling(enabled: boolean) {
   const [live, setLive] = useState(false);
@@ -65,7 +56,7 @@ export function useQrPolling(enabled: boolean) {
       if (document.visibilityState === 'visible') {
         try {
           const room = getCoach().room;
-          const res = await fetch(`${URL_QR}?r=${room}&k=${ownerKey()}`, { cache: 'no-store' });
+          const res = await fetch(`${URL_QR}?r=${room}`, { cache: 'no-store' });
           if (res.ok) {
             const body = (await res.json()) as { data: QrEvent[] };
             addQrEvents(body.data ?? []);

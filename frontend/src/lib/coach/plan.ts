@@ -7,8 +7,7 @@
 import { useEffect } from 'react';
 import { runAiTask } from '@/lib/connect/client';
 import type { InstaMedia, MissionKind, PlanItem, Source } from '@/lib/connect/types';
-import { summary } from './checkRules';
-import { rowsOf } from './score';
+import { judge, judgeInsta, summary } from './checkRules';
 import { buildPlan, mergePlan, SAVED_MIN, skillOf, TASK_MIN, topicOf, TOPICS } from './planRules';
 import { addDays, demoToday, startDayOf, storeBrief, update, weekStart, type CoachState, type ContentItem } from './state';
 
@@ -17,8 +16,7 @@ export const KIND_LABEL: Record<MissionKind, string> = { reels: '릴스', post: 
 
 /** 판정표(플레이스 + 인스타) 빈칸 id, 급한 순 */
 export function gapIds(s: CoachState) {
-  const { placeRows, igRows } = rowsOf(s);
-  return summary([...placeRows, ...igRows]).gaps.map((g) => g.id);
+  return summary([...judge(s.place, s.capture), ...judgeInsta(s.insta)]).gaps.map((g) => g.id);
 }
 
 const DAYS = ['월', '화', '수', '목', '금', '토', '일'];
@@ -37,7 +35,6 @@ function planInput(s: CoachState, gaps: string[]) {
     month: Number(demoToday(s).slice(5, 7)),
     signature: storeBrief(s).signature,
     xmasDone: s.mission.done,
-    xmasAdded: !!s.coachTodos?.some((t) => t.id === 'xmas'),
     best: s.worked && !s.worked.example ? s.worked.topic : undefined,
     weekIndex,
     skill: skillOf(s.profile.experience),
@@ -46,7 +43,7 @@ function planInput(s: CoachState, gaps: string[]) {
 
 function planKey(s: CoachState, gaps: string[]) {
   const p = planInput(s, gaps);
-  return [weekStart(demoToday(s)), p.gaps.slice(0, 3).join(','), p.month, p.xmasDone ? 1 : 0, p.xmasAdded ? 1 : 0, p.best ?? '', p.skill].join('|');
+  return [weekStart(demoToday(s)), p.gaps.slice(0, 3).join(','), p.month, p.xmasDone ? 1 : 0, p.best ?? '', p.skill].join('|');
 }
 
 export type WeekPlan = { items: PlanItem[]; source: Source | 'rule'; key: string; fresh: boolean };
@@ -158,91 +155,6 @@ export function todayTask(s: CoachState, plan: WeekPlan & { gaps: string[] }): T
   };
   const min: Record<MissionKind, number> = { reels: TASK_MIN.shoot, post: TASK_MIN.make + TASK_MIN.post, news: TASK_MIN.news, event: TASK_MIN.event, fix: TASK_MIN.fix };
   return { title: item.title, sub: sub[item.kind], minutes: min[item.kind], cta: item.kind === 'reels' || item.kind === 'post' ? '촬영 시작' : '시작하기', item };
-}
-
-// ───────── 홈 오늘 할 일 (점검 빈칸 → 오늘 바로 할 일) ─────────
-
-/** 점검 칸 → 오늘 할 일 문장 · 걸리는 분(가정값) · 갈 곳. 갈 곳이 없으면 정보 채우기 안내(/mission/fix#칸) */
-export const TODO_FOR: Record<string, { title: string; min: number; href?: string }> = {
-  name: { title: '플레이스 상호 확인하기', min: 2 },
-  category: { title: '플레이스 업종 맞추기', min: 3 },
-  address: { title: '찾아오는 길 한 줄 넣기', min: 3 },
-  phone: { title: '플레이스에 전화번호 넣기', min: 2 },
-  link: { title: '플레이스에 인스타 주소 연결하기', min: 3 },
-  location: { title: '지도 위치 핀 확인하기', min: 2 },
-  price: { title: '대표 메뉴 5개 가격 넣기', min: 10 },
-  hours: { title: '영업시간·라스트오더 넣기', min: 3 },
-  photos: { title: '대표 사진 순서 바꾸기', min: 5 },
-  reviews: { title: '최근 리뷰 3개에 답글 달기', min: 10 },
-  news: { title: '플레이스 소식 1개 올리기', min: 5, href: '/mission/news' },
-  booking: { title: '네이버 예약 켜기', min: 10 },
-  coupon: { title: '첫 방문 쿠폰 만들기', min: 5 },
-  talk: { title: '톡톡 켜고 인사말 넣기', min: 5 },
-  keywords: { title: '대표 키워드 5개 넣기', min: 5 },
-  amenities: { title: '편의시설 체크하기', min: 2 },
-  'ig-photo': { title: '인스타 프로필 사진 바꾸기', min: 3 },
-  'ig-bio': { title: '인스타 소개에 대표 메뉴 넣기', min: 3 },
-  'ig-place': { title: '인스타 소개에 위치 넣기', min: 2 },
-  'ig-hours': { title: '인스타 소개에 영업시간 넣기', min: 2 },
-  'ig-link': { title: '인스타에 플레이스 링크 걸기', min: 2 },
-  'ig-posts': { title: '오늘 사진 게시물 1개 올리기', min: 10, href: '/mission/post' },
-  'ig-last': { title: '오늘 사진 게시물 1개 올리기', min: 10, href: '/mission/post' },
-  'ig-reels': { title: '15초 릴스 1개 만들기', min: 10, href: '/mission/reels' },
-  'ig-eng': { title: '최근 댓글에 답글 달기', min: 5, href: '/check#insta' },
-  'ig-grid': { title: '게시물 색감 하나로 맞추기', min: 5, href: '/check#insta' },
-}; // 가정값 (분)
-
-export type Todo = {
-  id: string;
-  title: string;
-  /** 어디서 하는지 한 줄 (스마트플레이스 · 인스타 · 미션) */
-  where: string;
-  minutes: number;
-  href: string;
-  done: boolean;
-  /** 코치 대화에서 추가한 일 */
-  coach?: boolean;
-  /** [했어요]로 끌 수 있는 점검 칸 */
-  gap?: boolean;
-};
-
-const WHERE_OF = (id: string, href?: string) => (href?.startsWith('/mission/') && !href.startsWith('/mission/fix') ? '코치가 만들어요' : id.startsWith('ig-') ? '인스타' : '스마트플레이스');
-
-/**
- * 홈 오늘 할 일 (최대 3개): ① 코치 대화에서 추가한 일 ② 점검 빈칸 급한 순 ③ 빈칸이 없으면 이번 주 미션.
- * 오늘 [했어요]로 끈 칸은 그날은 체크된 채로 남기고, 다음 날부터 다음 빈칸이 올라온다.
- */
-export function todayTodos(s: CoachState, plan: WeekPlan & { gaps: string[] }): Todo[] {
-  const today = demoToday(s);
-  const out: Todo[] = [];
-  for (const t of s.coachTodos ?? []) {
-    const done = t.id === 'xmas' ? s.mission.done : false;
-    if (done && t.addedDay < today) continue;
-    out.push({ id: `coach-${t.id}`, title: t.title, where: t.sub, minutes: t.minutes, href: t.href, done, coach: true });
-  }
-  if (!s.place && !s.insta) {
-    out.push({ id: 'check', title: '우리 가게 점검표 보기', where: '점검', minutes: TASK_MIN.check, href: '/check', done: false });
-    return out.slice(0, 3);
-  }
-  const { placeRows, igRows } = rowsOf({ ...s, selfFixed: undefined });
-  const raw = summary([...placeRows, ...igRows]).gaps;
-  const seen = new Set<string>();
-  for (const g of raw) {
-    const fixedDay = s.selfFixed?.[g.id];
-    if (fixedDay && fixedDay < today) continue;
-    const t = TODO_FOR[g.id];
-    if (!t || seen.has(t.title)) continue;
-    seen.add(t.title);
-    out.push({ id: g.id, title: t.title, where: WHERE_OF(g.id, t.href), minutes: t.min, href: t.href ?? `/mission/fix#${g.id}`, done: !!fixedDay, gap: true });
-  }
-  if (out.length < 3) {
-    for (const it of plan.items) {
-      if (it.id === 'xmas' || out.some((o) => o.title === it.title)) continue;
-      const st = planStatus(s, it, plan.gaps);
-      out.push({ id: `plan-${it.id}`, title: it.title, where: `이번 주 미션 · ${it.day}요일`, minutes: it.kind === 'reels' ? TASK_MIN.shoot : TASK_MIN.make + TASK_MIN.post, href: KIND_HREF[it.kind], done: st === 'posted' });
-    }
-  }
-  return out.slice(0, 3);
 }
 
 /** 처음 만나기 고민 → 오늘의 10분 약속 한 줄 */

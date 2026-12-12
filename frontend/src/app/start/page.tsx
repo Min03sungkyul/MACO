@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Bar, BrandLogo, Icon, IconBadge, Pic, ScoreRing, type IconName, type PicName } from '@/components/coach/glyphs';
+import { Bar, Icon, IconBadge, ScoreRing, type IconName } from '@/components/coach/glyphs';
 import { MacoLogo } from '@/components/coach/MacoLogo';
 import { SourceTag } from '@/components/coach/SourceTag';
 import { StoreFind } from '@/components/coach/start/StoreFind';
@@ -139,8 +139,8 @@ export default function StartPage() {
           <Display className="text-[28px]">운영하는 가게가<br />있으신가요?</Display>
           <p className="mt-2.5 text-[15px] text-body">가게에 맞춰 점검하고 이번 주 할 일을 골라 드려요.</p>
           <div className="mt-7 flex flex-col gap-3">
-            <BigChoice pic="pin" tone="accent" title="네, 우리 가게가 있어요" sub="네이버 지도에서 바로 찾아요" onClick={() => setScreen('find')} />
-            <BigChoice pic="cafe" tone="plain" title="안양 카페로 둘러보기" sub="동네 카페 사장님이 되어 체험해요" onClick={pickExample} />
+            <BigChoice icon="store" tone="accent" title="네, 우리 가게가 있어요" sub="지도에서 바로 골라요" onClick={() => setScreen('find')} />
+            <BigChoice icon="spark" tone="highlight" title="예시 가게로 테스트하기" sub="가상의 '안양 카페'로 둘러봐요" onClick={pickExample} />
           </div>
           <p className="mt-auto flex items-center justify-center gap-1.5 pt-8 text-[12px] text-sub"><Icon name="shield" className="size-4" />가게 공개 정보만 읽어요. 비밀번호는 받지 않아요.</p>
         </div>
@@ -150,7 +150,7 @@ export default function StartPage() {
         <div className="coach-rise mt-6 flex flex-col">
           <Display className="text-[28px]">우리 가게를 찾아 주세요</Display>
           <p className="mt-2.5 mb-5 text-[15px] text-body">이름을 치고 지도에서 골라요.</p>
-          <StoreFind onPick={(p) => { if (p.id === 'example') pickExample(); else { setPlace(p); setSignature(''); setScreen('confirm'); } }} onDemo={pickExample} />
+          <StoreFind onPick={(p) => { setPlace(p); setSignature(''); setScreen('confirm'); }} />
         </div>
       )}
 
@@ -159,7 +159,7 @@ export default function StartPage() {
           <Display className="text-[28px]">이 가게로<br />시작할게요</Display>
           <Panel className="mt-6 flex flex-col gap-4">
             <div className="flex items-center gap-3.5">
-              <span className="flex size-14 shrink-0 items-center justify-center rounded-[18px] bg-soft"><Pic name={place.id === 'example' ? 'cafe' : 'pin'} className="size-10" /></span>
+              <IconBadge name="store" tone="accent" size="lg" />
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-1.5 text-[19px] font-bold"><span className="truncate">{place.name}</span><SourceTag source={place.source} /></p>
                 <p className="mt-0.5 truncate text-[13px] text-sub">{place.category || '업종 없음'}</p>
@@ -239,12 +239,12 @@ function Login({ mode, onBack, onDone }: { mode: 'start' | 'login'; onBack: () =
       <div className="coach-rise flex flex-col gap-3" style={{ animationDelay: '120ms' }}>
         <button type="button" onClick={() => go('kakao')} disabled={!!busy}
           className="relative flex min-h-14 w-full items-center justify-center rounded-button bg-highlight text-[16px] font-bold text-ink transition active:scale-[.98]">
-          <BrandLogo name="kakao" className="absolute left-5 size-[22px]" />
+          <svg viewBox="0 0 24 24" className="absolute left-5 size-6" aria-hidden="true"><path fill="currentColor" d="M12 4C7 4 3 7.1 3 11c0 2.5 1.7 4.7 4.2 5.9l-.9 3.4c-.1.3.3.6.6.4l4-2.7h1.1c5 0 9-3.1 9-7S17 4 12 4Z" /></svg>
           {busy === 'kakao' ? '카카오 계정 확인 중…' : '카카오로 계속하기'}
         </button>
         <button type="button" onClick={() => go('google')} disabled={!!busy}
           className="relative flex min-h-14 w-full items-center justify-center rounded-button border-[1.5px] border-line bg-bg text-[16px] font-bold text-ink transition active:scale-[.98]">
-          <BrandLogo name="google" className="absolute left-5 size-[22px]" />
+          <span className="absolute left-5 flex size-6 items-center justify-center rounded-full border-2 border-accent text-[12px] font-black text-accent">G</span>
           {busy === 'google' ? 'Google 계정 확인 중…' : 'Google로 계속하기'}
         </button>
         <button type="button" onClick={() => go('guest')} disabled={!!busy} className="min-h-12 text-[15px] font-semibold text-sub underline underline-offset-4">로그인 없이 둘러보기</button>
@@ -256,12 +256,12 @@ function Login({ mode, onBack, onDone }: { mode: 'start' | 'login'; onBack: () =
 
 // ───────── 가게 고르기 큰 카드 ─────────
 
-function BigChoice({ pic, tone, title, sub, onClick }: { pic: PicName; tone: 'accent' | 'plain'; title: string; sub: string; onClick: () => void }) {
+function BigChoice({ icon, tone, title, sub, onClick }: { icon: IconName; tone: 'accent' | 'highlight'; title: string; sub: string; onClick: () => void }) {
   const box = tone === 'accent' ? 'bg-accent text-bg' : 'bg-bg text-ink';
-  const badge = tone === 'accent' ? 'bg-bg' : 'bg-soft';
+  const badge = tone === 'accent' ? 'bg-bg text-accent' : 'bg-highlight text-ink';
   return (
     <button type="button" onClick={onClick} className={`flex min-h-[112px] items-center gap-4 rounded-card p-5 text-left transition active:scale-[.98] ${box}`}>
-      <span className={`flex size-16 shrink-0 items-center justify-center rounded-[20px] ${badge}`}><Pic name={pic} className="size-11" /></span>
+      <span className={`flex size-14 shrink-0 items-center justify-center rounded-[18px] ${badge}`}><Icon name={icon} className="size-8" /></span>
       <span className="min-w-0 flex-1">
         <span className="block text-[18px] font-bold">{title}</span>
         <span className={`mt-1 block text-[14px] ${tone === 'accent' ? 'opacity-85' : 'text-sub'}`}>{sub}</span>
@@ -337,9 +337,6 @@ function Reading({ name, onDone }: { name: string; onDone: () => void }) {
 
 // ───────── 진단 결과 ─────────
 
-/** 수준 그림: 초급 새싹 → 중급 나무 → 고급 트로피 */
-const LEVEL_PIC: Record<Skill, PicName> = { beginner: 'seedling', intermediate: 'tree', advanced: 'trophy' };
-
 function Result({ name, skill, score, areas, onDone, onRetry }: {
   name: string; skill: Skill; score: number; areas: { label: string; icon: IconName; value: number }[]; onDone: () => void; onRetry: () => void;
 }) {
@@ -349,10 +346,7 @@ function Result({ name, skill, score, areas, onDone, onRetry }: {
     <main className="flex min-h-dvh flex-col gap-3 pt-8 pb-6">
       <div className="coach-rise">
         <p className="text-[14px] font-bold text-accent">진단 결과</p>
-        <div className="mt-1.5 flex items-end justify-between gap-3">
-          <Display className="text-[27px]">{name} 사장님은<br /><span className="text-accent">{info.label}</span>이에요</Display>
-          <Pic name={LEVEL_PIC[skill]} className="coach-pop size-[72px]" />
-        </div>
+        <Display className="mt-1.5 text-[27px]">{name} 사장님은<br /><span className="text-accent">{info.label}</span>이에요</Display>
       </div>
 
       <Panel className="coach-rise flex items-center gap-5" as="div">

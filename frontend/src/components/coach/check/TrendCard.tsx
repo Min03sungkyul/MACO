@@ -2,7 +2,7 @@
 
 /** 점검 ④: 검색 키워드 추세 (네이버 데이터랩 검색어 트렌드, 지난 8주 상대 지수) */
 import { useEffect, useMemo, useState } from 'react';
-import { SourceNote, SourceTag } from '@/components/coach/SourceTag';
+import { SourceTag } from '@/components/coach/SourceTag';
 import { Panel } from '@/components/coach/ui';
 import { fetchTrend } from '@/lib/connect/client';
 import type { Trend, Wrapped } from '@/lib/connect/types';
@@ -62,7 +62,7 @@ export function TrendCard() {
       )}
       {!r ? <div className="mt-3 h-[120px] animate-pulse rounded-[12px] bg-soft" /> : <Chart t={r.data} />}
       {r && <Reading t={r.data} />}
-      <SourceNote source={r?.source} note={r?.note} className="mt-2 text-[12px] text-sub" />
+      {r?.note && <p className="mt-2 text-[12px] text-sub">{r.note}</p>}
     </Panel>
   );
 }

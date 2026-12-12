@@ -329,7 +329,7 @@ export async function renderReel(opts: {
   return { blob, mime, duration: (performance.now() - t0) / 1000, url: URL.createObjectURL(blob) };
 }
 
-/** 사진 없이 해 보기: 장면 사진 3장을 그려 만든다 (안양 카페 사진 자리) */
+/** 키 없이 해 보기: 예시 사진 3장을 그려 만든다 (가게 사진 대신) */
 export async function exampleClips(): Promise<Clip[]> {
   const colors: Colors = { accent: token('--color-accent', 'royalblue'), highlight: token('--color-highlight', 'gold'), ink: token('--color-ink', 'black'), bg: token('--color-bg', 'white') };
   const font = fontFamily();
@@ -339,7 +339,7 @@ export async function exampleClips(): Promise<Clip[]> {
     ['☕', '매장 안', colors.ink],
   ];
   const out: Clip[] = [];
-  for (const [i, [emoji, label, bg]] of scenes.entries()) {
+  for (const [emoji, label, bg] of scenes) {
     const c = document.createElement('canvas');
     c.width = 720;
     c.height = 960;
@@ -358,11 +358,11 @@ export async function exampleClips(): Promise<Clip[]> {
     x.fillText(emoji, 360, 430);
     x.font = `800 56px ${font}`;
     x.fillStyle = 'white';
-    x.fillText(`장면 ${i + 1} · ${label}`, 360, 700);
+    x.fillText(`예시 사진 · ${label}`, 360, 700);
     const blob = await new Promise<Blob | null>((res) => c.toBlob(res, 'image/jpeg', 0.85));
     if (!blob) continue;
     const url = URL.createObjectURL(blob);
-    out.push({ kind: 'image', url, name: label, duration: 5, thumb: url });
+    out.push({ kind: 'image', url, name: `예시 ${label}`, duration: 5, thumb: url });
   }
   return out;
 }

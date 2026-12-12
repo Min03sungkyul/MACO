@@ -34,10 +34,10 @@ export function ScoreCard({ s, sc, cur, onPick }: { s: CoachState; sc: Score; cu
       </div>
 
       <div className="mt-4 grid grid-cols-3 gap-2">
-        <Area tab="place" cur={cur} onPick={onPick} icon="naver" iconCls="" label="플레이스" pct={sc.place.pct}
+        <Area tab="place" cur={cur} onPick={onPick} icon="naver" iconCls="bg-good text-bg" label="플레이스" pct={sc.place.pct}
           line1={cap ? `리뷰 ${cap.visitorReviews.toLocaleString()}` : `${sc.place.good}/${sc.place.total}칸`}
           line2={cap ? `블로그 ${cap.blogReviews.toLocaleString()}` : '캡처 전'} />
-        <Area tab="insta" cur={cur} onPick={onPick} icon="insta" iconCls="" label="인스타" pct={sc.insta.pct}
+        <Area tab="insta" cur={cur} onPick={onPick} icon="insta" iconCls="bg-insta text-bg" label="인스타" pct={sc.insta.pct}
           line1={ig ? `팔로워 ${ig.followers.toLocaleString()}` : `${sc.insta.good}/${sc.insta.total}칸`}
           line2={ig ? `한 달 ${ig.posts30d}개` : '확인 전'} />
         <Area tab="area" cur={cur} onPick={onPick} icon="map" iconCls="bg-highlight text-ink" label="우리 동네" pct={null}
@@ -49,15 +49,13 @@ export function ScoreCard({ s, sc, cur, onPick }: { s: CoachState; sc: Score; cu
 }
 
 function Area({ tab, cur, onPick, icon, iconCls, label, pct, line1, line2 }: {
-  tab: Tab; cur: Tab; onPick: (t: Tab) => void; icon: IconName; /** 비우면 브랜드 로고를 상자 없이 그대로 보여 준다 */ iconCls: string; label: string; pct: number | null; line1: string; line2: string;
+  tab: Tab; cur: Tab; onPick: (t: Tab) => void; icon: IconName; iconCls: string; label: string; pct: number | null; line1: string; line2: string;
 }) {
   const on = cur === tab;
   return (
     <button type="button" onClick={() => onPick(tab)} aria-pressed={on}
       className={`flex min-w-0 flex-col gap-1.5 rounded-[16px] border-[1.5px] p-2.5 text-left transition ${on ? 'border-accent bg-accent-soft' : 'border-transparent bg-soft'}`}>
-      {iconCls
-        ? <span className={`flex size-8 shrink-0 items-center justify-center rounded-[10px] ${iconCls}`}><Icon name={icon} className="size-5" /></span>
-        : <Icon name={icon} className="size-8" />}
+      <span className={`flex size-8 shrink-0 items-center justify-center rounded-[10px] ${iconCls}`}><Icon name={icon} className="size-5" /></span>
       <span className="text-[13px] leading-tight font-bold whitespace-nowrap">{label}</span>
       {pct != null ? (
         <>

@@ -36,7 +36,7 @@ export default function AdCheckPage() {
         <textarea id="ad-text" value={text} onChange={(e) => { setText(e.target.value.slice(0, 1000)); setChecked(false); }} rows={5} placeholder="예: [네이버 공식 협력사] 사장님, 플레이스 상위노출 1위 보장…"
           className="w-full resize-none rounded-[12px] bg-soft p-3 text-[15px] leading-relaxed outline-none placeholder:text-sub focus:ring-2 focus:ring-accent/40" />
         <div className="mt-2 flex flex-wrap gap-1.5">
-          <span className="self-center text-[12px] text-sub">자주 오는 문자:</span>
+          <span className="self-center text-[12px] text-sub">예시로 해 보기:</span>
           {AD_SAMPLES.map((t, i) => (
             <button key={t} type="button" onClick={() => { setText(t); setChecked(false); }} className={BTN.pill}>문자 {i + 1}</button>
           ))}

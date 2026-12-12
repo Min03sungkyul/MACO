@@ -6,13 +6,13 @@
  *   → QR 성적·배운 것(크리스마스를 할 때만) → 혼자 해 보기
  * - 한 달: 실행률(%) → 성장 추이(매출·플레이스 방문자·인스타 팔로워·QR, [숫자 넣기]) → 늘어난 이익·기본기 지도 → 달력·매출 주기(접기)
  * 시연 도구(4주 넘기기·초기화)는 설정 탭 "개발자·시연 설정"과 홈 ⋯ 로 옮겼다.
- * 값마다 출처(실제 · 입력 · 참고)를 붙인다 (안양 카페 시연 가게는 참고 표시 없음). QR로 확인된 것만 "효과"라고 말한다.
+ * 값마다 출처(실제 · 입력 · 예시)를 붙인다. QR로 확인된 것만 "효과"라고 말한다.
  */
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Icon, IconBadge, ScoreRing, type BadgeTone, type IconName } from '@/components/coach/glyphs';
 import { SourceTag } from '@/components/coach/SourceTag';
-import { BTN, CH_BG, Display, Panel, Segmented, Sheet, Stamp, Term, Won, useHash } from '@/components/coach/ui';
+import { BTN, CH_BG, Display, Ex, Panel, Segmented, Sheet, Stamp, Term, Won, useHash } from '@/components/coach/ui';
 import { instaMe, instaMedia } from '@/lib/connect/client';
 import { useKeys } from '@/lib/connect/keys';
 import type { InstaMedia, Source } from '@/lib/connect/types';
@@ -23,7 +23,7 @@ import {
   type Channel, type SkillState,
 } from '@/lib/coach/seed';
 import {
-  addDays, canLevelUp, confirmedProfit, dateLabel, demoToday, isDemoStore, qrByChannel, startDayOf, recordWeeks, setMetric, soloCount, update, useCoach, useMounted, weekStart,
+  addDays, canLevelUp, confirmedProfit, dateLabel, demoToday, qrByChannel, startDayOf, recordWeeks, setMetric, soloCount, update, useCoach, useMounted, weekStart,
   type CoachState, type ContentItem, type MetricKey,
 } from '@/lib/coach/state';
 
@@ -178,7 +178,7 @@ function WeekStrip({ s, monday, today }: { s: CoachState; monday: string; today:
 }
 
 /**
- * 게시물 성적표: 인스타 최근 게시물의 조회·저장·공유(연결 안 됐으면 안양 카페 값 · 실제 가게는 참고) + 무엇이 통했나 한 줄 + 이번 주 만든 것.
+ * 게시물 성적표: 인스타 최근 게시물의 조회·저장·공유(연결 안 됐으면 예시) + 무엇이 통했나 한 줄 + 이번 주 만든 것.
  * 저장·공유가 많은 주제를 기억해 다음 주 플랜이 다시 쓴다.
  */
 function ScoreBoard({ s, monday }: { s: CoachState; monday: string }) {
@@ -194,11 +194,9 @@ function ScoreBoard({ s, monday }: { s: CoachState; monday: string }) {
 
   const rows = media ? scoreRows(s, media.list).slice(0, 4) : [];
   const worked = media ? whatWorked(scoreRows(s, media.list)) : null;
-  const demo = isDemoStore(s);
-  // 실제 가게인데 인스타가 연결되지 않아 참고 값이면 다음 주 플랜에 쓰지 않는다 (안양 카페는 자기 값으로 본다)
-  const example = media?.source === 'example' && !demo;
+  const example = media?.source === 'example';
 
-  // 무엇이 통했나를 기억한다
+  // 무엇이 통했나를 기억한다 (예시면 다음 주 플랜에 쓰지 않음)
   useEffect(() => {
     if (!worked) return;
     if (s.worked?.topic === worked.topic && s.worked.text === worked.text && !!s.worked.example === example) return;
@@ -232,7 +230,7 @@ function ScoreBoard({ s, monday }: { s: CoachState; monday: string }) {
           </ul>
           {worked && (
             <p className="mt-2 rounded-[12px] bg-accent-soft px-3 py-2.5 text-[13px] leading-snug" data-testid="what-worked">
-              <b className="text-accent">무엇이 통했나</b> {example ? worked.text.replace('다음 주 플랜에 한 번 더 넣을게요.', '(참고 숫자예요. 인스타를 연결하면 우리 가게 숫자로 다음 주 플랜을 짜요)') : worked.text}
+              <b className="text-accent">무엇이 통했나</b> {example ? worked.text.replace('다음 주 플랜에 한 번 더 넣을게요.', '(예시 숫자예요. 연결하면 우리 가게 숫자로 다음 주 플랜을 짜요)') : worked.text}
             </p>
           )}
           {example && <p className="mt-1.5 text-[11px] text-sub">인스타를 연결하면 우리 가게 숫자로 바뀌어요 (설정).</p>}
@@ -248,7 +246,7 @@ function ScoreBoard({ s, monday }: { s: CoachState; monday: string }) {
             <li key={c.id} className="flex items-center gap-2 text-[13px]">
               <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${KIND_CLS[c.kind]}`}>{KIND_LABEL[c.kind]}</span>
               <span className="min-w-0 flex-1 truncate">{c.title}</span>
-              <span className="shrink-0 text-[11px] text-sub">{HOW_LABEL[c.how]}{c.example && !demo ? ' · 참고' : ''}</span>
+              <span className="shrink-0 text-[11px] text-sub">{HOW_LABEL[c.how]}{c.example ? ' · 예시' : ''}</span>
               {c.how === 'saved' && <button type="button" onClick={() => markPosted(c.id)} className="shrink-0 rounded-full bg-ink px-2 py-0.5 text-[11px] font-bold text-bg">올렸어요</button>}
             </li>
           ))}
@@ -282,7 +280,7 @@ function QrPanel({ s }: { s: CoachState }) {
   return (
     <Panel className="coach-rise p-4">
       <div className="flex items-center justify-between">
-        <p className="flex items-center gap-1.5 text-[15px] font-bold">크리스마스 예약 QR {ex && <SourceTag source="example" />}</p>
+        <p className="text-[15px] font-bold">크리스마스 예약 QR {ex && <Ex />}</p>
         <span className={`rounded-full px-2.5 py-1 text-[12px] font-bold ${judge.cls}`}>{judge.label}</span>
       </div>
       <div className="mt-2 flex items-end gap-3">
@@ -515,7 +513,7 @@ function Growth({ s }: { s: CoachState }) {
           );
         })}
       </ul>
-      <p className="mt-2 text-[12px] leading-relaxed text-sub">실제 = 연결된 API, 입력 = 사장님이 넣은 값, 참고 = 아직 기록이 없어 보여 드리는 흐름이에요. 숫자가 늘었다고 미션 덕분이라고 단정하진 않아요.</p>
+      <p className="mt-2 text-[12px] leading-relaxed text-sub">실제 = 연결된 API, 입력 = 사장님이 넣은 값, 예시 = 아직 기록이 없어 보여 드리는 흐름이에요. 숫자가 늘었다고 미션 덕분이라고 단정하진 않아요.</p>
 
       <Sheet open={open} onClose={() => setOpen(false)} title="이번 주 숫자 넣기">
         <MetricForm s={s} weeks={weeks} onDone={() => setOpen(false)} />
@@ -603,7 +601,6 @@ function Spark({ values, dashed, label }: { values: (number | null)[]; dashed: b
 }
 
 function SalesCycle({ s }: { s: CoachState }) {
-  const demo = isDemoStore(s);
   const weeks = recordWeeks(s);
   const [pos, setPos] = useState<string>(POS_GUIDES[0].id);
   const [fill8, setFill8] = useState(false);
@@ -625,8 +622,8 @@ function SalesCycle({ s }: { s: CoachState }) {
       <ol className="mt-3 flex flex-col gap-1 text-[14px] text-body">
         {guide.steps.map((t, i) => <li key={t}>{i + 1}. {t}</li>)}
       </ol>
-      <button type="button" onClick={upload} className={`${BTN.dark} mt-4 w-full`}>{demo ? '안양 카페 포스 파일 올리기' : '참고 흐름으로 보기'}</button>
-      <p className="mt-1.5 text-center text-[12px] text-sub">{demo ? '집계만 남기고 원본 파일은 버려요. 메뉴 이름은 포스마다 달라요.' : '포스 파일 읽기는 준비 중이에요. 다른 가게 흐름으로 먼저 보여 드려요.'}</p>
+      <button type="button" onClick={upload} className={`${BTN.dark} mt-4 w-full`}>예시 포스 파일 올리기</button>
+      <p className="mt-1.5 text-center text-[12px] text-sub">시연용 예시 파일이에요. 메뉴 이름은 포스마다 다를 수 있어요 [확인 필요].</p>
     </>
   );
 
@@ -648,10 +645,10 @@ function SalesCycle({ s }: { s: CoachState }) {
   return (
     <Panel className="coach-rise">
       <div className="flex items-center justify-between">
-        <p className="flex items-center gap-1.5 text-[17px] font-bold">매출 주기 <SourceTag source="example" /></p>
+        <p className="text-[17px] font-bold">매출 주기</p>
         <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${high ? 'bg-good-soft text-good' : 'bg-highlight-soft text-ink'}`}>{high ? '신뢰도 높음' : '신뢰도 낮음'}</span>
       </div>
-      <p className="mt-1 text-[13px] text-sub">{weeks}주 집계 · 원본 파일은 버렸어요</p>
+      <p className="mt-1 text-[13px] text-sub">{weeks}주 집계 · 원본 파일은 버렸어요 · 예시</p>
 
       <p className="mt-4 text-[14px] font-bold">요일별 평균 매출</p>
       <div className="mt-2 flex h-[120px] items-end gap-2" role="img" aria-label={SALES_WEEKDAY.map((d) => `${d.d} ${d.v}만 원`).join(', ')}>
@@ -676,7 +673,7 @@ function SalesCycle({ s }: { s: CoachState }) {
       </ul>
 
       <p className="mt-4 rounded-[14px] bg-highlight-soft px-4 py-3 text-[14px] leading-relaxed font-bold">비는 시간: 평일 오후 2~5시. <Term t="타임 오퍼" /> 미션 후보로 올려 둘게요.</p>
-      <p className="mt-3 text-[14px] leading-relaxed text-body">캠페인 기간 화요일 매출은 직전 4주 화요일 평균보다 12% 높았어요. 날씨·행사 같은 다른 이유가 섞였을 수 있어서 캠페인 덕분이라고 단정하진 않을게요.</p>
+      <p className="mt-3 text-[14px] leading-relaxed text-body">캠페인 기간 화요일 매출은 직전 4주 화요일 평균보다 12% 높았어요(예시). 날씨·행사 같은 다른 이유가 섞였을 수 있어서 캠페인 덕분이라고 단정하진 않을게요.</p>
       <p className="mt-2 text-[12px] text-sub">믿을 수 있는 정도: 4주 낮음 · 8주 높음</p>
 
       {!high && (fill8 ? posPicker : (
@@ -701,7 +698,7 @@ function MonthReport({ s, onLevelUp }: { s: CoachState; onLevelUp: () => void })
       <Panel className="coach-pop">
         <div className="flex items-center justify-between">
           <p className="text-[17px] font-bold">이번 캠페인으로 늘어난 이익</p>
-          <SourceTag source="example" />
+          <Ex />
         </div>
         <Display as="p" className="mt-2 text-[48px] leading-none text-accent tabular-nums">{profit >= 0 ? '+' : '−'}<Won v={Math.abs(profit)} /></Display>
         <div className="mt-4 rounded-[14px] bg-soft p-4 text-[14px] leading-relaxed text-body tabular-nums">
@@ -729,7 +726,7 @@ function MonthReport({ s, onLevelUp }: { s: CoachState; onLevelUp: () => void })
           <span className="text-[15px]">보조 지표: 플레이스 <Term t="저장" /> 수</span>
           <b className="text-[17px] text-good">+{MONTH_EXAMPLE.placeLift}%</b>
         </div>
-        <p className="mt-1 text-[12px] text-sub">함께 늘었지만 이 캠페인 덕분이라고 단정하지는 않아요.</p>
+        <p className="mt-1 text-[12px] text-sub">함께 늘었지만 이 캠페인 덕분이라고 단정하지는 않아요 (예시).</p>
       </Panel>
 
       <Panel className="coach-rise">

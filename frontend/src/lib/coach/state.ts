@@ -22,13 +22,8 @@ export type QrEvent = {
   at: number; // 실제 시각 (ms)
   example?: boolean; // 4주 넘기기로 채운 [예시]
   name?: string; // 픽업 때 부를 이름·별명 (선택)
-  /** 예약 확인·노쇼 방지 연락용 휴대폰 번호 (사장님 기기에서만 전체 번호, 그 밖은 가운데를 가린 010-****-1234) */
-  phone?: string;
   seq?: number; // 예약 번호 (AC-0001)
 };
-
-/** 코치가 대화에서 제안하고 사장님이 [할 일에 추가]한 일 (홈 오늘 할 일 맨 위, 미션 플랜 맨 앞) */
-export type CoachTodo = { id: 'xmas' | 'event'; title: string; sub: string; href: string; minutes: number; addedDay: string };
 
 /** 미션 탭에서 만든 콘텐츠 (릴스·게시물·소식·행사). 결과 탭 목록과 홈 숫자에 쓴다 */
 export type ContentKind = 'reels' | 'post' | 'news' | 'event';
@@ -116,18 +111,10 @@ export type CoachState = {
   metrics?: MetricRow[];
   /** 결과 탭에서 이번 주 리포트를 본 주 (그 주 월요일) */
   reportSeen?: string;
-  /** 홈 오늘 할 일에서 사장님이 [했어요]로 고친 점검 칸 (칸 id → 날짜). 다음 캡처가 들어오면 캡처 값을 따른다 */
-  selfFixed?: Record<string, string>;
-  /** 코치 대화에서 추가한 할 일 */
-  coachTodos?: CoachTodo[];
-  /** 손님 예약 전체 번호를 받을 때 쓰는 사장님 기기 열쇠 (이 기기에만 저장) */
-  ownerKey?: string;
 };
 
 const KEY = 'maco-coach-v1';
 const EXAMPLE_NAMES = ['김○○', '이○○', '박○○', '최○○', '정○○', '한○○'];
-/** 기록 채우기로 만든 예약의 번호 (가운데를 가린 모양, 실제 번호가 아니다) */
-const FILL_PHONES = ['010-****-2481', '010-****-7730', '010-****-1956', '010-****-4302', '010-****-8814', '010-****-6127'];
 
 function randomId(n = 8) {
   const abc = 'abcdefghijkmnpqrstuvwxyz23456789';
@@ -244,33 +231,11 @@ export const patch = {
 /** 손님 QR 예약을 합친다 (id로 중복 제거) */
 export function addQrEvents(events: QrEvent[]) {
   const cur = read();
-  const have = new Map(cur.qr.map((e) => [e.id, e]));
+  const have = new Set(cur.qr.map((e) => e.id));
   const fresh = events.filter((e) => e && !have.has(e.id));
-  // 가린 번호로 먼저 들어온 예약은 전체 번호가 오면 바꾼다
-  const full = new Map(events.filter((e) => e?.phone && !e.phone.includes('*') && have.get(e.id)?.phone !== e.phone && have.has(e.id)).map((e) => [e.id, e.phone]));
-  if (!fresh.length && !full.size) return 0;
-  update((s) => ({ ...s, qr: [...s.qr.map((e) => (full.has(e.id) ? { ...e, phone: full.get(e.id) } : e)), ...fresh].sort((a, b) => a.at - b.at) }));
+  if (!fresh.length) return 0;
+  update((s) => ({ ...s, qr: [...s.qr, ...fresh].sort((a, b) => a.at - b.at) }));
   return fresh.length;
-}
-
-/** 시연 가게(안양 카페)인가. 가게를 고르기 전에도 시연 가게로 본다 */
-export function isDemoStore(s: Pick<CoachState, 'place'>) {
-  return !s.place || s.place.id === 'example';
-}
-
-/** 홈 오늘 할 일 [했어요] / 되돌리기 */
-export function setSelfFixed(id: string, on: boolean) {
-  update((s) => {
-    const next = { ...(s.selfFixed ?? {}) };
-    if (on) next[id] = demoToday(s);
-    else delete next[id];
-    return { ...s, selfFixed: next };
-  });
-}
-
-/** 코치 제안을 할 일에 넣는다 (같은 id는 한 번만) */
-export function addCoachTodo(t: Omit<CoachTodo, 'addedDay'>) {
-  update((s) => (s.coachTodos?.some((x) => x.id === t.id) ? s : { ...s, coachTodos: [...(s.coachTodos ?? []), { ...t, addedDay: demoToday(s) }] }));
 }
 
 /** 처음부터 다시 (영상 다시 찍기). 방 번호는 새로 만든다 */
@@ -440,7 +405,7 @@ export function skipFourWeeks() {
     (Object.keys(MONTH_EXAMPLE.qrTarget) as Channel[]).forEach((ch) => {
       for (let i = by[ch]; i < MONTH_EXAMPLE.qrTarget[ch]; i++) {
         t += 3_600_000 * 7;
-        fill.push({ id: `ex-${ch}-${i}`, channel: ch, product: 'cake', qty: 1, amount: XMAS.price, pickup: XMAS.pickups[i % XMAS.pickups.length], at: t, example: true, name: EXAMPLE_NAMES[fill.length % EXAMPLE_NAMES.length], phone: FILL_PHONES[fill.length % FILL_PHONES.length] });
+        fill.push({ id: `ex-${ch}-${i}`, channel: ch, product: 'cake', qty: 1, amount: XMAS.price, pickup: XMAS.pickups[i % XMAS.pickups.length], at: t, example: true, name: EXAMPLE_NAMES[fill.length % EXAMPLE_NAMES.length] });
       }
     });
     const logs: CloseLog[] = [];

@@ -53,6 +53,11 @@ export function Stamp({ label = '혼자', size = 52, tone = 'accent' }: { label?
   return <span className={`inline-flex shrink-0 -rotate-6 items-center justify-center rounded-full font-display ${c}`} style={{ width: size, height: size, fontSize: size * 0.28 }}><span className="glyph-mid">{label}</span></span>;
 }
 
+/** 아직 재지 않은 숫자 표시 (기획서: 화면과 영상 모두 "예시"로 표시) */
+export function Ex({ label = '예시' }: { label?: string }) {
+  return <span className="ml-1 inline-flex shrink-0 items-center rounded-[6px] px-1 align-middle text-[11px] leading-[16px] font-medium text-sub">{label}</span>;
+}
+
 export function Eyebrow({ children, tone = 'sub' }: { children: ReactNode; tone?: 'sub' | 'accent' | 'achieve' | 'onDark' }) {
   const c = { sub: 'text-sub', accent: 'text-accent', achieve: 'text-achieve-text', onDark: 'text-deep-sub' }[tone];
   return <p className={`text-xs font-bold tracking-wide ${c}`}>{children}</p>;
