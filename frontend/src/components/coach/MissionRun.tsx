@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useGoBack } from '@/lib/coach/nav';
 import { useState, type ReactElement, type ReactNode } from 'react';
 import { CHANNELS, JUDGE, MISSIONS, POST_BADGES, STAFF_MESSAGE, STORE, TONES, XMAS, XMAS_POST, type Channel } from '@/lib/coach/seed';
 import { Icon } from './glyphs';
@@ -42,7 +42,7 @@ type Tab = 'post' | 'pop' | 'race';
 export function MissionRun({ id }: { id: string }) {
   const s = useCoach();
   const mounted = useMounted();
-  const router = useRouter();
+  const goBack = useGoBack('/mission');
   const hash = useHash();
   const [tabPick, setTab] = useState<Tab | null>(null);
   const tab: Tab = tabPick ?? (hash === 'race' ? 'race' : hash === 'pop' ? 'pop' : hash === 'post' ? 'post' : s.mission.done ? 'race' : 'post');
@@ -100,7 +100,7 @@ export function MissionRun({ id }: { id: string }) {
     <main className="flex flex-col gap-3 pb-4">
       <header className="flex items-start justify-between gap-3 pt-4">
         <div className="min-w-0">
-          <button type="button" onClick={() => router.push('/mission')} className="-ml-1 flex min-h-8 items-center gap-1 text-[14px] text-sub">‹ 이번 주 미션</button>
+          <button type="button" onClick={goBack} className="-ml-1 flex min-h-8 items-center gap-1 text-[14px] text-sub">‹ 이전</button>
           <Display className="mt-1 text-[28px]">크리스마스 사전예약</Display>
         </div>
         <button type="button" onClick={() => setWhyOpen(true)} className={`${BTN.pill} mt-6 shrink-0`}>왜 이 미션?</button>
@@ -473,8 +473,8 @@ function Finish({ onClose, onRace }: { onClose: () => void; onRace: () => void }
 }
 
 function Back() {
-  const router = useRouter();
-  return <button type="button" aria-label="뒤로" onClick={() => router.push('/mission')} className="-ml-2 flex size-11 items-center justify-center"><Icon name="chevron" className="size-6 rotate-180" /></button>;
+  const goBack = useGoBack('/mission');
+  return <button type="button" aria-label="뒤로" onClick={goBack} className="-ml-2 flex size-11 items-center justify-center"><Icon name="chevron" className="size-6 rotate-180" /></button>;
 }
 
 function Missing() {

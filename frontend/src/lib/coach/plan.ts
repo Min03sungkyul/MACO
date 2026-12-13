@@ -51,26 +51,57 @@ function planKey(s: CoachState, gaps: string[]) {
 
 export type WeekPlan = { items: PlanItem[]; source: Source | 'rule'; key: string; fresh: boolean };
 
-/** 지금 보여 줄 플랜: 저장된 것이 이번 주·지금 빈칸과 맞으면 그것, 아니면 규칙 플랜 */
+/**
+ * 플랜을 그 주 동안 고정하는 기준: 주 · 크리스마스 행사를 담았는지 · 수준.
+ * 빈칸을 고치거나 글을 올릴 때마다 플랜이 바뀌면 한 일이 목록에서 사라져서 (사용자 평가 12/13), 빈칸·잘된 주제는 기준에서 뺀다.
+ * 빈칸으로 다시 짜려면 [플랜 다시 짜기]·[이 빈칸으로 이번 주 플랜 받기]를 누른다 (refreshPlan).
+ */
+function lockOf(key: string) {
+  const p = key.split('|');
+  return [p[0], p[4], p[6]].join('|');
+}
+
+/** 이번 주에 저장된 플랜 */
+function savedPlan(s: CoachState) {
+  return s.plan?.week === weekStart(demoToday(s)) && s.plan.items.length ? s.plan : undefined;
+}
+
+/** 다시 짤 때: 이미 시작한 항목(만듦·올림·했음)은 남기고, 나머지 자리를 새 플랜으로 채운다 */
+function keepStarted(s: CoachState, old: PlanItem[] | undefined, next: PlanItem[], gaps: string[]): PlanItem[] {
+  const kept = (old ?? []).filter((it) => planStatus(s, it, gaps) !== 'todo');
+  const rest = next.filter((it) => !kept.some((k) => k.id === it.id || (k.kind === it.kind && k.topic === it.topic)));
+  return [...kept, ...rest]
+    .slice(0, Math.max(next.length, kept.length))
+    .sort((a, b) => DAYS.indexOf(a.day) - DAYS.indexOf(b.day));
+}
+
+/** 지금 보여 줄 플랜: 이번 주에 받은 플랜이 있으면 그대로(고정), 없으면 규칙 플랜 */
 export function planNow(s: CoachState, gaps = gapIds(s)): WeekPlan {
   const key = planKey(s, gaps);
-  if (s.plan?.key === key && s.plan.items.length) return { items: s.plan.items, source: s.plan.source, key, fresh: true };
-  return { items: buildPlan(planInput(s, gaps)), source: 'rule', key, fresh: false };
+  const saved = savedPlan(s);
+  if (saved && lockOf(saved.key) === lockOf(key)) return { items: saved.items, source: saved.source, key, fresh: true };
+  return { items: keepStarted(s, saved?.items, buildPlan(planInput(s, gaps)), gaps), source: 'rule', key, fresh: false };
 }
 
 const inflight = new Set<string>();
+/** 마지막으로 시작한 플랜 요청 번호. 늦게 끝난 옛 요청이 새 플랜을 덮어쓰지 않게 한다 */
+let latest = 0;
 
-/** 코치(AI)에게 이번 주 플랜을 받아 저장한다. 키가 없으면 규칙 플랜이 예시로 저장된다 */
+/** 코치(AI)에게 이번 주 플랜을 받아 저장한다. 키가 없으면 규칙 플랜이 예시로 저장된다. 이미 시작한 항목은 남긴다 */
 export async function refreshPlan(s: CoachState, gaps = gapIds(s)) {
   const key = planKey(s, gaps);
   if (inflight.has(key)) return;
   inflight.add(key);
+  const mine = ++latest;
   try {
     const input = planInput(s, gaps);
     const done = (s.contents ?? []).slice(-5).map((c) => c.title);
     const r = await runAiTask('week-plan', { ...input, topics: TOPICS, store: storeBrief(s), done });
-    const items = mergePlan(r.data.items, buildPlan(input));
-    update((st) => ({ ...st, plan: { week: weekStart(demoToday(st)), items, source: r.source, key } }));
+    if (mine !== latest) return;
+    update((st) => {
+      const items = keepStarted(st, savedPlan(st)?.items, mergePlan(r.data.items, buildPlan(input)), gapIds(st));
+      return { ...st, plan: { week: weekStart(demoToday(st)), items, source: r.source, key } };
+    });
   } finally {
     inflight.delete(key);
   }
@@ -110,6 +141,8 @@ export function planContents(s: CoachState, item: PlanItem, monday = weekStart(d
 
 export function planStatus(s: CoachState, item: PlanItem, gaps: string[]): PlanStatus {
   if (item.id === 'xmas') return s.mission.done ? 'posted' : s.mission.accepted ? 'made' : 'todo';
+  // 인스타를 아직 점검하지 않았으면 빈칸이 '모름'이라 끝난 게 아니다 (먼저 프로필 점검부터)
+  if (item.kind === 'fix' && item.topic === 'ig-bio' && !s.insta) return 'todo';
   if (item.kind === 'fix') return gaps.includes(item.topic) || (item.topic === 'ig-bio' && gaps.some((g) => g.startsWith('ig-') && g !== 'ig-posts' && g !== 'ig-last')) ? 'todo' : 'posted';
   const pool = planContents(s, item);
   if (!pool.length) return 'todo';
@@ -124,7 +157,9 @@ export function startPlan(item: PlanItem) {
     missionDay: st.missionDay ?? demoToday(st),
     mission: item.id === 'xmas' ? { ...st.mission, accepted: true } : st.mission,
   }));
-  return item.id === 'xmas' ? '/mission/xmas' : KIND_HREF[item.kind];
+  if (item.id === 'xmas') return '/mission/xmas';
+  // 정보 채우기는 그 빈칸 하나만 보이게 빈칸 id를 붙인다 (/mission/fix#price)
+  return item.kind === 'fix' && item.topic ? `${KIND_HREF.fix}#${item.topic}` : KIND_HREF[item.kind];
 }
 
 /** 휴대폰에 저장한 콘텐츠를 "올렸어요"로 */

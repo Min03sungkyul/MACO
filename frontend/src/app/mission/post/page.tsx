@@ -1,10 +1,11 @@
 'use client';
 
 /** 인스타 사진 게시물 자동: 사진 1장 → AI 문구·캡션·해시태그 → 문구 얹은 이미지 → 바로 올리기·저장·공유 */
-import { useRouter } from 'next/navigation';
+import { useGoBack } from '@/lib/coach/nav';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { trendKeywords } from '@/components/coach/check/TrendCard';
 import { composePost } from '@/components/coach/post/compose';
+import { PostedCheck } from '@/components/coach/PostedCheck';
 import { PublishBox } from '@/components/coach/PublishBox';
 import { exampleClips } from '@/components/coach/reels/render';
 import { SourceNote, SourceTag } from '@/components/coach/SourceTag';
@@ -19,7 +20,7 @@ const TOPICS = ['오늘의 메뉴', '새 메뉴', '시즌 한정', '가게 소�
 
 export default function PostPage() {
   const s = useCoach();
-  const router = useRouter();
+  const goBack = useGoBack('/mission');
   const brief = storeBrief(s);
   const fileRef = useRef<HTMLInputElement>(null);
   const [photo, setPhoto] = useState<string>('');
@@ -65,7 +66,7 @@ export default function PostPage() {
 
   return (
     <main className="flex flex-col gap-3 pt-4">
-      <button type="button" onClick={() => router.push('/mission')} className="-ml-1 flex min-h-8 items-center gap-1 self-start text-[14px] text-sub">‹ 미션</button>
+      <button type="button" onClick={goBack} className="-ml-1 flex min-h-8 items-center gap-1 self-start text-[14px] text-sub">‹ 이전</button>
       <header>
         <p className="text-[14px] text-sub">인스타 사진 게시물</p>
         <Display className="mt-1.5 text-[26px]"><span className="text-accent">사진 한 장</span>이면<br />문구 얹은 게시물로</Display>
@@ -121,7 +122,7 @@ export default function PostPage() {
               <PublishBox blob={img.blob} kind="image" caption={caption} filename="maco-post.jpg" onDone={(how, link, mediaId) => setContentId(saveContent(contentId, { kind: 'post', title: `${plan.headline} 게시물`, how, link, mediaId, caption }))} />
             </div>
           )}
-          {contentId && <p className="coach-fade mt-2 text-center text-[13px] font-semibold text-good">✓ 결과 탭 &lsquo;올린 콘텐츠&rsquo;에 기록했어요</p>}
+          {contentId && <PostedCheck id={contentId} />}
         </Panel>
       )}
     </main>

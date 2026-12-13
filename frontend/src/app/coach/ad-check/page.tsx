@@ -4,14 +4,14 @@
  * 광고 문자 감별 (기획서 9장, Figma 코치). AI가 아닌 규칙(정규식 5가지)으로 위험 신호를 찾는다.
  * 문자는 이 기기에서만 검사하고 어디에도 보내지 않는다.
  */
-import { useRouter } from 'next/navigation';
+import { useGoBack } from '@/lib/coach/nav';
 import { useState } from 'react';
 import { AdSignals, adHits } from '@/components/coach/AdSignals';
 import { BTN, Display, Panel } from '@/components/coach/ui';
 import { AD_SAMPLES } from '@/lib/coach/content';
 
 export default function AdCheckPage() {
-  const router = useRouter();
+  const goBack = useGoBack('/mission#coach');
   const [text, setText] = useState('');
   const [checked, setChecked] = useState(false);
   const n = adHits(text).filter((h) => h.match).length;
@@ -22,7 +22,7 @@ export default function AdCheckPage() {
   return (
     <main className="flex flex-col gap-3 pb-6">
       <header className="flex h-14 items-center gap-1">
-        <button type="button" aria-label="뒤로" onClick={() => router.push('/mission#coach')} className="-ml-2 flex size-10 items-center justify-center text-[24px]">‹</button>
+        <button type="button" aria-label="뒤로" onClick={goBack} className="-ml-2 flex size-10 items-center justify-center text-[24px]">‹</button>
         <h1 className="text-[20px] font-extrabold">광고 문자 감별</h1>
       </header>
 

@@ -5,6 +5,7 @@ import { useEffect, useSyncExternalStore, type ReactNode } from 'react';
 import { IS_MOCK } from '@/lib/api/client';
 import { getToken } from '@/lib/auth';
 import { CoachLive } from '@/components/coach/CoachLive';
+import { useNavTrack } from '@/lib/coach/nav';
 import { TaskBar } from '@/components/uxtest/TaskBar';
 import { useUxDb } from '@/lib/uxtest/store';
 import { TabBar } from './TabBar';
@@ -34,6 +35,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const customer = path.startsWith('/c/');
   // 사용자 평가 중에는 목업 안내를 숨긴다 (참가자가 헷갈리지 않게)
   const inUxTest = !!useUxDb().activeId;
+  // 이전 버튼이 바로 전 화면으로 돌아갈 수 있게 앱 안 이동을 센다 (lib/coach/nav.ts)
+  useNavTrack();
 
   useEffect(() => {
     if (!isPublic && !hasToken) router.replace('/login');

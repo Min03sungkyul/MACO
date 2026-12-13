@@ -12,7 +12,7 @@ import { useState } from 'react';
 import { Bar, Icon, KIND_ICON, Pic, type IconName, type PicName } from '@/components/coach/glyphs';
 import { BTN, Display, Panel, Term } from '@/components/coach/ui';
 import type { MissionKind, PlanItem } from '@/lib/connect/types';
-import { planStatus, refreshPlan, startPlan, statusText, todayIndex, useWeekPlan } from '@/lib/coach/plan';
+import { markPosted, planContents, planStatus, refreshPlan, startPlan, statusText, todayIndex, useWeekPlan } from '@/lib/coach/plan';
 import { SKILL_LABEL, skillOf } from '@/lib/coach/planRules';
 import { LEVEL2_OPTIONS, XMAS } from '@/lib/coach/seed';
 import { canLevelUp, dDay, remaining, update, useCoach, useMounted } from '@/lib/coach/state';
@@ -50,6 +50,8 @@ export default function MissionPage() {
   const ti = todayIndex(s);
   const d = dDay(s, XMAS.deadline);
   const statuses = plan.items.map((it) => planStatus(s, it, plan.gaps));
+  // 만들고 휴대폰에 저장만 한 콘텐츠 (올렸어요를 누르면 완료)
+  const saved = plan.items.map((it, i) => (statuses[i] === 'made' && it.kind !== 'event' ? planContents(s, it).find((c) => c.how === 'saved') : undefined));
   const doneN = statuses.filter((x) => x === 'posted').length;
   const skill = skillOf(s.profile.experience);
 
@@ -88,9 +90,9 @@ export default function MissionPage() {
             const today = DAYS.indexOf(it.day) === ti;
             const hot = st !== 'posted' && (today || (i === 0 && st === 'todo'));
             return (
-              <li key={it.id} className="border-b border-line last:border-0">
+              <li key={it.id} className="flex items-center gap-2 border-b border-line last:border-0">
                 <button type="button" onClick={() => start(it)}
-                  className="flex min-h-16 w-full items-center gap-3 py-3 text-left transition active:opacity-70">
+                  className="flex min-h-16 min-w-0 flex-1 items-center gap-3 py-3 text-left transition active:opacity-70">
                   <Pic name={st === 'posted' ? 'done' : picOf(it)} className="size-11" />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1.5 text-[12px] font-bold">
@@ -101,10 +103,14 @@ export default function MissionPage() {
                     <span className={`mt-0.5 block text-[16px] leading-snug font-bold ${st === 'posted' ? 'text-sub line-through' : ''}`}>{it.title}</span>
                     <span className="mt-0.5 block truncate text-[12px] text-sub">{it.why}</span>
                   </span>
-                  <span className={`shrink-0 ${st === 'posted' ? BTN.pill.replace('text-ink', 'text-good') : hot ? BTN.pill.replace('bg-soft text-ink', 'bg-accent text-bg') : BTN.pill}`}>
+                  {!saved[i] && <span className={`shrink-0 ${st === 'posted' ? BTN.pill.replace('text-ink', 'text-good') : hot ? BTN.pill.replace('bg-soft text-ink', 'bg-accent text-bg') : BTN.pill}`}>
                     {st === 'posted' ? '완료' : st === 'made' ? statusText(it, st) : '하기'}
-                  </span>
+                  </span>}
                 </button>
+                {/* 만들어 저장만 한 콘텐츠: 여기서 바로 [올렸어요] (결과 탭까지 가지 않게) */}
+                {saved[i] && (
+                  <button type="button" onClick={() => markPosted(saved[i]!.id)} className="shrink-0 rounded-full bg-ink px-3 py-2 text-[13px] font-bold text-bg">올렸어요</button>
+                )}
               </li>
             );
           })}

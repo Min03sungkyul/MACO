@@ -3,6 +3,7 @@
 /** 점검: 요약 카드와 판정표 (플레이스·인스타 공용). 칸을 누르면 이유·기준·고치는 곳이 나온다 */
 import Link from 'next/link';
 import { useState } from 'react';
+import { Icon } from '@/components/coach/glyphs';
 import { SourceTag } from '@/components/coach/SourceTag';
 import { Panel } from '@/components/coach/ui';
 import { FIX_GUIDE, STATUS_TEXT, type Row, type Status } from '@/lib/coach/checkRules';
@@ -66,6 +67,7 @@ export function AuditTable({ rows, title = '판정표' }: { rows: Row[]; title?:
         <p className="text-[15px] font-bold">{title} <span className="text-[13px] font-semibold text-sub">{showAll ? `${rows.length}칸` : `빈칸 ${gaps.length}개`}</span></p>
         {gaps.length > 0 && <button type="button" onClick={() => setAll(!all)} className="min-h-9 text-[13px] font-bold text-accent">{all ? '빈칸만' : '전체 보기'}</button>}
       </div>
+      <p className="px-3 pb-1 text-[12px] text-sub">칸을 누르면 이유·기준·고치는 곳이 나와요.</p>
       {groups.map((g) => {
         const list = shown.filter((r) => r.group === g);
         if (!list.length) return null;
@@ -78,11 +80,13 @@ export function AuditTable({ rows, title = '판정표' }: { rows: Row[]; title?:
                 const guide = FIX_GUIDE[r.id];
                 return (
                   <li key={r.id}>
-                    <button type="button" onClick={() => setOpen(on ? null : r.id)} aria-expanded={on} className="grid w-full grid-cols-[22px_96px_1fr_auto] items-center gap-2 px-3 py-2.5 text-left">
+                    <button type="button" onClick={() => setOpen(on ? null : r.id)} aria-expanded={on} className="grid w-full grid-cols-[22px_96px_1fr_auto_16px] items-center gap-2 px-3 py-2.5 text-left">
                       <StatusDot status={r.status} size={20} />
                       <span className="text-[14px] font-bold">{r.label}</span>
                       <span className={`min-w-0 truncate text-[13px] ${r.status === 'good' ? 'text-body' : TEXT[r.status]}`}>{r.status === 'unknown' ? '확인 전' : r.value}</span>
                       <SourceTag source={r.source} />
+                      {/* 누르면 이유·기준·고치는 곳이 열린다는 표시 */}
+                      <Icon name="chevron" className={`size-4 text-sub transition ${on ? 'rotate-90' : ''}`} />
                     </button>
                     {on && (
                       <div className="coach-fade mx-3 mb-3 rounded-input bg-soft p-3 text-[13px] leading-relaxed">

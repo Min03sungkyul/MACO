@@ -247,7 +247,7 @@ function Login({ mode, onBack, onDone }: { mode: 'start' | 'login'; onBack: () =
     <main className="flex min-h-dvh flex-col pt-4 pb-[calc(env(safe-area-inset-bottom)+24px)]">
       <button type="button" onClick={onBack} aria-label="이전" className="-ml-2 flex size-10 items-center justify-center rounded-full"><Icon name="chevron" className="size-6 rotate-180" /></button>
       <div className="coach-rise flex flex-1 flex-col items-center justify-center text-center">
-        <span className="flex size-20 items-center justify-center rounded-sheet bg-accent text-bg shadow-float"><MacoLogo className="h-5 w-auto" /></span>
+        <span className="flex size-20 items-center justify-center rounded-sheet bg-accent text-bg shadow-float"><MacoLogo className="h-3.5 w-auto" /></span>
         <Display className="mt-6 text-[28px]">{mode === 'login' ? <>다시 오셨군요!<br /><span className="text-accent">이어서</span> 해요</> : <><span className="text-accent">3초</span> 만에<br />시작해요</>}</Display>
         <p className="mt-2.5 text-copy text-body">가게 정보와 진단 결과를 계정에 저장해요.</p>
       </div>

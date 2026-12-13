@@ -8,6 +8,7 @@
  */
 import Link from 'next/link';
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import QRCode from 'qrcode';
 import { GLOSSARY, STUCK } from '@/lib/coach/content';
 import { Icon } from './glyphs';
@@ -170,8 +171,9 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
-  if (!open) return null;
-  return (
+  if (!open || typeof document === 'undefined') return null;
+  // 앱 틀(.coach-app) 바로 아래에 띄운다: 움직이는(coach-rise) 카드 안에 있으면 fixed가 카드에 갇혀 시트 위쪽이 화면 밖으로 잘린다 (색 토큰은 .coach-app 안이라 body가 아닌 여기로)
+  return createPortal(
     <div className="coach-fade fixed inset-0 z-50 flex items-end justify-center bg-overlay" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}
         className="coach-sheet max-h-[85dvh] w-full max-w-app overflow-y-auto rounded-t-sheet bg-bg px-5 pt-2.5 pb-[calc(env(safe-area-inset-bottom)+24px)] shadow-sheet">
@@ -184,7 +186,8 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.querySelector('.coach-app') ?? document.body,
   );
 }
 

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useGoBack } from '@/lib/coach/nav';
 import { useState } from 'react';
 import { Panel, Sheet } from '@/components/coach/ui';
 import { MISSIONS, PRINCIPLE_STEPS } from '@/lib/coach/seed';
@@ -10,14 +10,14 @@ import { useCoach } from '@/lib/coach/state';
 /** ③-1 전략 미션 목록 (Figma ③-1). 앱 사용법이 아니라 마케팅 원리를 익히는 미션 6개 */
 export default function MissionAllPage() {
   const s = useCoach();
-  const router = useRouter();
+  const goBack = useGoBack('/mission');
   const [other, setOther] = useState<string | null>(null);
   const picked = MISSIONS.find((m) => m.id === other);
 
   return (
     <main className="flex flex-col gap-3 pb-4">
       <header className="flex h-14 items-center gap-1">
-        <button type="button" aria-label="뒤로" onClick={() => router.push('/mission')} className="-ml-2 flex size-10 items-center justify-center text-[24px]">‹</button>
+        <button type="button" aria-label="뒤로" onClick={goBack} className="-ml-2 flex size-10 items-center justify-center text-[24px]">‹</button>
         <h1 className="text-title font-extrabold">전략 미션</h1>
       </header>
       <p className="px-1 text-[15px] leading-relaxed text-body">앱 사용법이 아니라 마케팅 원리를 익히는 미션이에요. 코치가 점검 결과를 보고 한 주에 하나씩 골라 드려요.</p>
