@@ -5,6 +5,7 @@ import { useGoBack } from '@/lib/coach/nav';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { trendKeywords } from '@/components/coach/check/TrendCard';
 import { composePost } from '@/components/coach/post/compose';
+import { PostedCheck } from '@/components/coach/PostedCheck';
 import { PublishBox } from '@/components/coach/PublishBox';
 import { exampleClips } from '@/components/coach/reels/render';
 import { SourceNote, SourceTag } from '@/components/coach/SourceTag';
@@ -121,7 +122,7 @@ export default function PostPage() {
               <PublishBox blob={img.blob} kind="image" caption={caption} filename="maco-post.jpg" onDone={(how, link, mediaId) => setContentId(saveContent(contentId, { kind: 'post', title: `${plan.headline} 게시물`, how, link, mediaId, caption }))} />
             </div>
           )}
-          {contentId && <p className="coach-fade mt-2 text-center text-[13px] font-semibold text-good">✓ 결과 탭 &lsquo;올린 콘텐츠&rsquo;에 기록했어요</p>}
+          {contentId && <PostedCheck id={contentId} />}
         </Panel>
       )}
     </main>

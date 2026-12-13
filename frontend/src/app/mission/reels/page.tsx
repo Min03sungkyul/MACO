@@ -9,6 +9,7 @@
 import { useGoBack } from '@/lib/coach/nav';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { trendKeywords } from '@/components/coach/check/TrendCard';
+import { PostedCheck } from '@/components/coach/PostedCheck';
 import { PublishBox } from '@/components/coach/PublishBox';
 import { exampleClips, renderReel, sanitizePlan, type Clip, type RenderResult } from '@/components/coach/reels/render';
 import { SourceNote, SourceTag } from '@/components/coach/SourceTag';
@@ -357,7 +358,7 @@ export default function ReelsPage() {
           <div className="mt-3">
             <PublishBox blob={out.blob} kind="reels" caption={caption} filename={`maco-reels.${out.mime.startsWith('video/mp4') ? 'mp4' : 'webm'}`} onDone={record} />
           </div>
-          {mounted && contentId && <p className="coach-fade mt-2 text-center text-[13px] font-semibold text-good">✓ 이번 주 플랜과 결과 탭에 기록했어요</p>}
+          {mounted && contentId && <PostedCheck id={contentId} />}
         </Panel>
       )}
     </main>
