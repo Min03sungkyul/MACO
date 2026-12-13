@@ -18,10 +18,18 @@ import { BTN, LineTabs, ListRow, Panel, Stat } from '@/components/coach/ui';
 import { instaMe, serverStatus } from '@/lib/connect/client';
 import { useKeys } from '@/lib/connect/keys';
 import { splitWeek, startPlan, statusText, streakWeeks, todayDay, todayTodos, useWeekPlan, type Todo } from '@/lib/coach/plan';
-import { SKILL_LABEL, skillOf } from '@/lib/coach/planRules';
+import { SKILL_LABEL, skillOf, TASK_MIN } from '@/lib/coach/planRules';
 import { checkScore } from '@/lib/coach/score';
 import { XMAS } from '@/lib/coach/seed';
 import { canLevelUp, contentsInWeek, demoToday, isDemoStore, setMetric, setSelfFixed, storeBrief, useCoach, useMounted, weekStart } from '@/lib/coach/state';
+
+/** 미션 종류별 걸리는 시간 (분, 가정값): 릴스 = 찍기+만들기+올리기, 게시물 = 만들기+올리기 */
+const MISSION_MIN: Record<'reels' | 'post' | 'news' | 'event' | 'fix', number> = { reels: TASK_MIN.shoot + TASK_MIN.make + TASK_MIN.post, post: TASK_MIN.make + TASK_MIN.post, news: TASK_MIN.news, event: TASK_MIN.event, fix: TASK_MIN.fix };
+const TAB_HINT = {
+  today: '이번 주 미션 중 오늘 할 것이에요. 끝내면 이번 주 미션 완료에 들어가요.',
+  rec: '점검에서 찾은 2~3분짜리 빈칸이에요. 미션과 따로, 틈날 때 채워요.',
+  next: '이번 주 남은 미션이에요. 그날 해도 되고 미리 해도 돼요.',
+} as const;
 
 const ORD = ['첫째', '둘째', '셋째', '넷째', '다섯째'];
 function weekLabel(iso: string) {
@@ -35,7 +43,7 @@ export default function HomePage() {
   const router = useRouter();
   const keys = useKeys();
   const [demo, setDemo] = useState(false);
-  const [weekTab, setWeekTab] = useState<'rec' | 'today' | 'next'>('rec');
+  const [weekTab, setWeekTab] = useState<'rec' | 'today' | 'next'>('today');
 
   useEffect(() => {
     // 처음 온 사장님은 처음 만나기로, 기록이 있어도 이번에 앱을 새로 열었으면 로그인부터
@@ -69,8 +77,11 @@ export default function HomePage() {
 
   const todos = todayTodos(s);
   const left = todos.filter((t) => !t.done);
-  const leftMin = left.reduce((n, t) => n + t.minutes, 0);
   const wk = splitWeek(s, plan);
+  // 오늘 할 일 = 오늘(밀린 것 포함) 미션 + 2~3분짜리 빈칸 고치기. 미션을 먼저 한다 (사용자 평가 12/13: 추천과 미션이 따로 놀아 헷갈림)
+  const todayMissions = wk.today.filter(({ st }) => st !== 'posted');
+  const todoN = todayMissions.length + left.length;
+  const leftMin = todayMissions.reduce((n, { it }) => n + MISSION_MIN[it.kind], 0) + left.reduce((n, t) => n + t.minutes, 0);
   const dayName = todayDay(s);
   const shown = weekTab === 'next' ? wk.next : wk.today;
   const streak = streakWeeks(s);
@@ -110,12 +121,16 @@ export default function HomePage() {
         <span aria-hidden className="absolute -top-12 -right-12 size-36 rounded-full bg-bg/10" />
         <p className="relative text-caption font-bold opacity-85">이번 주 진행</p>
         <h1 className="relative mt-1.5 text-title font-extrabold">
-          {left.length > 0 ? <>오늘 할 일 {left.length}개,<br /><span className="text-highlight">약 {leftMin}분</span>이면 끝나요</>
+          {todoN > 0 ? <>오늘 할 일 {todoN}개,<br /><span className="text-highlight">약 {leftMin}분</span>이면 끝나요</>
             : weekLeft > 0 ? <>오늘 할 일은 끝!<br />이번 주 미션 <span className="text-highlight">{weekLeft}개</span> 남았어요</>
             : wk.total > 0 ? <>이번 주 미션을<br /><span className="text-highlight">다 했어요</span></>
             : <>오늘 할 일을<br /><span className="text-highlight">다 했어요</span></>}
         </h1>
-        {left.length === 0 && (
+        {todoN > 0 ? (
+          <p className="relative mt-1.5 text-[13px] opacity-85">
+            {[todayMissions.length && `미션 ${todayMissions.length}개`, left.length && `빈칸 고치기 ${left.length}개`].filter(Boolean).join(' + ')}
+          </p>
+        ) : (
           <p className="relative mt-1.5 text-[13px] opacity-85">
             {weekLeft > 0 ? <>다음 미션은 <b>{nextUp?.it.title ?? '미션 탭에서 확인'}</b>{nextUp ? `(${nextUp.it.day}요일)` : ''}. 그날 해도 되고 지금 미리 해도 돼요.</> : wk.total > 0 ? '결과 탭에서 이번 주 손님 반응을 확인해요.' : '미션 탭에서 이번 주 플랜을 받으면 할 일이 생겨요.'}
           </p>
@@ -126,8 +141,8 @@ export default function HomePage() {
             <span className="block h-full rounded-full bg-bg transition-[width] duration-700" style={{ width: `${wk.total ? Math.max(4, (wk.done / wk.total) * 100) : 0}%` }} />
           </span>
         </div>
-        {left.length > 0
-          ? <button type="button" onClick={() => open(left[0])} className="relative mt-5 flex min-h-13 w-full items-center justify-center rounded-button bg-bg text-[16px] font-bold text-accent transition active:scale-[.98]">첫 번째 할 일 시작하기</button>
+        {todoN > 0
+          ? <button type="button" onClick={() => (todayMissions[0] ? router.push(startPlan(todayMissions[0].it)) : open(left[0]))} className="relative mt-5 flex min-h-13 w-full items-center justify-center rounded-button bg-bg text-[16px] font-bold text-accent transition active:scale-[.98]">첫 번째 할 일 시작하기</button>
           : nextUp
             ? <button type="button" onClick={() => router.push(startPlan(nextUp.it))} className="relative mt-5 flex min-h-13 w-full items-center justify-center rounded-button bg-bg px-4 text-[16px] font-bold text-accent transition active:scale-[.98]">다음 미션 미리 하기 →</button>
             : <Link href={wk.total > 0 ? '/result' : '/mission'} className="relative mt-5 flex min-h-13 w-full items-center justify-center rounded-button bg-bg text-[16px] font-bold text-accent transition active:scale-[.98]">{wk.total > 0 ? '이번 주 결과 보기' : '이번 주 플랜 받기'}</Link>}
@@ -140,13 +155,14 @@ export default function HomePage() {
         <Tile href="/result" icon="result" tone="good" label="결과" value={`${week.length}`} unit="건" sub="이번 주 올림" />
       </div>
 
-      {/* 할 일 목록: [추천 | 오늘 미션 | 다음] */}
+      {/* 할 일 목록: [오늘 미션 | 빈칸 고치기 | 다음 미션] */}
       <Panel className="coach-rise px-4 pt-2 pb-2">
         <LineTabs items={[
-          { id: 'rec', label: `추천 ${left.length}` },
-          { id: 'today', label: `오늘 미션 ${wk.today.length}` },
-          { id: 'next', label: `다음 ${wk.next.length}` },
+          { id: 'today', label: `오늘 미션 ${todayMissions.length}` },
+          { id: 'rec', label: `빈칸 고치기 ${left.length}` },
+          { id: 'next', label: `다음 미션 ${wk.next.length}` },
         ]} value={weekTab} onChange={setWeekTab} />
+        <p className="pt-2 text-[12px] text-sub">{TAB_HINT[weekTab]}</p>
         {weekTab === 'rec' ? (
           todos.length === 0 ? (
             <p className="py-6 text-center text-[14px] text-sub">점검 빈칸을 다 채웠어요.<br />AI 코치에게 이번 달 할 일을 물어보세요.</p>
@@ -171,7 +187,7 @@ export default function HomePage() {
             </ul>
           )
         ) : shown.length === 0 ? (
-          <p className="py-6 text-center text-[14px] text-sub">{weekTab === 'today' ? '오늘 할 미션은 없어요. 다음 미션을 미리 해도 돼요.' : '이번 주 남은 미션이 없어요.'}</p>
+          <p className="py-6 text-center text-[14px] text-sub">{weekTab === 'today' ? (wk.total ? '오늘 할 미션은 없어요. 다음 미션을 미리 해도 돼요.' : '아직 이번 주 플랜이 없어요. 미션 탭에서 받아요.') : '이번 주 남은 미션이 없어요.'}</p>
         ) : (
           <ul className="flex flex-col">
             {shown.map(({ it, st }) => {

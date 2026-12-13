@@ -108,10 +108,12 @@ export default function CheckPage() {
           <Panel className="coach-rise p-4" as="section">
             <p className="text-[15px] font-bold">다음은</p>
             <ol className="mt-1.5 flex flex-col gap-1 text-[13px] leading-relaxed text-body">
-              <li><b className="text-ink">1.</b> 위 {tab === 'area' ? '추세·주변 가게' : '판정표'}에서 빨간·노란 칸을 눌러 이유와 고치는 곳을 봐요. 바로 고칠 수 있는 건 지금 고쳐도 돼요.</li>
-              <li><b className="text-ink">2.</b> 다 봤으면 이 빈칸으로 이번 주 플랜을 받아요. 미션 탭에 할 일 3개가 생겨요.</li>
+              <li><b className="text-ink">1.</b> {tab === 'area'
+                ? '위 검색어 추세에서 늘어난 말을 확인해요. 이 말을 소식·릴스 첫 문장과 대표 키워드에 넣으면 검색에 잘 걸려요.'
+                : '위 판정표에서 빨간·노란 칸을 눌러 이유와 고치는 곳을 봐요. 바로 고칠 수 있는 건 지금 고쳐도 돼요.'}</li>
+              <li><b className="text-ink">2.</b> {tab === 'area' ? '다 봤으면 이번 주 플랜을 받아요.' : '다 봤으면 이 빈칸으로 이번 주 플랜을 받아요.'} 미션 탭에 할 일 3개가 생겨요.</li>
             </ol>
-            <Link href="/mission" onClick={takePlan} className={`${BTN.primary} mt-3 w-full`}>이 빈칸으로 이번 주 플랜 받기 →</Link>
+            <Link href="/mission" onClick={takePlan} className={`${BTN.primary} mt-3 w-full`}>{tab === 'area' ? '이번 주 플랜 받기 →' : '이 빈칸으로 이번 주 플랜 받기 →'}</Link>
             <button type="button" onClick={() => pick(null)} className={`${BTN.outline} mt-2 w-full`}>점검표로 돌아가 전체 점수 보기</button>
           </Panel>
         )}
