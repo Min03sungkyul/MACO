@@ -284,7 +284,7 @@ function ScoreBoard({ s, monday }: { s: CoachState; monday: string }) {
               <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${KIND_CLS[c.kind]}`}>{KIND_LABEL[c.kind]}</span>
               <span className="min-w-0 flex-1 truncate">{c.title}</span>
               <span className="shrink-0 text-micro text-sub">{HOW_LABEL[c.how]}{c.example && !demo ? ' · 참고' : ''}</span>
-              {c.how === 'saved' && <button type="button" onClick={() => markPosted(c.id)} className="shrink-0 rounded-full bg-ink px-2 py-0.5 text-micro font-bold text-bg">올렸어요</button>}
+              {(c.how === 'saved' || (c.how === 'copied' && !c.example)) && <button type="button" onClick={() => markPosted(c.id)} className="shrink-0 rounded-full bg-ink px-2 py-0.5 text-micro font-bold text-bg">올렸어요</button>}
             </li>
           ))}
         </ul>

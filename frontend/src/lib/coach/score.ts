@@ -23,11 +23,11 @@ export function gradeOf(score: number) {
 
 type JudgeInput = Pick<CoachState, 'place' | 'capture' | 'insta' | 'selfFixed'> & Partial<Pick<CoachState, 'contents'>>;
 
-/** 미션으로 실제로 올린 콘텐츠가 채운 칸 → 올린 날 (휴대폰 저장만·예정은 빼고, 예시 콘텐츠도 뺀다) */
+/** 미션으로 실제로 올린 콘텐츠가 채운 칸 → 올린 날 ([올렸어요]·인스타 게시만. 복사·저장만 한 것과 예시 콘텐츠는 뺀다) */
 function postedFills(s: JudgeInput) {
   const out: Record<string, string> = {};
   for (const c of s.contents ?? []) {
-    if (c.example || c.how === 'planned' || c.how === 'saved') continue;
+    if (c.example || (c.how !== 'instagram' && c.how !== 'shared')) continue;
     for (const id of CONTENT_FILLS[c.kind] ?? []) if (!out[id] || out[id] < c.day) out[id] = c.day;
   }
   return out;

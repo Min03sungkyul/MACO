@@ -51,7 +51,7 @@ export default function MissionPage() {
   const d = dDay(s, XMAS.deadline);
   const statuses = plan.items.map((it) => planStatus(s, it, plan.gaps));
   // 만들고 휴대폰에 저장만 한 콘텐츠 (올렸어요를 누르면 완료)
-  const saved = plan.items.map((it, i) => (statuses[i] === 'made' && it.kind !== 'event' ? planContents(s, it).find((c) => c.how === 'saved') : undefined));
+  const saved = plan.items.map((it, i) => (statuses[i] === 'made' && it.kind !== 'event' ? planContents(s, it).find((c) => c.how === 'saved' || c.how === 'copied') : undefined));
   const doneN = statuses.filter((x) => x === 'posted').length;
   const skill = skillOf(s.profile.experience);
 

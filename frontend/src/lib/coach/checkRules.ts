@@ -244,10 +244,11 @@ export function applyFixed(rows: Row[], fixed: Record<string, string> | undefine
   });
 }
 
-/** 미션으로 올린 콘텐츠가 채우는 판정표 칸. 캡처를 읽은 날 이후에 올렸으면 ✓로 본다 */
+/** 미션으로 올린 콘텐츠가 채우는 판정표 칸. 캡처를 읽은 날 이후에 올렸으면 ✓로 본다
+ *  (행사는 매장 POP·QR이라 플레이스 쿠폰이 생기지 않으므로 칸을 채우지 않는다) */
 export const CONTENT_FILLS: Record<'reels' | 'post' | 'news' | 'event', string[]> = {
   news: ['news'],
-  event: ['coupon'],
+  event: [],
   post: ['ig-last'],
   reels: ['ig-last'],
 };
