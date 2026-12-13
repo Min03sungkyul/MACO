@@ -1,8 +1,9 @@
 'use client';
 
 /**
- * 홈 맨 아래 한 달 달력 (2026-12-13): 공휴일·마케팅 대목(빼빼로데이·크리스마스 등)과
+ * 홈 맨 아래 한 달 달력 (2026-12-13): 마케팅 대목(빼빼로데이·크리스마스 등)과
  * 우리 가게 실행 기록(점검·미션·실행·마감, 올린 콘텐츠, QR 예약)을 한 달에 같이 보여 준다.
+ * 공휴일 빨간 글씨·캠페인 기간 칠하기는 사장님이 볼 정보가 아니라서 뺐다 (사용자 평가 12/13).
  * 날짜는 앱의 시연 날짜(demoToday)를 기준으로 한다.
  */
 import { useState } from 'react';
@@ -72,7 +73,6 @@ export function MarketingCalendar({ s }: { s: CoachState }) {
   s.qr.forEach((e) => { const k = localDay(e.at); qrBy[k] = (qrBy[k] ?? 0) + 1; });
   const cBy: Record<string, number> = {};
   (s.contents ?? []).filter((c) => c.how !== 'planned').forEach((c) => { cBy[c.day] = (cBy[c.day] ?? 0) + 1; });
-  const inCampaign = (d: string) => !!done && d >= done && d <= XMAS.deadline;
   const tag = (d: string) => (d === XMAS.deadline ? '마감' : d === done ? '실행' : d === s.missionDay ? '미션' : d === start ? '점검' : '');
 
   // 이 달의 대목: 오늘 이후 가장 가까운 마케팅 날 2개를 아래에 한 줄로
@@ -91,22 +91,21 @@ export function MarketingCalendar({ s }: { s: CoachState }) {
         </div>
       </div>
       <div className="mt-3 grid grid-cols-7 gap-1 text-center text-micro text-sub">
-        {WD.map((w, i) => <span key={w} className={i === 6 ? 'text-bad' : ''}>{w}</span>)}
+        {WD.map((w) => <span key={w}>{w}</span>)}
       </div>
       <ol className="mt-1 grid grid-cols-7 gap-1" aria-label={`${mo + 1}월 달력`}>
         {Array.from({ length: lead }, (_, i) => <li key={`e${i}`} aria-hidden />)}
         {Array.from({ length: days }, (_, i) => {
           const d = iso(i + 1);
           const t = tag(d);
-          const sp = specialDay(d);
+          const sp = specialDay(d)?.tip ? specialDay(d) : undefined; // 마케팅 대목만 (공휴일 이름은 안 씀)
           const n = qrBy[d] ?? 0;
           const c = cBy[d] ?? 0;
-          const sunday = (lead + i) % 7 === 6;
           return (
             <li key={d} aria-label={`${mo + 1}월 ${i + 1}일${sp ? ` ${sp.name}` : ''}${t ? ` ${t}` : ''}${c ? ` 콘텐츠 ${c}건` : ''}${n ? ` QR 예약 ${n}건` : ''}`}
-              className={`flex min-h-[60px] min-w-0 flex-col items-center rounded-[10px] px-0.5 pt-1 pb-0.5 ${inCampaign(d) ? 'bg-highlight-soft' : sp?.tip ? 'bg-accent-soft' : ''} ${d === today ? 'ring-2 ring-ink' : ''}`}>
-              <span className={`text-[13px] tabular-nums ${d === today ? 'font-bold' : ''} ${sp?.off || sunday ? 'text-bad' : 'text-body'}`}>{i + 1}</span>
-              {sp && <span className={`w-full truncate text-center text-[9px] leading-[13px] font-bold ${sp.tip ? 'text-accent' : 'text-bad'}`}>{SHORT[sp.name] ?? sp.name}</span>}
+              className={`flex min-h-[60px] min-w-0 flex-col items-center rounded-[10px] px-0.5 pt-1 pb-0.5 ${sp ? 'bg-accent-soft' : ''} ${d === today ? 'ring-2 ring-ink' : ''}`}>
+              <span className={`text-[13px] tabular-nums ${d === today ? 'font-bold text-ink' : 'text-body'}`}>{i + 1}</span>
+              {sp && <span className={`w-full truncate text-center text-[9px] leading-[13px] font-bold text-accent`}>{SHORT[sp.name] ?? sp.name}</span>}
               {t && <span className={`mt-0.5 rounded-full px-1 text-[9px] leading-[14px] font-bold ${t === '실행' ? 'bg-accent text-bg' : t === '마감' ? 'bg-ink text-bg' : t === '미션' ? 'bg-accent-soft text-accent' : 'bg-off text-ink'}`}>{t}</span>}
               {c > 0 && <span className="text-[10px] font-bold text-insta tabular-nums">글 {c}</span>}
               {n > 0 && <span className="mt-auto text-[10px] font-bold text-good tabular-nums">QR {n}</span>}
@@ -130,8 +129,7 @@ export function MarketingCalendar({ s }: { s: CoachState }) {
       )}
       <p className="mt-3 flex flex-wrap gap-x-3 gap-y-1.5 text-[12px] text-body">
         <span className="flex items-center gap-1"><span className="size-2.5 rounded-[3px] bg-accent-soft" />마케팅 대목</span>
-        <span className="flex items-center gap-1"><b className="text-micro text-bad">빨간 글씨</b>공휴일</span>
-        <span className="flex items-center gap-1"><span className="size-2.5 rounded-[3px] bg-highlight" />캠페인 기간</span>
+        <span className="flex items-center gap-1"><span className="size-2.5 rounded-[3px] ring-2 ring-ink" />오늘</span>
         <span className="flex items-center gap-1"><b className="text-micro text-insta">글 n</b>올린 콘텐츠</span>
         <span className="flex items-center gap-1"><b className="text-micro text-good">QR n</b>그날 예약</span>
       </p>
