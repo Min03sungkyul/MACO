@@ -96,6 +96,19 @@ export default function CheckPage() {
             <RadarCard />
           </>
         ) : <Panel className="text-center text-[14px] text-sub">우리 가게를 고르면 검색어 추세와 주변 가게 수를 보여 드려요.</Panel>)}
+
+        {/* 다음은: 판정을 마친 뒤 어디로 갈지 (자세히 화면에서 길을 잃지 않게) */}
+        {(tab === 'place' ? !!s.capture : tab === 'insta' ? igRows.some((r) => r.status !== 'unknown') : !!s.place) && (
+          <Panel className="coach-rise p-4" as="section">
+            <p className="text-[15px] font-bold">다음은</p>
+            <ol className="mt-1.5 flex flex-col gap-1 text-[13px] leading-relaxed text-body">
+              <li><b className="text-ink">1.</b> 위 {tab === 'area' ? '추세·주변 가게' : '판정표'}에서 빨간·노란 칸을 눌러 이유와 고치는 곳을 봐요. 바로 고칠 수 있는 건 지금 고쳐도 돼요.</li>
+              <li><b className="text-ink">2.</b> 다 봤으면 이 빈칸으로 이번 주 플랜을 받아요. 미션 탭에 할 일 3개가 생겨요.</li>
+            </ol>
+            <Link href="/mission" onClick={() => patch.check({ seen: true })} className={`${BTN.primary} mt-3 w-full`}>이 빈칸으로 이번 주 플랜 받기 →</Link>
+            <button type="button" onClick={() => pick(null)} className={`${BTN.outline} mt-2 w-full`}>점검표로 돌아가 전체 점수 보기</button>
+          </Panel>
+        )}
       </main>
     );
   }
