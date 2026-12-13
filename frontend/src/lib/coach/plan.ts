@@ -84,16 +84,20 @@ export function planNow(s: CoachState, gaps = gapIds(s)): WeekPlan {
 }
 
 const inflight = new Set<string>();
+/** 마지막으로 시작한 플랜 요청 번호. 늦게 끝난 옛 요청이 새 플랜을 덮어쓰지 않게 한다 */
+let latest = 0;
 
 /** 코치(AI)에게 이번 주 플랜을 받아 저장한다. 키가 없으면 규칙 플랜이 예시로 저장된다. 이미 시작한 항목은 남긴다 */
 export async function refreshPlan(s: CoachState, gaps = gapIds(s)) {
   const key = planKey(s, gaps);
   if (inflight.has(key)) return;
   inflight.add(key);
+  const mine = ++latest;
   try {
     const input = planInput(s, gaps);
     const done = (s.contents ?? []).slice(-5).map((c) => c.title);
     const r = await runAiTask('week-plan', { ...input, topics: TOPICS, store: storeBrief(s), done });
+    if (mine !== latest) return;
     update((st) => {
       const items = keepStarted(st, savedPlan(st)?.items, mergePlan(r.data.items, buildPlan(input)), gapIds(st));
       return { ...st, plan: { week: weekStart(demoToday(st)), items, source: r.source, key } };
