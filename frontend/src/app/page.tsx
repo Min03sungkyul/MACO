@@ -76,6 +76,9 @@ export default function HomePage() {
   const streak = streakWeeks(s);
   const qty = s.qr.reduce((n, e) => n + e.qty, 0);
 
+  // 오늘 할 일을 끝낸 뒤 다음 단계: 이번 주 남은 미션 → 없으면 결과 보기
+  const nextUp = [...wk.today, ...wk.next].find(({ st }) => st !== 'posted');
+  const weekLeft = wk.total - wk.done;
   const sc = checkScore(s);
   const lvl = SKILL_LABEL[skillOf(s.profile.experience)];
   const open = (t: Todo) => {
@@ -107,8 +110,16 @@ export default function HomePage() {
         <span aria-hidden className="absolute -top-12 -right-12 size-36 rounded-full bg-bg/10" />
         <p className="relative text-caption font-bold opacity-85">이번 주 진행</p>
         <h1 className="relative mt-1.5 text-title font-extrabold">
-          {left.length > 0 ? <>오늘 할 일 {left.length}개,<br /><span className="text-highlight">약 {leftMin}분</span>이면 끝나요</> : <>오늘 할 일을<br /><span className="text-highlight">다 했어요</span></>}
+          {left.length > 0 ? <>오늘 할 일 {left.length}개,<br /><span className="text-highlight">약 {leftMin}분</span>이면 끝나요</>
+            : weekLeft > 0 ? <>오늘 할 일은 끝!<br />이번 주 미션 <span className="text-highlight">{weekLeft}개</span> 남았어요</>
+            : wk.total > 0 ? <>이번 주 미션을<br /><span className="text-highlight">다 했어요</span></>
+            : <>오늘 할 일을<br /><span className="text-highlight">다 했어요</span></>}
         </h1>
+        {left.length === 0 && (
+          <p className="relative mt-1.5 text-[13px] opacity-85">
+            {weekLeft > 0 ? <>다음 미션은 <b>{nextUp?.it.title ?? '미션 탭에서 확인'}</b>{nextUp ? `(${nextUp.it.day}요일)` : ''}. 그날 해도 되고 지금 미리 해도 돼요.</> : wk.total > 0 ? '결과 탭에서 이번 주 손님 반응을 확인해요.' : '미션 탭에서 이번 주 플랜을 받으면 할 일이 생겨요.'}
+          </p>
+        )}
         <div className="relative mt-4">
           <div className="flex items-center justify-between text-caption font-semibold"><span className="opacity-85">이번 주 미션</span><span><b>{wk.done}</b><span className="opacity-70">/{wk.total} 완료</span></span></div>
           <span className="mt-1.5 block h-2 overflow-hidden rounded-full bg-bg/25">
@@ -117,7 +128,9 @@ export default function HomePage() {
         </div>
         {left.length > 0
           ? <button type="button" onClick={() => open(left[0])} className="relative mt-5 flex min-h-13 w-full items-center justify-center rounded-button bg-bg text-[16px] font-bold text-accent transition active:scale-[.98]">첫 번째 할 일 시작하기</button>
-          : <Link href="/coach" className="relative mt-5 flex min-h-13 w-full items-center justify-center rounded-button bg-bg text-[16px] font-bold text-accent transition active:scale-[.98]">AI 코치에게 물어보기</Link>}
+          : nextUp
+            ? <button type="button" onClick={() => router.push(startPlan(nextUp.it))} className="relative mt-5 flex min-h-13 w-full items-center justify-center rounded-button bg-bg px-4 text-[16px] font-bold text-accent transition active:scale-[.98]">다음 미션 미리 하기 →</button>
+            : <Link href={wk.total > 0 ? '/result' : '/mission'} className="relative mt-5 flex min-h-13 w-full items-center justify-center rounded-button bg-bg text-[16px] font-bold text-accent transition active:scale-[.98]">{wk.total > 0 ? '이번 주 결과 보기' : '이번 주 플랜 받기'}</Link>}
       </Panel>
 
       {/* 점검 · 미션 · 결과 숫자 3칸 */}
