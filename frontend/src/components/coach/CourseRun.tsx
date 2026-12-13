@@ -5,7 +5,7 @@
  * P-5 소식 올리기만 끝까지 동작하고, 나머지 코스는 내용 카드와 [준비 중]을 보여 준다.
  */
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useGoBack } from '@/lib/coach/nav';
 import { useState, type ReactNode } from 'react';
 import { COURSES, P5_EXAMPLES, P5_LEARN, P5_SKIP_QUIZ, P5_SOLO, P5_TOGETHER, type Course } from '@/lib/coach/content';
 import { STORE, XMAS_POST } from '@/lib/coach/seed';
@@ -50,12 +50,11 @@ function Head({ course, onBack, right }: { course: Course; onBack: () => void; r
 function P5Course({ course }: { course: Course }) {
   const s = useCoach();
   const mounted = useMounted();
-  const router = useRouter();
   const c = s.course;
   const initial: Stage = c.togetherDone ? 'solo' : c.learnDone ? 'together' : 'learn';
   const [pick, setStage] = useState<Stage | null>(null);
   const stage = pick ?? initial;
-  const back = () => router.push(s.mission.accepted ? '/mission/xmas' : '/mission#courses');
+  const back = useGoBack(s.mission.accepted ? '/mission/xmas' : '/mission#courses');
   const stageIdx = STAGES.findIndex((x) => x.id === stage);
   const goTo = (st: Stage) => {
     // 고 단계에 들어오면 혼자 해 보기 과제를 받은 것으로 친다 (따로 [과제로 받기]를 누르지 않게)
@@ -399,10 +398,10 @@ function Solo({ onBack }: { onBack: () => void }) {
 // ───────── 다른 코스 (내용 카드) ─────────
 
 function CoursePreview({ course }: { course: Course }) {
-  const router = useRouter();
+  const goBackDone = useGoBack('/mission#courses');
   return (
     <main className="flex flex-col gap-3 pb-6">
-      <Head course={course} onBack={() => router.push('/mission#courses')} />
+      <Head course={course} onBack={goBackDone} />
       <div>
         <p className="text-[13px] font-bold text-accent">{course.level}</p>
         <Display className="mt-1 text-[26px]">{course.title}</Display>

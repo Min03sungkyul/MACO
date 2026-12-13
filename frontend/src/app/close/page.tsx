@@ -5,7 +5,7 @@
  * 4주가 쌓이면 결과 탭에서 요일·시간대 매출 주기(1차 요약)를 보여 준다. 빠진 날은 포스 파일로 채운다.
  */
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useGoBack } from '@/lib/coach/nav';
 import { useState } from 'react';
 import { Icon } from '@/components/coach/glyphs';
 import { BTN, Panel } from '@/components/coach/ui';
@@ -25,7 +25,7 @@ const LEVEL_TONE = ['bg-soft text-sub', 'bg-accent-soft text-accent', 'bg-accent
 export default function ClosePage() {
   const s = useCoach();
   const mounted = useMounted();
-  const router = useRouter();
+  const goBack = useGoBack('/');
   const today = demoToday(s);
   const existing = s.closeLogs.find((l) => l.day === today && !l.example);
   const [busy, setBusy] = useState<CloseLog['busy']>(existing?.busy ?? { am: 1, lunch: 1, pm: 1, eve: 1 });
@@ -67,7 +67,7 @@ export default function ClosePage() {
   return (
     <main className="flex flex-col gap-3 pb-6">
       <header className="sticky top-0 z-20 -mx-4 flex h-14 items-center gap-2 bg-page/95 px-4 backdrop-blur">
-        <button type="button" aria-label="뒤로" onClick={() => router.push('/')} className="-ml-2 flex size-11 items-center justify-center"><Icon name="chevron" className="size-6 rotate-180" /></button>
+        <button type="button" aria-label="뒤로" onClick={goBack} className="-ml-2 flex size-11 items-center justify-center"><Icon name="chevron" className="size-6 rotate-180" /></button>
         <h1 className="flex-1 text-[16px] font-bold">30초 마감 기록</h1>
         <span className="text-[13px] text-sub">{dateLabel(today)}</span>
       </header>

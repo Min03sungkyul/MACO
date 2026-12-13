@@ -4,7 +4,7 @@
  * 플레이스 소식 쓰기: 주제만 고르면 AI가 제목·본문을 쓴다.
  * 네이버 스마트플레이스 소식은 공개 API가 없어서, 복사한 뒤 사장님이 스마트플레이스에 붙여 넣는다.
  */
-import { useRouter } from 'next/navigation';
+import { useGoBack } from '@/lib/coach/nav';
 import { useState } from 'react';
 import { SourceNote, SourceTag } from '@/components/coach/SourceTag';
 import { BTN, Chip, copyText, Display, Panel } from '@/components/coach/ui';
@@ -15,7 +15,7 @@ import { demoToday, saveContent, storeBrief, update, useCoach } from '@/lib/coac
 
 export default function NewsPage() {
   const s = useCoach();
-  const router = useRouter();
+  const goBack = useGoBack('/mission');
   const brief = storeBrief(s);
   const month = Number(demoToday(s).slice(5, 7));
   const topics = [month === 12 ? `크리스마스 케이크 사전예약 (${XMAS.deadlineLabel})` : '이번 달 추천 메뉴', `${brief.signature || '대표 메뉴'} 나오는 시간`, '새 메뉴 소개', '휴무·영업시간 안내', '이번 주 행사'];
@@ -40,7 +40,7 @@ export default function NewsPage() {
   const text = plan ? `${plan.title}\n\n${plan.text}` : '';
   return (
     <main className="flex flex-col gap-3 pt-4">
-      <button type="button" onClick={() => router.push('/mission')} className="-ml-1 flex min-h-8 items-center gap-1 self-start text-[14px] text-sub">‹ 미션</button>
+      <button type="button" onClick={goBack} className="-ml-1 flex min-h-8 items-center gap-1 self-start text-[14px] text-sub">‹ 이전</button>
       <header>
         <p className="text-[14px] text-sub">플레이스 소식</p>
         <Display className="mt-1.5 text-[26px]">주제만 고르면<br />소식 글은 <span className="text-accent">코치가</span></Display>

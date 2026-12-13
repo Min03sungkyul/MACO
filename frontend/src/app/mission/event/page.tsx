@@ -2,7 +2,7 @@
 
 /** 가게 행사·이벤트 만들기: 종류·품목·수량·기간을 고르면 AI가 혜택·할 일·POP 문구·공지 글·효과 재는 법을 만든다 */
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useGoBack } from '@/lib/coach/nav';
 import { useState } from 'react';
 import { SourceNote, SourceTag } from '@/components/coach/SourceTag';
 import { BTN, Chip, copyText, Display, Panel, QrImage } from '@/components/coach/ui';
@@ -16,7 +16,7 @@ const PERIODS = ['이번 주 평일 오후 2~5시', '이번 주말', '다음 주
 
 export default function EventPage() {
   const s = useCoach();
-  const router = useRouter();
+  const goBack = useGoBack('/mission');
   const brief = storeBrief(s);
   const [type, setType] = useState(TYPES[0]);
   const [item, setItem] = useState('');
@@ -43,7 +43,7 @@ export default function EventPage() {
   const qrUrl = s.place?.link || `https://map.naver.com/p/search/${encodeURIComponent(brief.name)}`;
   return (
     <main className="flex flex-col gap-3 pt-4">
-      <button type="button" onClick={() => router.push('/mission')} className="-ml-1 flex min-h-8 items-center gap-1 self-start text-[14px] text-sub">‹ 미션</button>
+      <button type="button" onClick={goBack} className="-ml-1 flex min-h-8 items-center gap-1 self-start text-[14px] text-sub">‹ 이전</button>
       <header>
         <p className="text-[14px] text-sub">가게 행사·이벤트</p>
         <Display className="mt-1.5 text-[26px]">무엇을 할지만 고르면<br />기획안은 <span className="text-accent">코치가</span></Display>

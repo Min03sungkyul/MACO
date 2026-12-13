@@ -2,7 +2,7 @@
 
 /** 정보 채우기: 판정표(플레이스·인스타)의 빈칸을 어디서 고치는지 하나씩 안내하고, 고친 뒤 다시 판정한다 */
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useGoBack } from '@/lib/coach/nav';
 import { useEffect } from 'react';
 import { StatusDot } from '@/components/coach/check/AuditTable';
 import { BTN, Display, Panel } from '@/components/coach/ui';
@@ -12,7 +12,7 @@ import { demoToday, setSelfFixed, update, useCoach, useMounted } from '@/lib/coa
 export default function FixPage() {
   const s = useCoach();
   const mounted = useMounted();
-  const router = useRouter();
+  const goBack = useGoBack('/mission');
   const { gaps } = summary([...judge(s.place, s.capture), ...judgeInsta(s.insta)]);
 
   useEffect(() => {
@@ -27,7 +27,7 @@ export default function FixPage() {
 
   return (
     <main className="flex flex-col gap-3 pt-4">
-      <button type="button" onClick={() => router.push('/mission')} className="-ml-1 flex min-h-8 items-center gap-1 self-start text-[14px] text-sub">‹ 미션</button>
+      <button type="button" onClick={goBack} className="-ml-1 flex min-h-8 items-center gap-1 self-start text-[14px] text-sub">‹ 이전</button>
       <header>
         <p className="text-[14px] text-sub">정보 채우기 · 플레이스 · 인스타</p>
         <Display className="mt-1.5 text-[26px]">{gaps.length ? <>빈칸 <span className="text-accent">{gaps.length}개</span>,<br />급한 것부터 채워요</> : <>채울 빈칸이 없어요</>}</Display>

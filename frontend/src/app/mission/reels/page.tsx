@@ -6,7 +6,7 @@
  * ② 코치 설정 한 줄 (맡기는 정도에 따라 접힘): 맡기기 = 코치가 다 정함, 고르기 = 첫 문구 3안 중 고름, 직접 = 사장님이 쓰고 코치가 첨삭
  * ③ 결과: 영상 → 코치 해설(왜 이렇게 + 다음엔 직접 해 볼 것) → 캡션(접기) → 올리기
  */
-import { useRouter } from 'next/navigation';
+import { useGoBack } from '@/lib/coach/nav';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { trendKeywords } from '@/components/coach/check/TrendCard';
 import { PublishBox } from '@/components/coach/PublishBox';
@@ -46,7 +46,7 @@ async function toClip(f: File): Promise<Clip | null> {
 export default function ReelsPage() {
   const s = useCoach();
   const mounted = useMounted();
-  const router = useRouter();
+  const goBack = useGoBack('/mission');
   const brief = storeBrief(s);
   const level: Level = s.profile.level ?? 'auto';
   const planItem = useMemo(() => {
@@ -211,7 +211,7 @@ export default function ReelsPage() {
 
   return (
     <main className="flex flex-col gap-3 pt-4">
-      <button type="button" onClick={() => router.push('/mission')} className="-ml-1 flex min-h-8 items-center gap-1 self-start text-[14px] text-sub">‹ 미션</button>
+      <button type="button" onClick={goBack} className="-ml-1 flex min-h-8 items-center gap-1 self-start text-[14px] text-sub">‹ 이전</button>
       <header>
         <div className="flex items-center justify-between">
           <p className="text-[14px] text-sub">릴스 · {topic}</p>
