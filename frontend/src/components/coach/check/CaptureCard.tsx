@@ -36,9 +36,9 @@ export function CaptureCard() {
       const imgs = await Promise.all(files.map((f) => shrinkImage(f, 1280, 0.8)));
       const r = await runAiTask('read-capture', { store: storeBrief(s) }, imgs);
       const thumbs = imgs.map((b) => `data:image/jpeg;base64,${b}`);
+      // AI가 없으면 올린 사진을 읽은 척하지 않는다 (시연 가게여도 준비된 값을 '읽은 값'으로 보여 주지 않음). 준비된 값은 [안양 카페 캡처] 버튼으로만 쓴다
       if (r.source !== 'example') setDraft({ read: r.data, source: 'capture', note: `AI가 캡처 ${imgs.length}장을 읽었어요. 다른 값이 있으면 고쳐 주세요.`, thumbs });
-      else if (demo) setDraft({ read: r.data, source: 'example', note: `${storeBrief(s).name} 홈·메뉴 화면을 읽었어요. 다른 값이 있으면 고쳐 주세요.`, thumbs });
-      else setDraft({ read: BLANK, source: 'input', note: 'AI 읽기가 아직 연결되지 않았어요. 캡처를 보면서 숫자를 직접 넣어 주세요 (모르면 -1).', thumbs });
+      else setDraft({ read: BLANK, source: 'input', note: 'AI 읽기가 아직 연결되지 않아 사진을 읽지 못했어요. 위 캡처를 보면서 숫자를 직접 넣어 주세요 (모르면 -1). 설정 탭에서 AI를 연결하면 자동으로 읽어요.', thumbs });
     } catch (e) {
       setErr(e instanceof Error ? e.message : '사진을 읽지 못했어요');
     } finally {
@@ -81,7 +81,7 @@ export function CaptureCard() {
       {busy && <p className="mt-2 animate-pulse text-center text-[13px] text-sub">사진을 줄여 AI에게 보내는 중이에요 (10~20초)</p>}
       {err && <p className="mt-2 text-[13px] text-bad">{err}</p>}
 
-      <Sheet open={!!draft} onClose={() => setDraft(null)} title="AI가 읽은 값 확인">
+      <Sheet open={!!draft} onClose={() => setDraft(null)} title={draft?.source === 'input' ? '캡처 보며 값 넣기' : 'AI가 읽은 값 확인'}>
         {draft && <DraftForm draft={draft} onSave={save} />}
       </Sheet>
     </Panel>
