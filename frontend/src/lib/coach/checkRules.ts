@@ -39,6 +39,8 @@ export type Row = {
   why: string;
   fix?: { kind: MissionKind; label: string; href: string };
   priority: number; // 작을수록 급함
+  /** 캡처로는 빈칸이었는데 사장님이 고쳤거나 미션으로 올려서 ✓가 된 칸 (판정표에서 빈칸과 같이 보여 준다) */
+  fixed?: boolean;
 };
 
 export const STATUS_TEXT: Record<Status, string> = { good: '있음', mid: '부족', bad: '없음', unknown: '확인 전' };
@@ -233,14 +235,22 @@ export function instaFromApi(me: InstaProfile, media: InstaMedia[], prev: InstaR
  * 사장님이 [했어요]로 고친 칸을 판정에 덧씌운다 (출처: 입력).
  * 고친 날 뒤에 캡처를 새로 읽었으면(캡처 날짜가 더 늦으면) 캡처 판정을 그대로 따른다.
  */
-export function applyFixed(rows: Row[], fixed: Record<string, string> | undefined, readDay?: string): Row[] {
+export function applyFixed(rows: Row[], fixed: Record<string, string> | undefined, readDay?: string, value = '사장님이 고쳤어요'): Row[] {
   if (!fixed) return rows;
   return rows.map((r) => {
     const day = fixed[r.id];
     if (!day || r.status === 'good' || (readDay && readDay > day)) return r;
-    return { ...r, status: 'good', value: '사장님이 고쳤어요', source: 'input' };
+    return { ...r, status: 'good', value, source: 'input', fixed: true };
   });
 }
+
+/** 미션으로 올린 콘텐츠가 채우는 판정표 칸. 캡처를 읽은 날 이후에 올렸으면 ✓로 본다 */
+export const CONTENT_FILLS: Record<'reels' | 'post' | 'news' | 'event', string[]> = {
+  news: ['news'],
+  event: ['coupon'],
+  post: ['ig-last'],
+  reels: ['ig-last'],
+};
 
 export function summary(rows: Row[]) {
   const good = rows.filter((r) => r.status === 'good').length;
