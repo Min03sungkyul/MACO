@@ -16,6 +16,7 @@ import { RadarCard } from '@/components/coach/check/RadarCard';
 import { StorePicker } from '@/components/coach/check/StorePicker';
 import { TrendCard } from '@/components/coach/check/TrendCard';
 import { BTN, Display, Panel } from '@/components/coach/ui';
+import { gapIds, refreshPlan } from '@/lib/coach/plan';
 import { checkScore } from '@/lib/coach/score';
 import { patch, useCoach, useMounted } from '@/lib/coach/state';
 
@@ -55,6 +56,11 @@ export default function CheckPage() {
 
   if (!mounted) return <main className="pt-5"><div className="h-60 animate-pulse rounded-card bg-bg shadow-card" /></main>;
   const started = !!s.place || !!s.insta;
+  // 지금 빈칸으로 이번 주 플랜을 다시 받는다 (이미 시작한 미션은 남긴다)
+  const takePlan = () => {
+    patch.check({ seen: true });
+    void refreshPlan(s, gapIds(s));
+  };
   const pick = (t: Tab | null) => {
     setTab(t);
     window.scrollTo({ top: 0 });
@@ -105,7 +111,7 @@ export default function CheckPage() {
               <li><b className="text-ink">1.</b> 위 {tab === 'area' ? '추세·주변 가게' : '판정표'}에서 빨간·노란 칸을 눌러 이유와 고치는 곳을 봐요. 바로 고칠 수 있는 건 지금 고쳐도 돼요.</li>
               <li><b className="text-ink">2.</b> 다 봤으면 이 빈칸으로 이번 주 플랜을 받아요. 미션 탭에 할 일 3개가 생겨요.</li>
             </ol>
-            <Link href="/mission" onClick={() => patch.check({ seen: true })} className={`${BTN.primary} mt-3 w-full`}>이 빈칸으로 이번 주 플랜 받기 →</Link>
+            <Link href="/mission" onClick={takePlan} className={`${BTN.primary} mt-3 w-full`}>이 빈칸으로 이번 주 플랜 받기 →</Link>
             <button type="button" onClick={() => pick(null)} className={`${BTN.outline} mt-2 w-full`}>점검표로 돌아가 전체 점수 보기</button>
           </Panel>
         )}
@@ -130,7 +136,7 @@ export default function CheckPage() {
       {started && <SummaryCard top={all.top} />}
 
       {started && (
-        <Link href="/mission" onClick={() => patch.check({ seen: true })} className={`${BTN.primary} coach-pop mt-1 w-full`}>
+        <Link href="/mission" onClick={takePlan} className={`${BTN.primary} coach-pop mt-1 w-full`}>
           이 빈칸으로 이번 주 플랜 받기 →
         </Link>
       )}
