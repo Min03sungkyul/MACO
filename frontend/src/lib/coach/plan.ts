@@ -137,6 +137,8 @@ export function planContents(s: CoachState, item: PlanItem, monday = weekStart(d
 
 export function planStatus(s: CoachState, item: PlanItem, gaps: string[]): PlanStatus {
   if (item.id === 'xmas') return s.mission.done ? 'posted' : s.mission.accepted ? 'made' : 'todo';
+  // 인스타를 아직 점검하지 않았으면 빈칸이 '모름'이라 끝난 게 아니다 (먼저 프로필 점검부터)
+  if (item.kind === 'fix' && item.topic === 'ig-bio' && !s.insta) return 'todo';
   if (item.kind === 'fix') return gaps.includes(item.topic) || (item.topic === 'ig-bio' && gaps.some((g) => g.startsWith('ig-') && g !== 'ig-posts' && g !== 'ig-last')) ? 'todo' : 'posted';
   const pool = planContents(s, item);
   if (!pool.length) return 'todo';
@@ -151,7 +153,9 @@ export function startPlan(item: PlanItem) {
     missionDay: st.missionDay ?? demoToday(st),
     mission: item.id === 'xmas' ? { ...st.mission, accepted: true } : st.mission,
   }));
-  return item.id === 'xmas' ? '/mission/xmas' : KIND_HREF[item.kind];
+  if (item.id === 'xmas') return '/mission/xmas';
+  // 정보 채우기는 그 빈칸 하나만 보이게 빈칸 id를 붙인다 (/mission/fix#price)
+  return item.kind === 'fix' && item.topic ? `${KIND_HREF.fix}#${item.topic}` : KIND_HREF[item.kind];
 }
 
 /** 휴대폰에 저장한 콘텐츠를 "올렸어요"로 */
