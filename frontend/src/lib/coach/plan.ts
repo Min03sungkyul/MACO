@@ -123,7 +123,8 @@ export function useWeekPlan(s: CoachState, mounted: boolean): WeekPlan & { gaps:
 // ───────── 상태 ─────────
 
 export type PlanStatus = 'todo' | 'made' | 'posted';
-const POSTED: ContentItem['how'][] = ['instagram', 'shared', 'copied'];
+// 글만 복사한 것('copied')은 아직 안 올린 것이다. [올렸어요]('shared')나 인스타 게시만 완료로 친다
+export const POSTED: ContentItem['how'][] = ['instagram', 'shared'];
 
 export function statusText(item: PlanItem, st: PlanStatus) {
   if (st === 'posted') return item.kind === 'fix' ? '했음' : item.kind === 'event' ? '진행 중' : '올림';

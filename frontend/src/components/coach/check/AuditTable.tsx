@@ -58,14 +58,16 @@ export function AuditTable({ rows, title = '판정표' }: { rows: Row[]; title?:
   const [open, setOpen] = useState<string | null>(null);
   const [all, setAll] = useState(false);
   const gaps = rows.filter((r) => r.status === 'bad' || r.status === 'mid');
-  const showAll = all || gaps.length === 0;
-  const shown = showAll ? rows : gaps;
+  // 고친 칸은 ✓로 바뀌어도 빈칸 목록 제자리에 남겨 둔다 (사라지면 "어디 갔지?" 하고 헷갈린다)
+  const done = rows.filter((r) => r.fixed);
+  const showAll = all || gaps.length + done.length === 0;
+  const shown = showAll ? rows : rows.filter((r) => r.fixed || r.status === 'bad' || r.status === 'mid');
   const groups = Array.from(new Set(rows.map((r) => r.group)));
   return (
     <Panel className="coach-rise p-2" as="section">
       <div id="table" className="flex scroll-mt-4 items-center justify-between gap-2 px-3 pt-2.5 pb-1">
-        <p className="text-[15px] font-bold">{title} <span className="text-[13px] font-semibold text-sub">{showAll ? `${rows.length}칸` : `빈칸 ${gaps.length}개`}</span></p>
-        {gaps.length > 0 && <button type="button" onClick={() => setAll(!all)} className="min-h-9 text-[13px] font-bold text-accent">{all ? '빈칸만' : '전체 보기'}</button>}
+        <p className="text-[15px] font-bold">{title} <span className="text-[13px] font-semibold text-sub">{showAll ? `${rows.length}칸` : `빈칸 ${gaps.length}개${done.length ? ` · 고친 칸 ${done.length}개` : ''}`}</span></p>
+        {gaps.length + done.length > 0 &&<button type="button" onClick={() => setAll(!all)} className="min-h-9 text-[13px] font-bold text-accent">{all ? '빈칸만' : '전체 보기'}</button>}
       </div>
       <p className="px-3 pb-1 text-[12px] text-sub">칸을 누르면 이유·기준·고치는 곳이 나와요.</p>
       {groups.map((g) => {
@@ -93,6 +95,7 @@ export function AuditTable({ rows, title = '판정표' }: { rows: Row[]; title?:
                         <p className="text-body">{r.why}</p>
                         <p className="mt-1.5"><b>기준</b> <span className="text-body">{r.rule}</span> <span className="text-micro text-sub">(가정값)</span></p>
                         <p><b>지금</b> <span className="text-body">{r.status === 'unknown' ? GROUPS[r.group].unknown : r.value}</span></p>
+                        {r.fixed && <p className="mt-1.5 text-sub">고친 화면을 다시 캡처해 올리면 그 값으로 다시 판정해요.</p>}
                         {guide && r.status !== 'good' && r.status !== 'unknown' && <p className="mt-1.5"><b>고치는 곳</b> <span className="text-body">{guide.where}</span></p>}
                         {r.fix && r.status !== 'good' && r.status !== 'unknown' && (
                           <Link href={`${r.fix.href}${r.fix.kind === 'fix' ? `#${r.id}` : ''}`} className="mt-2 inline-flex min-h-10 items-center rounded-full bg-ink px-4 text-[13px] font-bold text-bg">{r.fix.label} ›</Link>
